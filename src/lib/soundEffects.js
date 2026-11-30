@@ -1,4 +1,4 @@
-// Subtle native Web Audio API tactile click feedback for buttons, links, and swatches
+// Smart hardware / modular gadget Web Audio API sound effects
 
 let audioCtx = null;
 
@@ -13,27 +13,43 @@ function getAudioContext() {
   return audioCtx;
 }
 
-function triggerTone(ctx, { pitch, duration, volume }) {
+function triggerGadgetClick(ctx, { pitch = 1120, volume = 0.12 } = {}) {
   const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
 
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(pitch, now);
-  osc.frequency.exponentialRampToValueAtTime(pitch * 0.42, now + duration);
+  // 1. Crisp micro-switch mechanical snap
+  const snapOsc = ctx.createOscillator();
+  const snapGain = ctx.createGain();
+  snapOsc.type = 'triangle';
+  snapOsc.frequency.setValueAtTime(1600, now);
+  snapOsc.frequency.exponentialRampToValueAtTime(340, now + 0.02);
 
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(volume, now + 0.004);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  snapGain.gain.setValueAtTime(0.001, now);
+  snapGain.gain.linearRampToValueAtTime(volume * 0.9, now + 0.002);
+  snapGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
 
-  osc.connect(gain);
-  gain.connect(ctx.destination);
+  snapOsc.connect(snapGain);
+  snapGain.connect(ctx.destination);
+  snapOsc.start(now);
+  snapOsc.stop(now + 0.025);
 
-  osc.start(now);
-  osc.stop(now + duration + 0.01);
+  // 2. Subtle smart-gadget electronic lock-in blip
+  const blipOsc = ctx.createOscillator();
+  const blipGain = ctx.createGain();
+  blipOsc.type = 'sine';
+  blipOsc.frequency.setValueAtTime(pitch, now + 0.008);
+  blipOsc.frequency.exponentialRampToValueAtTime(pitch * 1.28, now + 0.048);
+
+  blipGain.gain.setValueAtTime(0.0001, now + 0.008);
+  blipGain.gain.linearRampToValueAtTime(volume * 0.65, now + 0.013);
+  blipGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.052);
+
+  blipOsc.connect(blipGain);
+  blipGain.connect(ctx.destination);
+  blipOsc.start(now + 0.008);
+  blipOsc.stop(now + 0.056);
 }
 
-export function playClickSound({ pitch = 680, duration = 0.048, volume = 0.14 } = {}) {
+export function playClickSound({ pitch = 1120, volume = 0.12 } = {}) {
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
@@ -41,10 +57,10 @@ export function playClickSound({ pitch = 680, duration = 0.048, volume = 0.14 } 
     if (ctx.state === 'suspended') {
       ctx
         .resume()
-        .then(() => triggerTone(ctx, { pitch, duration, volume }))
+        .then(() => triggerGadgetClick(ctx, { pitch, volume }))
         .catch(() => {});
     } else {
-      triggerTone(ctx, { pitch, duration, volume });
+      triggerGadgetClick(ctx, { pitch, volume });
     }
   } catch {
     // Ignore audio errors when browser policy restricts playback
@@ -52,7 +68,7 @@ export function playClickSound({ pitch = 680, duration = 0.048, volume = 0.14 } 
 }
 
 export function playSelectSound() {
-  playClickSound({ pitch: 820, duration: 0.042, volume: 0.14 });
+  playClickSound({ pitch: 1320, volume: 0.12 });
 }
 
 export function initGlobalClickAudio() {
