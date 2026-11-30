@@ -23,11 +23,13 @@ import {
   Settings,
   Building2,
   Lock,
-  LogIn
+  LogIn,
+  Minimize2
 } from 'lucide-react';
 import HvacModularVisualizer from '../components/hvac/HvacModularVisualizer';
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import NoTechLogo from '../components/common/NoTechLogo';
+import FloatingVideoPlayer from '../components/common/FloatingVideoPlayer';
 import { COLOR_SWATCHES, COMPARTMENTS } from '../data/mockData';
 import { useAuth } from '../context/AuthContext';
 import { PRODUCT_RENDERINGS, VIDEO_ASSETS } from '../config/assets';
@@ -54,6 +56,7 @@ export default function HomePage() {
   const [howItWorksModalOpen, setHowItWorksModalOpen] = useState(false);
   const [showInteractiveModel, setShowInteractiveModel] = useState(false);
   const [exploreTab, setExploreTab] = useState('video'); // 'video' | 'specs' | 'diagram'
+  const [floatingVideoMode, setFloatingVideoMode] = useState('minimized');
 
   // High-Definition Hero Background Video Controls
   const videoRef = useRef(null);
@@ -805,12 +808,26 @@ export default function HomePage() {
       {isVideoModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in">
           <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#A4A77E]/50 rounded-2xl max-w-3xl w-full p-6 text-slate-900 dark:text-slate-100 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <button
-              onClick={() => setIsVideoModalOpen(false)}
-              className="absolute top-4 right-4 p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="absolute top-4 right-4 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsVideoModalOpen(false);
+                  setFloatingVideoMode('floating');
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#7E8056]/15 hover:bg-[#7E8056]/25 text-[#555845] dark:text-[#C2B59B] text-xs font-semibold transition-colors cursor-pointer"
+                title="Minimize to Draggable Floating Player"
+              >
+                <Minimize2 className="w-4 h-4" />
+                <span>Minimize &amp; Float</span>
+              </button>
+              <button
+                onClick={() => setIsVideoModalOpen(false)}
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
             {/* Modal Title & Navigation Tabs */}
             <div className="mb-4">
@@ -1058,6 +1075,8 @@ export default function HomePage() {
         </div>
       )}
 
+      {/* Floating Demo Video Launcher & Player */}
+      <FloatingVideoPlayer mode={floatingVideoMode} onModeChange={setFloatingVideoMode} />
     </div>
   );
 }

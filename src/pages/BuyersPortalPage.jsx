@@ -26,6 +26,7 @@ import {
 import HvacModularVisualizer from '../components/hvac/HvacModularVisualizer';
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import NoTechLogo from '../components/common/NoTechLogo';
+import FloatingVideoPlayer from '../components/common/FloatingVideoPlayer';
 import { COLOR_SWATCHES, COMPARTMENTS } from '../data/mockData';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -1380,6 +1381,9 @@ export default function BuyersPortalPage() {
           </div>
         </div>
       )}
+
+      {/* Persistent Floating Demo Video Player during customization */}
+      <FloatingVideoPlayer initialMode="floating" />
     </div>
   );
 }
