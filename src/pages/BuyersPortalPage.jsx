@@ -280,7 +280,7 @@ export default function BuyersPortalPage() {
 
         {/* Stepper Progress Badges (Moved out of Hero Section) */}
         <div className="mb-6 w-full">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 text-[11px] w-full">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 text-xs w-full">
             {[
               { num: 1, title: '1. Customize System' },
               { num: 2, title: '2. Check Compatibility' },
@@ -301,7 +301,7 @@ export default function BuyersPortalPage() {
                         : 'bg-slate-50 dark:bg-white/5 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-white/10 cursor-not-allowed opacity-60'
                     }`}
                 >
-                  <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold flex-shrink-0 ${currentStep === s.num ? 'bg-white text-slate-900' : currentStep > s.num ? 'bg-[#7E8056] text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'
+                  <span className={`w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${currentStep === s.num ? 'bg-white text-slate-900' : currentStep > s.num ? 'bg-[#7E8056] text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'
                     }`}>
                     {currentStep > s.num ? '✓' : s.num}
                   </span>
@@ -343,7 +343,7 @@ export default function BuyersPortalPage() {
                   </div>
                   <div>
                     <h2 className="text-base sm:text-lg font-bold font-serif text-slate-900 dark:text-white">System Selection Tool</h2>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Select capacity, airflow orientation, and exterior finish</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Select capacity, airflow orientation, and exterior finish</p>
                   </div>
                 </div>
                 <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#7E8056]/10 dark:bg-[#A4A77E]/15 border border-[#7E8056]/30 dark:border-[#A4A77E]/30 text-xs font-semibold text-[#6C6F4D] dark:text-[#C2B59B]">
@@ -380,13 +380,13 @@ export default function BuyersPortalPage() {
                       <span className="text-slate-400">•</span>
                       <span>{finishType}</span>
                     </div>
-                    <span className="font-mono text-[11px] font-semibold text-[#7E8056] dark:text-[#A4A77E]">
+                    <span className="font-mono text-xs font-semibold text-[#7E8056] dark:text-[#A4A77E]">
                       Bay #{selectedCompartment} Selected
                     </span>
                   </div>
 
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse" />
                       <span>Real-time Queue Position: <strong className="text-slate-700 dark:text-slate-200">#148 Dallas Metro</strong></span>
                     </p>
@@ -408,7 +408,7 @@ export default function BuyersPortalPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {/* Information Source */}
                       <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
                           Information Source
                         </label>
                         <Select value={informationSource} onValueChange={setInformationSource}>
@@ -434,7 +434,7 @@ export default function BuyersPortalPage() {
 
                       {/* Installation Environment */}
                       <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
                           Installation Environment
                         </label>
                         <Select value={installationEnvironment} onValueChange={setInstallationEnvironment}>
@@ -461,8 +461,8 @@ export default function BuyersPortalPage() {
 
                     {/* Helpful Sizing Note for Homeowners */}
                     {informationSource === 'Homeowner' && (
-                      <div className="p-3 rounded-xl bg-[#7E8056]/10 dark:bg-[#A4A77E]/10 border border-[#7E8056]/25 dark:border-[#A4A77E]/25 text-xs text-slate-700 dark:text-slate-200 flex items-start gap-2.5">
-                        <Info className="w-4 h-4 text-[#7E8056] dark:text-[#A4A77E] flex-shrink-0 mt-0.5" />
+                      <div className="p-3.5 rounded-xl bg-[#7E8056]/10 dark:bg-[#A4A77E]/10 border border-[#7E8056]/25 dark:border-[#A4A77E]/25 text-sm text-slate-700 dark:text-slate-200 flex items-start gap-2.5 leading-relaxed">
+                        <Info className="w-4 h-4 text-[#7E8056] dark:text-[#A4A77E] flex-shrink-0 mt-1" />
                         <span>
                           No worries if you are unsure of exact sizing — your Authorized No-Tech HVAC Contractor will verify ductwork and heat-load calculations during the site survey.
                         </span>
@@ -472,7 +472,7 @@ export default function BuyersPortalPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {/* HVAC Tonnage */}
                       <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
                           HVAC Tonnage
                         </label>
                         <Select value={tonnage} onValueChange={setTonnage}>
@@ -491,7 +491,7 @@ export default function BuyersPortalPage() {
 
                       {/* Configuration */}
                       <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
                           Configuration
                         </label>
                         <Select value={configuration} onValueChange={setConfiguration}>
@@ -507,13 +507,12 @@ export default function BuyersPortalPage() {
                       </div>
                     </div>
 
-                    {/* Exterior & Compartment-Specific Color Studio */}
-                    <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-3.5">
+                    <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
                           Color Personalization
                         </label>
-                        <span className="text-xs font-mono text-[#7E8056] dark:text-[#C2B59B] font-semibold">
+                        <span className="text-sm font-mono text-[#7E8056] dark:text-[#C2B59B] font-semibold">
                           {COLOR_SWATCHES.find(c => c.hex === activeTargetColor)?.name || activeTargetColor.toUpperCase()}
                         </span>
                       </div>
@@ -523,7 +522,7 @@ export default function BuyersPortalPage() {
                         <button
                           type="button"
                           onClick={() => setColorTarget('exterior')}
-                          className={`py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                          className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                             colorTarget === 'exterior'
                               ? 'bg-[#7E8056] text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -534,7 +533,7 @@ export default function BuyersPortalPage() {
                         <button
                           type="button"
                           onClick={() => setColorTarget('compartment')}
-                          className={`py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                          className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                             colorTarget === 'compartment'
                               ? 'bg-[#7E8056] text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -552,7 +551,7 @@ export default function BuyersPortalPage() {
                               key={comp.id}
                               type="button"
                               onClick={() => setSelectedCompartment(comp.id)}
-                              className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                              className={`py-2 px-2.5 rounded-lg text-xs font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                                 selectedCompartment === comp.id
                                   ? 'bg-[#7E8056]/15 border-[#7E8056] text-[#555845] dark:text-[#C2B59B]'
                                   : 'bg-white dark:bg-black/30 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400'
@@ -569,17 +568,17 @@ export default function BuyersPortalPage() {
                       )}
 
                       {/* Official Military Swatches */}
-                      <div className="space-y-1.5">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                      <div className="space-y-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
                           Military &amp; Tactical Palette
                         </span>
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-2.5 flex-wrap">
                           {COLOR_SWATCHES.map((swatch) => (
                             <button
                               key={swatch.id}
                               type="button"
                               onClick={() => handleApplyColor(swatch.hex)}
-                              className={`w-7 h-7 rounded-full transition-all hover:scale-110 shadow-sm cursor-pointer ${
+                              className={`w-8 h-8 rounded-full transition-all hover:scale-110 shadow-sm cursor-pointer ${
                                 activeTargetColor === swatch.hex
                                   ? 'ring-2 ring-[#7E8056] dark:ring-white ring-offset-2 ring-offset-white dark:ring-offset-[#121315] scale-110'
                                   : 'hover:ring-2 hover:ring-slate-300 dark:hover:ring-white/30'
@@ -593,18 +592,18 @@ export default function BuyersPortalPage() {
                       </div>
 
                       {/* Compact Color Grid + Custom Color Wheel */}
-                      <div className="pt-2 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
-                        <div className="space-y-1">
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                      <div className="pt-2.5 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+                        <div className="space-y-1.5">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
                             Architectural Grid
                           </span>
-                          <div className="flex items-center gap-1.5 flex-wrap">
+                          <div className="flex items-center gap-2 flex-wrap">
                             {['#1A2226', '#2E3A40', '#4A555C', '#8C969E', '#E2E4E6', '#CA481D', '#2F4858', '#5E503F'].map((hex) => (
                               <button
                                 key={hex}
                                 type="button"
                                 onClick={() => handleApplyColor(hex)}
-                                className={`w-5 h-5 rounded-md border border-black/15 transition-transform hover:scale-110 cursor-pointer ${
+                                className={`w-6 h-6 rounded-md border border-black/15 transition-transform hover:scale-110 cursor-pointer ${
                                   activeTargetColor.toLowerCase() === hex.toLowerCase()
                                     ? 'ring-2 ring-[#7E8056] dark:ring-white scale-110'
                                     : ''
@@ -617,7 +616,7 @@ export default function BuyersPortalPage() {
                           </div>
                         </div>
 
-                        <label className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 cursor-pointer hover:border-[#7E8056] transition-colors">
+                        <label className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 cursor-pointer hover:border-[#7E8056] transition-colors">
                           <input
                             type="color"
                             value={activeTargetColor}
@@ -625,7 +624,7 @@ export default function BuyersPortalPage() {
                             className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
                             aria-label="Custom Color Wheel"
                           />
-                          <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                          <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                             Color Wheel
                           </span>
                         </label>
@@ -633,18 +632,18 @@ export default function BuyersPortalPage() {
                     </div>
 
                     {/* Finish & Texture Toggles */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
                           Surface Finish
                         </label>
-                        <div className="grid grid-cols-2 gap-1.5">
+                        <div className="grid grid-cols-2 gap-2">
                           {['Matte Powder-Coat', 'Textured Industrial', 'Satin', 'Weather-Shield Gloss'].map((f) => (
                             <button
                               key={f}
                               type="button"
                               onClick={() => setFinishType(f)}
-                              className={`px-2 py-1.5 rounded-lg text-[10px] font-semibold border text-left transition-all cursor-pointer truncate ${
+                              className={`px-2.5 py-2 rounded-lg text-xs font-semibold border text-left transition-all cursor-pointer truncate ${
                                 finishType === f
                                   ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-xs'
                                   : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#7E8056]/50'
@@ -657,17 +656,17 @@ export default function BuyersPortalPage() {
                         </div>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                      <div className="space-y-2">
+                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
                           Panel Texture
                         </label>
-                        <div className="grid grid-cols-2 gap-1.5">
+                        <div className="grid grid-cols-2 gap-2">
                           {['Smooth', 'Brushed Metal', 'Micro-Grain', 'Knurled'].map((tex) => (
                             <button
                               key={tex}
                               type="button"
                               onClick={() => setTextureType(tex)}
-                              className={`px-2 py-1.5 rounded-lg text-[10px] font-semibold border text-left transition-all cursor-pointer truncate ${
+                              className={`px-2.5 py-2 rounded-lg text-xs font-semibold border text-left transition-all cursor-pointer truncate ${
                                 textureType === tex
                                   ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-xs'
                                   : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#7E8056]/50'
@@ -682,25 +681,25 @@ export default function BuyersPortalPage() {
                     </div>
 
                     {/* Included 4 Modular Compartments */}
-                    <div className="space-y-2 pt-1">
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                    <div className="space-y-2.5 pt-1">
+                      <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
                         4 Hot-Swappable Modular Compartments
                       </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {COMPARTMENTS.map((comp) => (
                           <div
                             key={comp.id}
-                            className="p-2.5 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-0.5"
+                            className="p-3 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-1"
                           >
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-[11px] font-bold text-slate-900 dark:text-white truncate">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
                                 Bay {comp.id}: {comp.shortName}
                               </span>
-                              <span className="text-[9px] font-mono text-[#7E8056] dark:text-[#A4A77E] flex-shrink-0">
+                              <span className="text-xs font-mono text-[#7E8056] dark:text-[#A4A77E] flex-shrink-0">
                                 {comp.swapTime}
                               </span>
                             </div>
-                            <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                            <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
                               {customBays[comp.id]}
                             </p>
                           </div>
@@ -710,21 +709,21 @@ export default function BuyersPortalPage() {
                   </div>
 
                   {/* Real-Time Queue Position Card (Replaces early Pricing Breakdown) */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-2.5">
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-200/80 dark:border-white/10">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                  <div className="p-5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-3">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80 dark:border-white/10">
+                      <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                         Real-Time Queue Position
                       </h3>
-                      <span className="inline-flex items-center gap-1.5 text-[10px] px-2.5 py-0.5 rounded-full bg-[#7E8056]/15 dark:bg-[#A4A77E]/20 border border-[#7E8056]/30 text-[#6C6F4D] dark:text-[#C2B59B] font-semibold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse" />
+                      <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-[#7E8056]/15 dark:bg-[#A4A77E]/20 border border-[#7E8056]/30 text-[#6C6F4D] dark:text-[#C2B59B] font-semibold">
+                        <span className="w-2 h-2 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse" />
                         Live Allocation
                       </span>
                     </div>
 
-                    <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                    <p className="text-base font-bold text-slate-900 dark:text-white leading-snug">
                       You are <span className="font-mono text-[#7E8056] dark:text-[#A4A77E]">#148</span> in line for the Dallas Metro production allocation.
                     </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-sm text-slate-600 dark:text-slate-400">
                       Full pricing breakdown and refundable reservation deposit are presented at Step 3 checkout.
                     </p>
                   </div>
@@ -741,6 +740,16 @@ export default function BuyersPortalPage() {
         {currentStep === 2 && (
           <div className="w-full">
             <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-4 shadow-md">
+              {/* Top-left Back Button */}
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setCurrentStep(1)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 active:scale-95 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer"
+                >
+                  ← Back to Customizer
+                </button>
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-200 dark:border-white/10">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 rounded-xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E]">
@@ -748,7 +757,7 @@ export default function BuyersPortalPage() {
                   </div>
                   <div>
                     <h2 className="text-base sm:text-lg font-bold font-serif text-slate-900 dark:text-white">System Compatibility Checker</h2>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Verifying code clearance, electrical feed, and refrigerant piping rules</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Verifying code clearance, electrical feed, and refrigerant piping rules</p>
                   </div>
                 </div>
                 <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-[#7E8056]/10 dark:bg-[#A4A77E]/15 border border-[#7E8056]/30 dark:border-[#A4A77E]/30 text-xs font-semibold text-[#6C6F4D] dark:text-[#C2B59B]">
@@ -764,21 +773,21 @@ export default function BuyersPortalPage() {
                 <div className="px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="space-y-0.5 flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                      <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                         1. Confined Space & Code Clearance:
                       </span>
-                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-semibold">
+                      <span className="text-xs text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-semibold">
                         <CheckCircle2 className="w-3 h-3" /> Code Compliant
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
                       Does the mechanical closet or attic have code clearance (minimum 30" service front clearance)?
                     </p>
                   </div>
                   <div className="w-full lg:w-[410px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 flex-shrink-0">
                     <button
                       onClick={() => setClearanceConfirmed(true)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-center ${clearanceConfirmed
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${clearanceConfirmed
                         ? 'bg-[#7E8056] text-white shadow-sm'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         }`}
@@ -787,7 +796,7 @@ export default function BuyersPortalPage() {
                     </button>
                     <button
                       onClick={() => setClearanceConfirmed(false)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-center ${!clearanceConfirmed
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${!clearanceConfirmed
                         ? 'bg-[#7E8056] text-white shadow-sm'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         }`}
@@ -799,7 +808,7 @@ export default function BuyersPortalPage() {
 
                 {/* 2. Fuel & Auxiliary Heating */}
                 <div className="px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <span className="text-[11px] font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                     2. Fuel Source Specification:
                   </span>
                   <div className="w-full lg:w-[410px] grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 flex-shrink-0">
@@ -807,7 +816,7 @@ export default function BuyersPortalPage() {
                       <button
                         key={fuel}
                         onClick={() => setFuelSource(fuel)}
-                        className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-center truncate ${fuelSource === fuel
+                        className={`px-2 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center truncate ${fuelSource === fuel
                           ? 'bg-[#7E8056] text-white shadow-sm'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                           }`}
@@ -821,7 +830,7 @@ export default function BuyersPortalPage() {
 
                 {/* 3. Voltage Specifications */}
                 <div className="px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <span className="text-[11px] font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                     3. Voltage Feed Specification:
                   </span>
                   <div className="w-full lg:w-[410px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 flex-shrink-0">
@@ -829,7 +838,7 @@ export default function BuyersPortalPage() {
                       <button
                         key={v}
                         onClick={() => setVoltage(v)}
-                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-center ${voltage === v
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${voltage === v
                           ? 'bg-[#7E8056] text-white shadow-sm'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                           }`}
@@ -843,10 +852,10 @@ export default function BuyersPortalPage() {
                 {/* 4. Refrigerant Line Travel Length (PDF Page 4 Rules) */}
                 <div className="px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="space-y-1 flex-1 min-w-0">
-                    <span className="text-[11px] font-bold text-slate-900 dark:text-white uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider block">
                       4. Line Set Travel Distance (Condenser to Evaporator):
                     </span>
-                    <div className="inline-flex items-center gap-1.5 text-[11px] text-[#555845] dark:text-[#C2B59B]">
+                    <div className="inline-flex items-center gap-1.5 text-xs text-[#555845] dark:text-[#C2B59B]">
                       <Info className="w-3.5 h-3.5 flex-shrink-0 text-[#7E8056] dark:text-[#A4A77E]" />
                       <span><strong>Line Sizing Rule (PDF):</strong> {getLineSetNotice()}</span>
                     </div>
@@ -856,7 +865,7 @@ export default function BuyersPortalPage() {
                       <button
                         key={len}
                         onClick={() => setLineLength(len)}
-                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-center ${lineLength === len
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${lineLength === len
                           ? 'bg-[#7E8056] text-white shadow-sm'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                           }`}
@@ -871,21 +880,21 @@ export default function BuyersPortalPage() {
                 <div className="px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="space-y-0.5 flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                      <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                         5. Sub-Base Structural Support:
                       </span>
-                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-semibold">
+                      <span className="text-xs text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-semibold">
                         <CheckCircle2 className="w-3 h-3" /> Verified
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
                       Will the platform utilize <strong>2'x6' wood or equivalent to steel</strong> as required before installing a No-Tech HVAC system?
                     </p>
                   </div>
                   <div className="w-full lg:w-[410px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 flex-shrink-0">
                     <button
                       onClick={() => setStructuralCheck(true)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-center ${structuralCheck
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${structuralCheck
                         ? 'bg-[#7E8056] text-white shadow-sm'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         }`}
@@ -894,7 +903,7 @@ export default function BuyersPortalPage() {
                     </button>
                     <button
                       onClick={() => setStructuralCheck(false)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-center ${!structuralCheck
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${!structuralCheck
                         ? 'bg-[#7E8056] text-white shadow-sm'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         }`}
@@ -912,7 +921,7 @@ export default function BuyersPortalPage() {
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+                  <h4 className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                     System Match Confirmed
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 flex flex-wrap items-center gap-1.5">
@@ -940,13 +949,7 @@ export default function BuyersPortalPage() {
               </div>
 
               {/* Navigation Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-white/10">
-                <button
-                  onClick={() => setCurrentStep(1)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 active:scale-95 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer"
-                >
-                  ← Back to Customizer
-                </button>
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-white/10">
                 <button
                   onClick={() => {
                     if (!isCustomer) {
@@ -969,6 +972,16 @@ export default function BuyersPortalPage() {
         {currentStep === 3 && (
           <div className="w-full">
             <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-5 shadow-md">
+              {/* Top-left Back Button */}
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setCurrentStep(2)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 active:scale-95 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer"
+                >
+                  ← Back
+                </button>
+              </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-200 dark:border-white/10">
                 <div className="flex items-center gap-2.5">
@@ -977,11 +990,11 @@ export default function BuyersPortalPage() {
                   </div>
                   <div>
                     <h2 className="text-base sm:text-lg font-bold font-serif text-slate-900 dark:text-white">Deposit Processing</h2>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Lock in your production batch & schedule priority</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Lock in your production batch & schedule priority</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl bg-[#7E8056]/10 border border-[#7E8056]/25">
-                  <span className="text-[11px] uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold">Reservation Fee</span>
+                  <span className="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold">Reservation Fee</span>
                   <span className="text-base font-bold text-[#7E8056] dark:text-[#C2B59B] font-mono">$200.00</span>
                 </div>
               </div>
@@ -993,7 +1006,7 @@ export default function BuyersPortalPage() {
                   <div className="lg:col-span-7 space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                       <div className="space-y-1">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">Full Name:</label>
+                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">Full Name:</label>
                         <input
                           type="text"
                           required
@@ -1003,7 +1016,7 @@ export default function BuyersPortalPage() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">Email Address:</label>
+                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">Email Address:</label>
                         <input
                           type="email"
                           required
@@ -1013,7 +1026,7 @@ export default function BuyersPortalPage() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">Phone Number:</label>
+                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">Phone Number:</label>
                         <input
                           type="tel"
                           required
@@ -1023,7 +1036,7 @@ export default function BuyersPortalPage() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">Installation Property Address:</label>
+                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">Installation Property Address:</label>
                         <input
                           type="text"
                           required
@@ -1037,10 +1050,10 @@ export default function BuyersPortalPage() {
                     {/* Simulated Payment Card fields (frontend only) */}
                     <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-2.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 text-[11px] uppercase tracking-wider">
+                        <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 text-xs uppercase tracking-wider">
                           <CreditCard className="w-3.5 h-3.5 text-[#7E8056] dark:text-[#C2B59B]" /> Demo Card Checkout
                         </span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-white dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-slate-500 dark:text-slate-400 font-mono">256-Bit SSL Demo Sandbox</span>
+                        <span className="text-xs px-2 py-0.5 rounded bg-white dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-slate-500 dark:text-slate-400 font-mono">256-Bit SSL Demo Sandbox</span>
                       </div>
 
                       <div className="grid grid-cols-12 gap-2.5 text-xs">
@@ -1069,7 +1082,7 @@ export default function BuyersPortalPage() {
                   {/* Right: Selected System Summary Card */}
                   <div className="lg:col-span-5">
                     <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-3">
-                      <h3 className="text-[11px] font-bold text-slate-900 dark:text-white uppercase tracking-wider pb-2.5 border-b border-slate-200/80 dark:border-white/10">
+                      <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider pb-2.5 border-b border-slate-200/80 dark:border-white/10">
                         Order Configuration Summary
                       </h3>
                       <div className="space-y-2.5 text-xs">
@@ -1103,14 +1116,7 @@ export default function BuyersPortalPage() {
                 </div>
 
                 {/* Bottom Navigation Actions */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-white/10">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentStep(2)}
-                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 active:scale-95 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer"
-                  >
-                    ← Back
-                  </button>
+                <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-white/10">
                   <button
                     type="submit"
                     disabled={paymentStatus !== 'idle'}
@@ -1157,11 +1163,11 @@ export default function BuyersPortalPage() {
                   {/* Batch Number & Milestone Badges */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-shrink-0">
                     <div className="px-3.5 py-2 rounded-xl bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 shadow-sm">
-                      <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase tracking-wider font-semibold">Production Batch Number</span>
+                      <span className="text-slate-500 dark:text-slate-400 block text-xs uppercase tracking-wider font-semibold">Production Batch Number</span>
                       <span className="font-mono text-sm font-bold text-[#7E8056] dark:text-[#A4A77E]">{batchNumber}</span>
                     </div>
                     <div className="px-3.5 py-2 rounded-xl bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 shadow-sm">
-                      <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase tracking-wider font-semibold">Installation Scheduling</span>
+                      <span className="text-slate-500 dark:text-slate-400 block text-xs uppercase tracking-wider font-semibold">Installation Scheduling</span>
                       <span className="font-mono text-sm font-bold text-slate-900 dark:text-[#C2B59B]">Unlocks After Milestone</span>
                     </div>
                   </div>
@@ -1174,7 +1180,7 @@ export default function BuyersPortalPage() {
                   <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                     <Layers className="w-4 h-4 text-[#7E8056] dark:text-[#A4A77E]" /> Automated Production Tracking Dashboard
                   </h3>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     Status: Active Queue
                   </span>
@@ -1199,14 +1205,14 @@ export default function BuyersPortalPage() {
                         }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="font-bold text-[11px]">{m.step}</span>
+                        <span className="font-bold text-xs">{m.step}</span>
                         {m.done ? (
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
                         ) : m.active ? (
                           <span className="w-2 h-2 rounded-full bg-[#7E8056] dark:bg-[#C2B59B] animate-pulse flex-shrink-0" />
                         ) : null}
                       </div>
-                      <div className="text-[11px] opacity-85 font-mono">{m.desc}</div>
+                      <div className="text-xs opacity-85 font-mono">{m.desc}</div>
                     </div>
                   ))}
                 </div>
@@ -1221,7 +1227,7 @@ export default function BuyersPortalPage() {
                       Confirmation Email Preview
                     </h3>
                   </div>
-                  <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 font-mono">
+                  <span className="text-xs px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 font-mono">
                     Sent to: {customerEmail}
                   </span>
                 </div>
@@ -1233,7 +1239,7 @@ export default function BuyersPortalPage() {
                       alt="No-Tech HVAC"
                       className={`h-7 w-auto object-contain ${isDark ? 'invert hue-rotate-180 brightness-110' : ''}`}
                     />
-                    <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-md bg-white dark:bg-black/40 border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300">
+                    <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-white dark:bg-black/40 border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300">
                       Order Ref: #{batchNumber}
                     </span>
                   </div>
@@ -1314,7 +1320,7 @@ export default function BuyersPortalPage() {
                 </div>
               </>
             )}
-            <div className="pt-2 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+            <div className="pt-2 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-mono">
               <Lock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
               <span>256-Bit Encrypted Payment Gateway</span>
             </div>

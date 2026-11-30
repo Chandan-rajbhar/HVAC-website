@@ -166,13 +166,18 @@ export default function Navbar() {
                   key={item.name}
                   to={item.path}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${isActive
-                    ? 'bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E] font-bold border-l-2 border-[#7E8056] dark:border-[#A4A77E]'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-black dark:hover:text-white'
+                  className={`flex items-center justify-between gap-3 px-4 py-3 min-h-[48px] rounded-xl text-sm font-medium transition-all ${isActive
+                    ? 'bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E] font-bold border-l-4 border-[#7E8056] dark:border-[#A4A77E]'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-black dark:hover:text-white border-l-4 border-transparent'
                     }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#7E8056] dark:text-[#A4A77E]' : 'text-slate-400'}`} />
-                  <span>{item.name}</span>
+                  <span className="flex items-center gap-3">
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-[#7E8056] dark:text-[#A4A77E]' : 'text-slate-400'}`} />
+                    <span>{item.name}</span>
+                  </span>
+                  {isActive && (
+                    <span className="w-2 h-2 rounded-full bg-[#7E8056] dark:bg-[#A4A77E]" />
+                  )}
                 </Link>
               );
             })}

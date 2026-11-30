@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth, ROLE_CONFIG } from './context/AuthContext';
+import { initGlobalClickAudio } from './lib/soundEffects';
 import Layout from './components/common/Layout';
 import HomePage from './pages/HomePage';
 import BuyersPortalPage from './pages/BuyersPortalPage';
@@ -43,6 +44,10 @@ function RoleGuard({ allowedRoles, children }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    return initGlobalClickAudio();
+  }, []);
+
   return (
     <ThemeProvider>
       <AuthProvider>

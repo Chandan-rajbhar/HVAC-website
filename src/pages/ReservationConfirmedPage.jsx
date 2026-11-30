@@ -30,6 +30,21 @@ export default function ReservationConfirmedPage() {
       <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in zoom-in-95 duration-300">
 
+          {/* Top-left Back Button */}
+          <div className="flex items-center justify-start">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="rounded-lg border-slate-300 dark:border-white/15 bg-white dark:bg-[#181A1D] text-slate-700 dark:text-slate-200 text-xs font-semibold"
+            >
+              <Link to="/reservations" className="inline-flex items-center gap-1.5">
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Modify Reservation</span>
+              </Link>
+            </Button>
+          </div>
+
           {/* Main Confirmation Card */}
           <Card className="overflow-hidden border-emerald-200 dark:border-emerald-500/40 bg-white dark:bg-[#181A1D] shadow-lg">
             <div className="p-6 sm:p-10 bg-gradient-to-r from-emerald-50 via-white to-emerald-50 dark:from-[#16221B] dark:via-[#18241D] dark:to-[#16221B] border-b border-emerald-200/80 dark:border-emerald-500/20 text-center space-y-3">
@@ -108,20 +123,7 @@ export default function ReservationConfirmedPage() {
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-white/10">
-                <Button
-                  asChild
-                  variant="outline"
-                  size="sm"
-                  className="rounded-lg border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 text-xs font-semibold"
-                >
-                  <Link to="/reservations" className="inline-flex items-center gap-1.5">
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Modify Reservation</span>
-                  </Link>
-                </Button>
-              </div>
+              {/* Card Footer */}
             </CardContent>
           </Card>
 

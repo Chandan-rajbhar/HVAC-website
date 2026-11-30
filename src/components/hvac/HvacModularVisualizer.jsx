@@ -44,29 +44,26 @@ export default function HvacModularVisualizer({
   return (
     <div className="relative w-full rounded-2xl overflow-hidden bg-gradient-to-b from-[#1E2125] to-[#141618] border border-white/10 p-4 md:p-6 shadow-2xl">
       {/* Top visualizer status bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-white/10">
         <div className="flex items-center gap-2">
-          <span className="relative flex h-3 w-3">
+          <span className="relative flex h-2.5 w-2.5">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#A4A77E] opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-[#A4A77E]"></span>
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#A4A77E]"></span>
           </span>
           <span className="text-xs uppercase font-bold tracking-widest text-[#C2B59B]">
-            Modular Unit 3D Architecture
+            Modular Unit
           </span>
         </div>
 
         <div className="flex items-center gap-2 text-xs text-slate-300">
-          <span className="px-2 py-0.5 rounded bg-black/40 border border-white/10">
+          <span className="px-2.5 py-0.5 rounded bg-black/40 border border-white/10 text-[11px]">
             Finish: <span className="font-semibold text-[#A4A77E]">{finishType}</span>
           </span>
           {textureType !== 'Smooth' && (
-            <span className="px-2 py-0.5 rounded bg-black/40 border border-white/10">
+            <span className="px-2.5 py-0.5 rounded bg-black/40 border border-white/10 text-[11px]">
               Texture: <span className="font-semibold text-[#C2B59B]">{textureType}</span>
             </span>
           )}
-          <span className="px-2 py-0.5 rounded bg-[#A4A77E]/20 text-[#A4A77E] border border-[#A4A77E]/30 font-medium">
-            Hot-Swappable 4-Bay
-          </span>
         </div>
       </div>
 
@@ -374,66 +371,42 @@ export default function HvacModularVisualizer({
         )}
       </div>
 
-      {/* Selected Bay Live Info Card */}
+      {/* Selected Bay Compact Action Bar */}
       {showLabels && (
-        <div className="mt-3 p-3.5 sm:p-4 rounded-xl bg-black/40 border border-white/10 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <span className="text-[11px] px-2 py-0.5 rounded bg-[#A4A77E] text-black font-bold uppercase tracking-wider">
-                {currentComp.shortName}
-              </span>
-              <span className="text-[11px] text-slate-400 font-mono">
-                {currentComp.rfidTag}
-              </span>
-            </div>
+        <div className="mt-3 p-3 rounded-xl bg-black/40 border border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] px-2.5 py-1 rounded bg-[#A4A77E] text-black font-bold uppercase tracking-wider">
+            {currentComp.shortName}
+          </span>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleSwapSimulation}
-                disabled={isSwapping}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#A4A77E] hover:bg-[#8e9167] text-black transition-all shadow-sm active:scale-95 disabled:opacity-50 cursor-pointer"
-              >
-                <RotateCw className={`w-3.5 h-3.5 ${isSwapping ? 'animate-spin' : ''}`} />
-                <span>{isSwapping ? 'Simulating...' : 'Simulate Swap'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setModalOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white transition-all border border-white/10 cursor-pointer"
-              >
-                <Eye className="w-3.5 h-3.5" />
-                <span>Specs</span>
-              </button>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white transition-all border border-white/10 cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Specs</span>
+            </button>
           </div>
-
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            {currentComp.desc}
-          </p>
         </div>
       )}
 
       {/* 4 Quick Bay Selector Pills */}
       {isInteractive && (
-        <div className="grid grid-cols-2 gap-2 mt-3">
+        <div className="grid grid-cols-2 gap-2 mt-2.5">
           {COMPARTMENTS.map((c) => (
             <button
               key={c.id}
               type="button"
               onClick={() => handleSelect(c.id)}
-              className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer min-w-0 ${
+              className={`px-3 py-2 rounded-xl text-left border transition-all cursor-pointer min-w-0 flex items-center gap-2 ${
                 activeId === c.id
-                  ? 'bg-[#A4A77E]/20 border-[#A4A77E] text-white shadow-md ring-1 ring-[#A4A77E]'
+                  ? 'bg-[#A4A77E]/20 border-[#A4A77E] text-white shadow-sm ring-1 ring-[#A4A77E]'
                   : 'bg-white/5 border-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200'
               }`}
             >
-              <div className="flex items-center justify-between gap-1 text-[11px] font-bold">
-                <span>Bay 0{c.id}</span>
-                <span className="text-[10px] text-[#A4A77E] truncate">{c.swapTime}</span>
-              </div>
-              <p className="text-xs truncate font-medium text-slate-300 mt-0.5">{c.shortName}</p>
+              <span className="text-[11px] font-bold text-[#A4A77E] flex-shrink-0">0{c.id}</span>
+              <span className="text-xs truncate font-medium text-slate-200">{c.shortName}</span>
             </button>
           ))}
         </div>

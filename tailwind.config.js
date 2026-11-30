@@ -147,6 +147,12 @@ export default {
       fontFamily: {
         serif: ['"Playfair Display"', 'Georgia', 'serif'],
         sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+      },
+      fontSize: {
+        xs: ['0.875rem', { lineHeight: '1.35rem' }],   // 14px minimum readable body text
+        sm: ['1rem', { lineHeight: '1.5rem' }],        // 16px standard readable UI/body text
+        base: ['1.125rem', { lineHeight: '1.65rem' }], // 18px prominent body/subheadings
+        lg: ['1.25rem', { lineHeight: '1.8rem' }],     // 20px section subheadings
       }
     },
   },

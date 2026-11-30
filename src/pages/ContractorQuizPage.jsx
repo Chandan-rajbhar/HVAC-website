@@ -69,7 +69,17 @@ export default function ContractorQuizPage() {
     return (
       <div className="min-h-screen bg-white dark:bg-[#212428] text-slate-900 dark:text-slate-100 py-12 px-4 flex items-center justify-center transition-colors duration-200">
         <Card className="max-w-lg w-full bg-white dark:bg-[#181A1D] border-slate-200 dark:border-white/15 rounded-2xl shadow-lg">
-          <CardContent className="p-8 text-center space-y-5">
+          <div className="px-6 pt-5 flex justify-start">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="h-8 px-3 rounded-lg border-slate-300 dark:border-white/15 text-xs font-semibold"
+            >
+              <Link to="/contractor">← Back to Onboarding</Link>
+            </Button>
+          </div>
+          <CardContent className="p-8 pt-4 text-center space-y-5">
             <div className="w-14 h-14 rounded-2xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E] flex items-center justify-center mx-auto border border-[#7E8056]/25">
               <Lock className="w-6 h-6" />
             </div>
@@ -104,14 +114,6 @@ export default function ContractorQuizPage() {
                   <Link to="/signup">Sign Up</Link>
                 </Button>
               )}
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="h-9 px-4 rounded-lg text-xs font-semibold"
-              >
-                <Link to="/contractor">← Back to Onboarding</Link>
-              </Button>
             </div>
           </CardContent>
         </Card>

@@ -81,15 +81,36 @@ export default function ManageContractorPage() {
 
   const handleConfirmUnselect = (e) => {
     e.preventDefault();
+    const nextMatch =
+      contractorsList.find((c) => c.id !== assignedContractorId && c.status === 'Available') ||
+      contractorsList.find((c) => c.id !== assignedContractorId) ||
+      assignedContractor;
+
     const report = {
       id: `fb-${Date.now()}`,
       date: new Date().toISOString().split('T')[0],
       previousTech: `${assignedContractor.name} (${assignedContractor.company})`,
       reason: feedbackReason,
       notes: feedbackNotes,
-      status: 'Delivered to Contractor & Compliance Team'
+      status: `Routed via No-Tech Contractor Authorization Team → Auto-Matched to ${nextMatch.name}`
     };
     setFeedbackReports(prev => [report, ...prev]);
+    setAssignedContractorId(nextMatch.id);
+    try {
+      const current = loadCompanionState();
+      saveCompanionState({
+        ...current,
+        contractor: {
+          ...current.contractor,
+          id: nextMatch.id,
+          company: nextMatch.company,
+          technician: nextMatch.name,
+        },
+        lastSync: 'Just now',
+      });
+    } catch {
+      // ignore sync errors
+    }
     setFeedbackSubmitted(true);
     setUnselectModalOpen(false);
   };
@@ -139,10 +160,10 @@ export default function ManageContractorPage() {
               className="space-y-1.5"
             >
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold font-serif text-white tracking-tight leading-[1.12] drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-                Manage My Contractor
+                Your Assigned Authorized Installer
               </h1>
               <p className="text-lg sm:text-2xl font-bold text-[#E8DEC8] dark:text-[#C2B59B] tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
-                Certified Technicians. Local Compliance.
+                Automated Intelligent Dispatch. Verified Compliance.
               </p>
             </motion.div>
 
@@ -152,7 +173,7 @@ export default function ManageContractorPage() {
               transition={{ duration: 0.9, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="text-sm sm:text-base text-white leading-relaxed max-w-2xl mx-auto drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
             >
-              Review your assigned certified technician, view verified ratings, or switch to another No-Tech authorized contractor.
+              Your technician is automatically paired by the No-Tech HVAC Dispatch System based on active licensing, real-time availability, and service geography.
             </motion.p>
 
             <motion.div
@@ -230,14 +251,14 @@ export default function ManageContractorPage() {
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
               <span>
-                Feedback report recorded. Please select a new certified contractor from the available network below.
+                Reassignment request routed through the No-Tech Contractor Authorization Team. Your job has been automatically matched to the next qualified installer.
               </span>
             </div>
             <Badge
               variant="outline"
-              className="w-fit border-emerald-300 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[10px]"
+              className="w-fit border-emerald-300 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs"
             >
-              No-Tech Compliance QC Copied
+              Authorization Team Verified
             </Badge>
           </div>
         )}
@@ -338,14 +359,14 @@ export default function ManageContractorPage() {
                   variant="outline"
                   size="sm"
                   onClick={handleUnselect}
-                  className="h-8 px-3.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 font-semibold text-xs border-red-500/30"
+                  className="h-9 px-4 rounded-lg bg-[#7E8056]/10 hover:bg-[#7E8056]/20 text-[#555845] dark:text-[#C2B59B] font-semibold text-xs border-[#7E8056]/35"
                 >
-                  <UserX className="w-3.5 h-3.5 mr-1.5" />
-                  <span>Unselect Contractor</span>
+                  <ShieldCheck className="w-3.5 h-3.5 mr-1.5" />
+                  <span>Request Reassignment</span>
                 </Button>
 
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center leading-relaxed max-w-[240px]">
-                  Dissatisfied or need different availability? Unselect and choose another certified provider at zero penalty.
+                <p className="text-xs text-slate-500 dark:text-slate-400 text-center leading-relaxed max-w-[260px]">
+                  Need a different time window or specialist? Request reassignment through the No-Tech Contractor Authorization Team.
                 </p>
               </div>
             </div>
@@ -354,22 +375,60 @@ export default function ManageContractorPage() {
         </motion.div>
         )}
 
-        {/* ===================== SELECT ANOTHER AVAILABLE CONTRACTOR ===================== */}
+        {/* ===================== AUTOMATED INTELLIGENT DISPATCH NOTICE (OR ROSTER FOR CONTRACTORS) ===================== */}
+        {isCustomer || !user ? (
+          <Card className="rounded-2xl bg-white dark:bg-[#181A1D] border-slate-200/90 dark:border-white/[0.08] shadow-sm">
+            <CardContent className="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="space-y-1.5 max-w-2xl">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-[#7E8056] dark:text-[#A4A77E]" />
+                  <h3 className="text-lg font-bold font-serif text-slate-900 dark:text-white">
+                    Automated Intelligent Dispatch
+                  </h3>
+                </div>
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  To guarantee rapid installation and strict quality standards, No-Tech HVAC automatically assigns your authorized installer based on active EPA &amp; state licensing, real-time schedule availability, and service zip code proximity.
+                </p>
+              </div>
+              {isCustomer ? (
+                <Button
+                  type="button"
+                  onClick={handleUnselect}
+                  className="h-9 px-4 rounded-lg bg-[#7E8056] hover:bg-[#6c6e49] text-white font-semibold text-xs shadow-sm flex-shrink-0"
+                >
+                  <span>Request Reassignment</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                </Button>
+              ) : (
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-9 px-4 rounded-lg border-slate-300 dark:border-white/15 text-xs font-semibold flex-shrink-0"
+                >
+                  <Link to="/login">
+                    <LogIn className="w-3.5 h-3.5 mr-1.5" />
+                    <span>Sign In to View Your Assigned Installer</span>
+                  </Link>
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        ) : (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h3 className="text-lg font-bold font-serif text-slate-900 dark:text-white">
-                Available Certified Contractors in Your Territory
+                Authorized Installer Network Roster
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                All candidates carry active EPA Universal certification and No-Tech Contractor Authorization standing.
+                All network technicians carry active EPA Universal certification and No-Tech Contractor Authorization standing.
               </p>
             </div>
             <Badge
               variant="outline"
               className="w-fit border-[#7E8056]/30 bg-[#7E8056]/10 text-[#7E8056] dark:text-[#C2B59B] text-xs font-semibold"
             >
-              {availableContractors.length} {isCustomer ? 'Verified Alternatives' : 'Certified Contractors'}
+              {availableContractors.length} Authorized Installers
             </Badge>
           </div>
 
@@ -385,7 +444,7 @@ export default function ManageContractorPage() {
                 className="flex"
               >
               <Card
-                className="w-full rounded-2xl bg-white dark:bg-[#181A1D] border-slate-200/90 dark:border-white/[0.08] flex flex-col justify-between shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:shadow-xl hover:border-[#7E8056]/60 dark:hover:border-[#A4A77E]/50 transition-all py-0 gap-0"
+                className="w-full rounded-2xl bg-white dark:bg-[#181A1D] border-slate-200/90 dark:border-white/[0.08] flex flex-col justify-between shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:shadow-xl transition-all py-0 gap-0"
               >
                 <CardContent className="p-5 space-y-3.5">
                   <div className="flex items-center gap-3">
@@ -396,11 +455,11 @@ export default function ManageContractorPage() {
                     />
                     <div className="min-w-0">
                       <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">{c.name}</h4>
-                      <p className="text-[11px] text-[#8C7A58] dark:text-[#C2B59B] font-medium truncate">{c.company}</p>
+                      <p className="text-xs text-[#8C7A58] dark:text-[#C2B59B] font-medium truncate">{c.company}</p>
                       <div className="flex items-center gap-1 text-amber-500 text-xs mt-0.5">
                         <Star className="w-3 h-3 fill-amber-500" />
                         <span className="font-bold">{c.rating}</span>
-                        <span className="text-slate-500 dark:text-slate-400 text-[10px]">({c.reviewsCount})</span>
+                        <span className="text-slate-500 dark:text-slate-400 text-xs">({c.reviewsCount})</span>
                       </div>
                     </div>
                   </div>
@@ -409,7 +468,7 @@ export default function ManageContractorPage() {
                     {c.bio}
                   </p>
 
-                  <div className="p-3 rounded-xl bg-[#FAF7F2] dark:bg-black/40 border border-slate-200/70 dark:border-white/5 text-[11px] space-y-1.5">
+                  <div className="p-3 rounded-xl bg-[#FAF7F2] dark:bg-black/40 border border-slate-200/70 dark:border-white/5 text-xs space-y-1.5">
                     <div className="flex justify-between text-slate-500 dark:text-slate-400">
                       <span>License:</span>
                       <span className="font-mono font-semibold text-slate-900 dark:text-white">{c.license}</span>
@@ -426,40 +485,16 @@ export default function ManageContractorPage() {
                 </CardContent>
 
                 <CardFooter className="px-5 pb-5 pt-0">
-                  {isCustomer ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => handleSelectNewContractor(c.id)}
-                      className="w-full h-8 rounded-lg bg-[#7E8056] hover:bg-[#6c6e49] dark:bg-[#A4A77E] dark:hover:bg-[#8e9167] text-white dark:text-black font-semibold text-xs shadow-xs"
-                    >
-                      <UserCheck className="w-3.5 h-3.5 mr-1.5" />
-                      <span>Select This Contractor</span>
-                    </Button>
-                  ) : !user ? (
-                    <Button
-                      asChild
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="w-full h-8 rounded-lg border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 font-semibold text-xs"
-                    >
-                      <Link to="/login">
-                        <LogIn className="w-3.5 h-3.5 mr-1.5" />
-                        <span>Sign in as Customer to Select</span>
-                      </Link>
-                    </Button>
-                  ) : (
-                    <div className="w-full text-center py-1.5 rounded-lg bg-slate-100 dark:bg-white/5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                      Status: {c.status}
-                    </div>
-                  )}
+                  <div className="w-full text-center py-1.5 rounded-lg bg-slate-100 dark:bg-white/5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Dispatch Status: {c.status}
+                  </div>
                 </CardFooter>
               </Card>
               </motion.div>
             ))}
           </div>
         </div>
+        )}
 
         {/* ===================== UNSELECT FEEDBACK MODAL ===================== */}
         {isCustomer && unselectModalOpen && (
@@ -481,17 +516,17 @@ export default function ManageContractorPage() {
                 </div>
                 <div>
                   <CardTitle className="text-base font-bold text-slate-900 dark:text-white">
-                    Unselect Current Contractor
+                    Request Installer Reassignment
                   </CardTitle>
                   <CardDescription className="text-xs text-slate-500 dark:text-slate-400">
-                    {assignedContractor.name} ({assignedContractor.company})
+                    Currently Assigned: {assignedContractor.name} ({assignedContractor.company})
                   </CardDescription>
                 </div>
               </CardHeader>
 
               <CardContent className="p-6 pt-2 space-y-4">
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  To maintain service quality and help technicians improve, contractors receive a feedback report outlining why they were unselected.
+                  Your request will be routed through the <strong>No-Tech Contractor Authorization Team</strong>, which will automatically assign the next best qualified technician based on licensing, availability, and your zip code.
                 </p>
 
                 <form onSubmit={handleConfirmUnselect} className="space-y-3.5 text-xs">
@@ -544,7 +579,7 @@ export default function ManageContractorPage() {
                       size="sm"
                       className="h-8 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold text-xs"
                     >
-                      Submit Report &amp; Switch Contractor
+                      Submit Reassignment Request
                     </Button>
                   </div>
                 </form>
