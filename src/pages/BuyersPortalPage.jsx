@@ -57,10 +57,10 @@ export default function BuyersPortalPage() {
   const [configuration, setConfiguration] = useState('Upflow'); // Upflow, Downflow, Horizontal
   const [selectedColor, setSelectedColor] = useState(initialColor);
   const [customBays, setCustomBays] = useState({
-    1: 'Inverter Variable-Speed (Standard)',
-    2: 'ECM Whisper Multi-Stage (Standard)',
-    3: 'All-Aluminum Microchannel (Standard)',
-    4: 'MERV 16 Electrostatic + RFID IoT (Standard)'
+    1: 'ECM Variable-Speed Blower (Standard)',
+    2: 'Modular PTC Heating Core (Standard)',
+    3: 'Microchannel R-454B Evaporator Coil (Standard)',
+    4: '4-Season Continuous Roll MERV 13/16 Filter (Standard)'
   });
 
   // Compatibility State
@@ -388,6 +388,33 @@ export default function BuyersPortalPage() {
                             title={swatch.name}
                             aria-label={`Select ${swatch.name}`}
                           />
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Included 4 Modular Compartments */}
+                    <div className="space-y-2 pt-1">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                        4 Hot-Swappable Modular Compartments
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {COMPARTMENTS.map((comp) => (
+                          <div
+                            key={comp.id}
+                            className="p-2.5 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-0.5"
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[11px] font-bold text-slate-900 dark:text-white truncate">
+                                Bay {comp.id}: {comp.shortName}
+                              </span>
+                              <span className="text-[9px] font-mono text-[#7E8056] dark:text-[#A4A77E] flex-shrink-0">
+                                {comp.swapTime}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                              {customBays[comp.id]}
+                            </p>
+                          </div>
                         ))}
                       </div>
                     </div>
@@ -923,7 +950,7 @@ export default function BuyersPortalPage() {
                     { step: '1. Deposit Secured', desc: 'Paid $200', active: true, done: true },
                     { step: '2. Batch Assigned', desc: batchNumber, active: true, done: true },
                     { step: '3. Bay Assembly', desc: '4 Modules', active: true, done: false },
-                    { step: '4. Local Mech. QC', desc: 'RFID Commissioning', active: false, done: false },
+                    { step: '4. Compliance QC', desc: 'RFID Commissioning', active: false, done: false },
                     { step: '5. Dispatch & Install', desc: 'Certified Tech', active: false, done: false }
                   ].map((m, idx) => (
                     <div
@@ -984,7 +1011,7 @@ export default function BuyersPortalPage() {
                     <div>• Front-Panel Finish: {COLOR_SWATCHES.find(c => c.hex === selectedColor)?.name}</div>
                     <div>• Service Address: {customerAddress}</div>
                     <div>• Est. Delivery & Installation: {estimatedDelivery}</div>
-                    <div className="sm:col-span-2">• Quality Enforcement Authority: Local Mechanical</div>
+                    <div className="sm:col-span-2">• Quality Enforcement Authority: No-Tech HVAC Compliance Team</div>
                   </div>
                   <p className="text-slate-600 dark:text-slate-400">
                     Next step: Choose your preferred installation date and certified 3-hour time slot on our scheduling portal.

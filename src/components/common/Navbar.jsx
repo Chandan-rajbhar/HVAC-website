@@ -44,7 +44,7 @@ export default function Navbar() {
       path: '/manage-contractor',
       icon: UserCheck,
     },
-    { name: 'Local Mechanical', path: '/local-mechanical', icon: ShieldCheck },
+    { name: 'Contractor Authorization Team', path: '/authorization', icon: ShieldCheck },
     { name: 'Help & AI', path: '/help', icon: Headphones },
   ];
 
@@ -61,7 +61,7 @@ export default function Navbar() {
             <img
               src="/images/no-tech-hvac-logo.png"
               alt="No-Tech HVAC"
-              className={`h-8 sm:h-9 w-auto object-contain transition-all duration-200 group-hover:scale-[1.02] ${isDark ? 'invert hue-rotate-180 brightness-110' : ''}`}
+              className={`h-12 sm:h-14 w-auto object-contain transition-all duration-200 group-hover:scale-[1.02] ${isDark ? 'invert hue-rotate-180 brightness-110' : ''}`}
             />
           </Link>
 

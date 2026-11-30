@@ -267,7 +267,7 @@ export default function ReservationsPage() {
             >
               {isContractor
                 ? 'View your upcoming assigned customer installations, manage your 3-hour dispatch windows, and track territory availability.'
-                : 'Schedule your installation with ease and track your reservation status across our certified Local Mechanical contractor network.'}
+                : 'Schedule your installation with ease and track your reservation status across our authorized No-Tech HVAC contractor network.'}
             </motion.p>
 
             <motion.div
@@ -400,7 +400,7 @@ export default function ReservationsPage() {
                       onChange={(e) => setEmailAlerts(e.target.checked)}
                       className="rounded accent-[#7E8056] w-4 h-4"
                     />
-                    <span>Receive production milestone alerts & Local Mechanical inspection logs</span>
+                    <span>Receive production milestone alerts & No-Tech Compliance Team inspection logs</span>
                   </label>
                 </div>
               </div>
@@ -625,7 +625,7 @@ export default function ReservationsPage() {
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-black/50 border border-slate-200 dark:border-white/10 flex items-center gap-3">
                 <LocalMechanicalLogo className="h-8" showText={false} />
                 <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                  Every RFID scan is cryptographically signed and logged with Local Mechanical quality enforcement.
+                  Every RFID scan is cryptographically signed and logged with the No-Tech HVAC Compliance Team.
                 </p>
               </div>
             </div>

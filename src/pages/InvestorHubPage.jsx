@@ -166,10 +166,10 @@ export default function InvestorHubPage() {
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">Strong Partnerships</h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Exclusive quality control oversight and certification with Local Mechanical. Over 128 vetted mechanical contractors already active across southern metro corridors.
+                Rigorous quality control oversight and certification led by the No-Tech HVAC Compliance Team. Over 128 vetted mechanical contractors already active across southern metro corridors.
               </p>
               <div className="pt-2 text-[11px] text-[#7E8056] dark:text-[#A4A77E] font-medium flex items-center gap-1">
-                <span>Local Mechanical Endorsed</span>
+                <span>No-Tech Compliance Authorized</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>
             </motion.div>

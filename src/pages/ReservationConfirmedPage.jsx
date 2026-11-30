@@ -98,7 +98,7 @@ export default function ReservationConfirmedPage() {
                   <div className="flex items-center gap-2.5">
                     <ShieldCheck className="w-4 h-4 text-[#7E8056] dark:text-[#A4A77E]" />
                     <div>
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">Local Mechanical Certified</p>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white">No-Tech Contractor Authorized</p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         4-Bay RFID Commissioning Included
                       </p>

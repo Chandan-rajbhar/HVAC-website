@@ -499,7 +499,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ===================== OUR PORTALS & LOCAL MECHANICAL ===================== */}
+      {/* ===================== OUR PORTALS & CONTRACTOR AUTHORIZATION ===================== */}
       {/* Light ivory/cream background with portals and technician card */}
       <section className="bg-white dark:bg-[#212428] py-12 sm:py-16 text-slate-900 dark:text-slate-100 transition-colors">
         <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -637,7 +637,7 @@ export default function HomePage() {
 
             </div>
 
-            {/* Right: Wide Technician & Local Mechanical Card */}
+            {/* Right: Wide Technician & Contractor Authorization Standard Card */}
             <motion.div
               initial={{ opacity: 0, x: 55 }}
               whileInView={{ opacity: 1, x: 0 }}
@@ -665,14 +665,14 @@ export default function HomePage() {
                       Trusted by Professionals.
                     </h4>
                     <p className="text-[11px] sm:text-xs text-slate-200 font-medium">
-                      Approved by Local Mechanical.
+                      Approved by Contractor Authorization Team.
                     </p>
                   </div>
                 </div>
 
                 <div className="relative z-10 self-end">
                   <Link
-                    to="/local-mechanical"
+                    to="/authorization"
                     className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#7E8056] hover:bg-[#6c6e49] text-white font-semibold text-[11px] transition-all shadow-md"
                   >
                     <span>Learn More →</span>
@@ -739,7 +739,7 @@ export default function HomePage() {
                 <span className="w-6 h-6 rounded-full bg-[#7E8056] text-white font-bold text-[11px] flex items-center justify-center">3</span>
                 <h4 className="text-xs font-bold text-slate-900 dark:text-white pt-0.5">Certified Install</h4>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Local Mechanical certified technician executes 3-hour sub-base installation.
+                  No-Tech Authorized HVAC technician executes 3-hour sub-base installation.
                 </p>
               </div>
             </div>
@@ -764,7 +764,7 @@ export default function HomePage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#7E8056] flex-shrink-0" />
-                  <span>Local Mechanical Lifetime Quality Telemetry</span>
+                  <span>No-Tech Compliance Team Lifetime Quality Telemetry</span>
                 </div>
               </div>
             </div>
@@ -821,7 +821,7 @@ export default function HomePage() {
                     Explore the No-Tech Modular HVAC System
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-[#C2B59B]">
-                    Engineered for zero downtime, 4-bay plug-and-play swapping, and certified by Local Mechanical
+                    Engineered for zero downtime, 4-bay plug-and-play swapping, and certified by No-Tech HVAC Compliance Team
                   </p>
                 </div>
               </div>
@@ -895,7 +895,7 @@ export default function HomePage() {
                   <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10">
                     <span className="text-[10px] uppercase font-bold text-[#7E8056] dark:text-[#A4A77E]">Telemetry</span>
                     <h5 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">Cryptographic RFID Asset Tracking</h5>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">Every compartment serial is cryptographically validated with Local Mechanical.</p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">Every compartment serial is cryptographically validated with the No-Tech Compliance Team.</p>
                   </div>
                 </div>
               </div>
@@ -967,9 +967,9 @@ export default function HomePage() {
 
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 space-y-2">
                 <span className="w-7 h-7 rounded-full bg-[#7E8056] text-white font-bold text-xs flex items-center justify-center">2</span>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Local Mechanical Certified Install</h4>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Authorized Contractor Install</h4>
                 <p className="text-xs text-slate-600 dark:text-slate-300">
-                  A certified contractor verified by Local Mechanical arrives during your selected 3-hour time slot. Installs standard 2'x6' sub-base and connects line sets.
+                  A certified contractor verified by the No-Tech HVAC Contractor Authorization Team arrives during your selected 3-hour time slot. Installs standard 2'x6' sub-base and connects line sets.
                 </p>
               </div>
 
@@ -985,7 +985,7 @@ export default function HomePage() {
                 <span className="w-7 h-7 rounded-full bg-[#7E8056] text-white font-bold text-xs flex items-center justify-center">4</span>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">Cryptographic RFID Telemetry</h4>
                 <p className="text-xs text-slate-600 dark:text-slate-300">
-                  Technicians scan old and newly inserted compartments via the No-Tech app. Validation logs are sent directly to Local Mechanical for lifetime quality tracking.
+                  Technicians scan old and newly inserted compartments via the No-Tech app. Validation logs are sent directly to the No-Tech Compliance Team for lifetime quality tracking.
                 </p>
               </div>
             </div>

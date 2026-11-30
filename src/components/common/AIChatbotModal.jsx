@@ -27,7 +27,7 @@ export default function AIChatbotModal() {
         'Installation & Swapping Guide',
         'Reservation & $200 Deposit',
         'Contractor Onboarding & Quiz',
-        'Local Mechanical Approval'
+        'Contractor Authorization Team'
       ]
     }
   ]);
@@ -81,12 +81,12 @@ export default function AIChatbotModal() {
         botReply = {
           id: `bot-${Date.now()}`,
           sender: 'bot',
-          text: "I can assist you with our 4-bay modular HVAC system, reservation scheduling with $200 deposit, contractor licensing verification through Local Mechanical, or RFID swap diagnostics.",
+          text: "I can assist you with our 4-bay modular HVAC system, reservation scheduling with $200 deposit, contractor licensing verification through the No-Tech HVAC Contractor Authorization Team, or RFID swap diagnostics with our Compliance Team.",
           options: [
             'System Selection & Tonnage',
             'Reservation & $200 Deposit',
             'Contractor Onboarding & Quiz',
-            'Local Mechanical Portal'
+            'Contractor Authorization Portal'
           ]
         };
       }
@@ -243,7 +243,7 @@ export default function AIChatbotModal() {
                 type="text"
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
-                placeholder="Ask about tonnage, slots, Local Mechanical..."
+                placeholder="Ask about tonnage, slots, Contractor Authorization..."
                 className="flex-1 bg-white dark:bg-black/50 border border-slate-300 dark:border-white/15 focus:border-[#7E8056] dark:focus:border-[#A4A77E] rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all"
               />
               <button

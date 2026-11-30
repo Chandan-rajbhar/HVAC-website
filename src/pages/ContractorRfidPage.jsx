@@ -90,10 +90,10 @@ export default function ContractorRfidPage() {
             </p>
             <div className="pt-2">
               <Link
-                to="/local-mechanical"
+                to="/authorization"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#7E8056] hover:bg-[#6e7049] text-white font-semibold text-xs shadow-md transition-colors"
               >
-                <span>Local Mechanical Quality Portal →</span>
+                <span>No-Tech Compliance Portal →</span>
               </Link>
             </div>
           </div>
@@ -185,7 +185,7 @@ export default function ContractorRfidPage() {
                 <span>ISO/IEC 15693</span>
               </div>
               <div className="flex justify-between text-[10px] font-mono text-[#C2B59B]">
-                <span>LOCAL MECH. SYNC</span>
+                <span>NO-TECH COMPLIANCE SYNC</span>
                 <span>915 MHz UHF</span>
               </div>
             </div>
@@ -275,9 +275,8 @@ export default function ContractorRfidPage() {
 
           </div>
 
-          {/* Step 7, 8, 9 Confirmation Output required by PDF Page 4 & Page 7:
-              "Installation validated and submitted to Local Mechanical for quality control review."
-              Display Local Mechanical logo near confirmation prompt. */}
+          {/* Step 7, 8, 9 Confirmation Output:
+              "Installation validated and submitted to No-Tech HVAC Compliance Team for quality control review." */}
           {scanStep === 'validated' && (
             <div className="p-6 rounded-2xl bg-gradient-to-r from-emerald-950/70 via-[#18231C] to-emerald-950/70 border-2 border-emerald-500/60 shadow-xl space-y-4 animate-in fade-in">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -286,7 +285,7 @@ export default function ContractorRfidPage() {
                     Official Quality Compliance Seal
                   </span>
                   <p className="text-sm sm:text-base font-bold text-white">
-                    "Installation validated and submitted to Local Mechanical for quality control review."
+                    "Installation validated and submitted to No-Tech HVAC Compliance Team for quality control review."
                   </p>
                   <p className="text-xs text-slate-300">
                     Customer {selectedCustomer} updated. Conductor pin continuity and zero-loss seals verified.
@@ -346,7 +345,7 @@ export default function ContractorRfidPage() {
                       <td className="py-2.5 px-3 text-slate-400 line-through">{swp.oldTag}</td>
                       <td className="py-2.5 px-3 text-[#A4A77E] font-bold">{swp.newTag}</td>
                       <td className="py-2.5 px-3 text-[#C2B59B]">{swp.newCycle}</td>
-                      <td className="py-2.5 px-3 text-emerald-400 font-sans font-semibold">Local Mech. QC [OK]</td>
+                      <td className="py-2.5 px-3 text-emerald-400 font-sans font-semibold">Compliance Team QC [OK]</td>
                     </tr>
                   ))}
                 </tbody>

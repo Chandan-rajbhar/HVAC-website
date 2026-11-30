@@ -58,7 +58,7 @@ export default function LocalMechanicalPage() {
       state: 'Texas',
       license: 'TACLA-882914E',
       epaCert: 'EPA-608 Universal #44912',
-      insurance: 'Verified - Local Mechanical listed',
+      insurance: 'Verified - No-Tech HVAC Systems listed',
       status: 'approved',
       score: '10/10 (100%)',
       submittedDate: '2026-11-10'
@@ -70,7 +70,7 @@ export default function LocalMechanicalPage() {
       state: 'Texas',
       license: 'TACLA-763401C',
       epaCert: 'EPA-608 Universal #88321',
-      insurance: 'Verified - Local Mechanical listed',
+      insurance: 'Verified - No-Tech HVAC Systems listed',
       status: 'approved',
       score: '10/10 (100%)',
       submittedDate: '2026-11-12'
@@ -82,7 +82,7 @@ export default function LocalMechanicalPage() {
       state: 'Oklahoma',
       license: 'OK-HVAC-9921',
       epaCert: 'EPA-608 Type II (Universal Pending)',
-      insurance: 'Under Review - Local Mechanical endorsement missing',
+      insurance: 'Under Review - Contractor Authorization endorsement missing',
       status: 'pending',
       score: '8/10 (80%)',
       submittedDate: '2026-11-22'
@@ -143,10 +143,10 @@ export default function LocalMechanicalPage() {
               className="space-y-1.5"
             >
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold font-serif text-white tracking-tight leading-[1.12] drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-                Local Mechanical
+                Contractor Authorization
               </h1>
               <p className="text-lg sm:text-2xl font-bold text-[#E8DEC8] dark:text-[#C2B59B] tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
-                Approval. Compliance. Quality.
+                No-Tech HVAC Compliance & Quality Portal
               </p>
             </motion.div>
 
@@ -156,7 +156,7 @@ export default function LocalMechanicalPage() {
               transition={{ duration: 0.9, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="text-sm sm:text-base text-white leading-relaxed max-w-2xl mx-auto drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
             >
-              Track your Local Mechanical contractor certification application status—check whether your submission is approved, pending, under review, or rejected—along with compliance logs and performance standings.
+              Track your contractor authorization application status reviewed by the No-Tech HVAC Contractor Authorization Team and Compliance Team—check whether your submission is approved, pending, under review, or rejected—along with compliance logs and performance standings.
             </motion.p>
 
             <motion.div
@@ -202,7 +202,7 @@ export default function LocalMechanicalPage() {
                   Authorized Portal Access Required
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-lg mx-auto">
-                  Local Mechanical administrative records—including contractor verification applications, license audits, RFID telemetry logs, and performance reviews—are restricted to authorized Contractor accounts.
+                  No-Tech HVAC Contractor Authorization records—including contractor verification applications, license audits, RFID telemetry logs, and compliance reviews—are restricted to authorized Contractor accounts.
                 </p>
               </div>
               {!user && (
@@ -452,7 +452,7 @@ export default function LocalMechanicalPage() {
                     <TableCell className="text-slate-700 dark:text-slate-300">Bay 01: Inverter Comp.</TableCell>
                     <TableCell className="font-mono text-[11px] text-[#7E8056] dark:text-[#A4A77E]">0x7F89B...NT9821</TableCell>
                     <TableCell className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">PASSED [100%]</TableCell>
-                    <TableCell className="font-semibold text-emerald-600 dark:text-emerald-400">Approved by Local Mech.</TableCell>
+                    <TableCell className="font-semibold text-emerald-600 dark:text-emerald-400">Approved by Compliance Team</TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell className="font-mono text-[11px] text-slate-600 dark:text-slate-300">2026-11-22 11:24:19</TableCell>
@@ -461,7 +461,7 @@ export default function LocalMechanicalPage() {
                     <TableCell className="text-slate-700 dark:text-slate-300">Bay 02: ECM Blower</TableCell>
                     <TableCell className="font-mono text-[11px] text-[#7E8056] dark:text-[#A4A77E]">0x4C12E...NT4412</TableCell>
                     <TableCell className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">PASSED [100%]</TableCell>
-                    <TableCell className="font-semibold text-emerald-600 dark:text-emerald-400">Approved by Local Mech.</TableCell>
+                    <TableCell className="font-semibold text-emerald-600 dark:text-emerald-400">Approved by Compliance Team</TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell className="font-mono text-[11px] text-slate-600 dark:text-slate-300">2026-11-20 09:42:55</TableCell>
@@ -470,7 +470,7 @@ export default function LocalMechanicalPage() {
                     <TableCell className="text-slate-700 dark:text-slate-300">Bay 03: Microchannel</TableCell>
                     <TableCell className="font-mono text-[11px] text-[#7E8056] dark:text-[#A4A77E]">0x9910D...NT3190</TableCell>
                     <TableCell className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">PASSED [100%]</TableCell>
-                    <TableCell className="font-semibold text-emerald-600 dark:text-emerald-400">Approved by Local Mech.</TableCell>
+                    <TableCell className="font-semibold text-emerald-600 dark:text-emerald-400">Approved by Compliance Team</TableCell>
                   </TableRow>
                 </TableBody>
               </Table>

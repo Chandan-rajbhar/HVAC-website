@@ -43,9 +43,10 @@ const ROLE_META = {
   contractor: {
     icon: Wrench,
     badge: 'Certified HVAC Contractor',
-    description: 'Complete certification onboarding, view Local Mechanical compliance audits, and manage customer assignments.',
+    description: 'Complete certification onboarding, view No-Tech HVAC compliance audits, and manage customer assignments.',
     links: [
       { title: 'Contractor Application', desc: 'Docs, training video & 10-question exam', path: '/contractor', icon: HardHat },
+      { title: 'Contractor Authorization Team', desc: 'Compliance audits, RFID logs & authorization', path: '/authorization', icon: ShieldCheck },
       { title: 'My Jobs', desc: 'View your assigned installations & reports', path: '/contractor/jobs', icon: Briefcase },
       { title: 'My Schedule', desc: 'Manage assigned shifts & dispatch slots', path: '/reservations', icon: Calendar },
     ],

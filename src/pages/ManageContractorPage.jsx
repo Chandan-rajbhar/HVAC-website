@@ -65,7 +65,7 @@ export default function ManageContractorPage() {
       previousTech: 'Metro Modular Heating & Air',
       reason: 'Requested earlier service slot',
       notes: 'Customer needed earlier 7 AM arrival window. Reassigned to Apex Precision.',
-      status: 'Delivered to Contractor & Local Mechanical'
+      status: 'Delivered to Contractor & Compliance Team'
     }
   ]);
 
@@ -86,7 +86,7 @@ export default function ManageContractorPage() {
       previousTech: `${assignedContractor.name} (${assignedContractor.company})`,
       reason: feedbackReason,
       notes: feedbackNotes,
-      status: 'Delivered to Contractor & Local Mechanical'
+      status: 'Delivered to Contractor & Compliance Team'
     };
     setFeedbackReports(prev => [report, ...prev]);
     setFeedbackSubmitted(true);
@@ -151,7 +151,7 @@ export default function ManageContractorPage() {
               transition={{ duration: 0.9, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="text-sm sm:text-base text-white leading-relaxed max-w-2xl mx-auto drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
             >
-              Review your assigned certified technician, view verified ratings, or switch to another Local Mechanical approved contractor.
+              Review your assigned certified technician, view verified ratings, or switch to another No-Tech authorized contractor.
             </motion.p>
 
             <motion.div
@@ -236,7 +236,7 @@ export default function ManageContractorPage() {
               variant="outline"
               className="w-fit border-emerald-300 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[10px]"
             >
-              Local Mechanical QC Copied
+              No-Tech Compliance QC Copied
             </Badge>
           </div>
         )}
@@ -264,7 +264,7 @@ export default function ManageContractorPage() {
               </CardDescription>
             </div>
 
-            {/* Verified and approved by Local Mechanical badge */}
+            {/* Verified and approved by Contractor Authorization Team badge */}
             <div className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#141619] border border-slate-200/90 dark:border-[#A4A77E]/30 flex items-center gap-3 shadow-2xs">
               <LocalMechanicalLogo className="h-9" />
               <div className="text-right">
@@ -272,7 +272,7 @@ export default function ManageContractorPage() {
                   Official Status
                 </span>
                 <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center justify-end gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Approved by Local Mechanical
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Authorized No-Tech HVAC Installer
                 </span>
               </div>
             </div>
@@ -361,7 +361,7 @@ export default function ManageContractorPage() {
                 Available Certified Contractors in Your Territory
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                All candidates carry active EPA Universal certification and Local Mechanical verified standing.
+                All candidates carry active EPA Universal certification and No-Tech Contractor Authorization standing.
               </p>
             </div>
             <Badge
@@ -419,7 +419,7 @@ export default function ManageContractorPage() {
                     </div>
                     <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 pt-1.5 border-t border-slate-200/70 dark:border-white/5 font-medium">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Verified by Local Mechanical</span>
+                      <span>Authorized No-Tech Installer</span>
                     </div>
                   </div>
                 </CardContent>

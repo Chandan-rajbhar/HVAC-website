@@ -79,8 +79,8 @@ export default function ContractorQuizPage() {
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {!user
-                  ? 'Please sign in or create a contractor account before starting the Local Mechanical certification questionnaire.'
-                  : 'Only Contractor accounts can take the Local Mechanical certification questionnaire.'}
+                  ? 'Please sign in or create a contractor account before starting the No-Tech HVAC Contractor Authorization questionnaire.'
+                  : 'Only Contractor accounts can take the No-Tech HVAC Contractor Authorization questionnaire.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -156,10 +156,10 @@ export default function ContractorQuizPage() {
 
                 <div className="space-y-1.5">
                   <h1 className="text-2xl sm:text-3xl font-bold font-serif text-slate-900 dark:text-white">
-                    {quizScore >= 8 ? 'Certification Quiz Passed!' : 'Keep Practicing — Review & Retake'}
+                    {quizScore >= 8 ? 'Authorized No-Tech HVAC Installer!' : 'Keep Practicing — Review & Retake'}
                   </h1>
                   <p className="text-sm text-slate-600 dark:text-slate-300">
-                    You scored <strong className="font-mono text-base text-[#7E8056] dark:text-[#A4A77E]">{quizScore} / 10 ({quizScore * 10}%)</strong> on the Local Mechanical technical questionnaire.
+                    You scored <strong className="font-mono text-base text-[#7E8056] dark:text-[#A4A77E]">{quizScore} / 10 ({quizScore * 10}%)</strong> on the No-Tech HVAC Contractor Authorization questionnaire.
                   </p>
                 </div>
 
@@ -209,7 +209,7 @@ export default function ContractorQuizPage() {
                   <div>
                     <div className="flex items-center gap-2.5">
                       <span className="px-2.5 py-0.5 rounded-full bg-[#7E8056] text-white text-[10px] font-bold uppercase tracking-wider">
-                        Local Mechanical Quiz
+                        Contractor Authorization Exam
                       </span>
                       <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                         Question {currentQIndex + 1} of {CONTRACTOR_QUESTIONNAIRE.length}

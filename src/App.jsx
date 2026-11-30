@@ -110,7 +110,9 @@ export default function App() {
                 }
               />
               <Route path="manage-contractor" element={<ManageContractorPage />} />
-              <Route path="local-mechanical" element={<LocalMechanicalPage />} />
+              <Route path="authorization" element={<LocalMechanicalPage />} />
+              <Route path="compliance" element={<LocalMechanicalPage />} />
+              <Route path="local-mechanical" element={<Navigate to="/authorization" replace />} />
               <Route path="help" element={<HelpChatbotPage />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="signup" element={<SignupPage />} />

@@ -16,7 +16,7 @@ export const ROLE_CONFIG = {
   contractor: {
     label: 'Contractor',
     homeRoute: '/contractor',
-    allowedNavPaths: ['/', '/contractor', '/contractor/jobs', '/contractor/schedule', '/reservations', '/manage-contractor', '/local-mechanical', '/help'],
+    allowedNavPaths: ['/', '/contractor', '/contractor/jobs', '/contractor/schedule', '/reservations', '/manage-contractor', '/authorization', '/compliance', '/local-mechanical', '/help'],
     defaultCredentials: {
       name: 'David Vance',
       email: 'contractor@notechhvac.com',

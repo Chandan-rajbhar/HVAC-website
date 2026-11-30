@@ -14,44 +14,44 @@ export const COLOR_SWATCHES = [
 export const COMPARTMENTS = [
   {
     id: 1,
-    title: 'Compartment 1: Inverter Compressor Unit',
-    shortName: 'Inverter Compressor',
-    category: 'Thermodynamics',
-    rfidTag: 'RFID-NT-9821-C1',
-    status: 'Operational',
-    efficiency: '99.4%',
-    desc: 'Ultra-quiet variable-speed inverter compressor module. Delivers adaptive cooling and heating modulation with self-aligning quick-connect refrigerant couplings.',
-    details: 'Equipped with male/female blind-mate quick electrical conductor pins and isolation vibration dampening mounts.',
-    weight: '48 lbs',
-    swapTime: 'Under 4 minutes',
-    lifespanRemaining: '94%',
-    estimatedSwapCycle: '8 Years'
-  },
-  {
-    id: 2,
-    title: 'Compartment 2: Smart ECM Airflow Blower',
-    shortName: 'Smart Blower Assembly',
+    title: 'Compartment 1: Blower Compartment',
+    shortName: 'Blower Compartment',
     category: 'Airflow & Distribution',
-    rfidTag: 'RFID-NT-4412-C2',
+    rfidTag: 'RFID-NT-4412-C1',
     status: 'Operational',
     efficiency: '98.8%',
-    desc: 'Electronically Commutated Motor (ECM) multi-stage centrifugal blower. Provides precision static pressure compensation and whisper-quiet indoor air delivery.',
-    details: 'Direct-drive brushless DC motor with variable CFM dynamic throttling and integrated harmonic filters.',
+    desc: 'Electronically Commutated Motor (ECM) multi-stage centrifugal blower compartment. Provides precision static pressure compensation and whisper-quiet indoor air delivery.',
+    details: 'Direct-drive brushless DC motor with variable CFM dynamic throttling, blind-mate power pins, and integrated harmonic filters.',
     weight: '32 lbs',
     swapTime: 'Under 3 minutes',
     lifespanRemaining: '89%',
     estimatedSwapCycle: '6 Years'
   },
   {
+    id: 2,
+    title: 'Compartment 2: Heating Compartment',
+    shortName: 'Heating Compartment',
+    category: 'Thermal Heating',
+    rfidTag: 'RFID-NT-9821-C2',
+    status: 'Operational',
+    efficiency: '99.4%',
+    desc: 'High-efficiency modular heating compartment featuring self-regulating PTC ceramic and auxiliary thermal elements for rapid, even heat delivery.',
+    details: 'Equipped with male/female blind-mate high-amperage conductor pins, dual thermal limiters, and isolation dampening mounts.',
+    weight: '38 lbs',
+    swapTime: 'Under 4 minutes',
+    lifespanRemaining: '94%',
+    estimatedSwapCycle: '8 Years'
+  },
+  {
     id: 3,
-    title: 'Compartment 3: Self-Sealing Microchannel Coil',
-    shortName: 'Microchannel Coil & Heat Pump',
+    title: 'Compartment 3: Evaporator Coil Compartment',
+    shortName: 'Evaporator Coil Compartment',
     category: 'Heat Exchange',
     rfidTag: 'RFID-NT-3190-C3',
     status: 'Operational',
     efficiency: '99.1%',
-    desc: 'All-aluminum microchannel heat exchanger coil with zero-loss valved disconnects. Prevents refrigerant venting during maintenance swaps.',
-    details: 'Corrosion-resistant epoxy fin coating engineered for high-humidity and industrial atmospheric environments.',
+    desc: 'All-aluminum microchannel evaporator coil compartment with zero-loss valved disconnects. Prevents refrigerant venting during maintenance swaps.',
+    details: 'Corrosion-resistant epoxy fin coating engineered for R-454B eco refrigerant and high-humidity environments.',
     weight: '26 lbs',
     swapTime: 'Under 5 minutes',
     lifespanRemaining: '96%',
@@ -59,14 +59,14 @@ export const COMPARTMENTS = [
   },
   {
     id: 4,
-    title: 'Compartment 4: Advanced Filtration & RFID IoT Brain',
-    shortName: 'Filtration & RFID IoT Hub',
-    category: 'Filtration & Diagnostics',
+    title: 'Compartment 4: Filtration Compartment',
+    shortName: 'Filtration Compartment',
+    category: 'Air Filtration & Diagnostics',
     rfidTag: 'RFID-NT-7744-C4',
     status: 'Operational',
     efficiency: '99.9%',
-    desc: 'Medical-grade MERV 16 electrostatic filtration housing and central RFID microcontroller with continuous telemetry logging to Local Mechanical.',
-    details: 'Autonomous RFID scanning transponder and multi-sensor bus monitoring real-time static pressure and coil temperatures.',
+    desc: 'Dedicated modular filtration compartment housing a 4-season continuous roll media dispenser (MERV 13 / MERV 16 rated) with an integrated differential static pressure sensor.',
+    details: 'Tool-free slide-out filter media cassette, automated media-advance indexing, differential pressure telemetry, and RFID tracking transponder.',
     weight: '19 lbs',
     swapTime: 'Under 2 minutes',
     lifespanRemaining: '91%',
@@ -180,7 +180,7 @@ export const CONTRACTOR_QUESTIONNAIRE = [
         isCorrect: false
       }
     ],
-    explanation: 'Correct answer: Full RFID workflow through the mobile technician app logging both old and new modules to Local Mechanical quality database. (PDF Page 4)'
+    explanation: 'Correct answer: Full RFID workflow through the mobile technician app logging both old and new modules to No-Tech HVAC Compliance Team database. (PDF Page 4)'
   },
   {
     id: 7,
@@ -245,6 +245,7 @@ export const DEMO_CONTRACTORS = [
     epaCert: 'EPA-608 Universal #44912',
     insuranceExpires: '2027-08-15',
     verifiedLocalMechanical: true,
+    authorizedNoTech: true,
     avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150&auto=format&fit=crop&q=80',
     bio: '18+ years master HVAC technician specializing in modular swap-out systems, low-ambient heat pumps, and zoned airflow balancing.',
     status: 'Available'
@@ -261,8 +262,9 @@ export const DEMO_CONTRACTORS = [
     epaCert: 'EPA-608 Universal #88321',
     insuranceExpires: '2027-05-30',
     verifiedLocalMechanical: true,
+    authorizedNoTech: true,
     avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
-    bio: 'Local Mechanical certified master trainer. Expert in No-Tech blind-mate conductor alignments and digital RFID commissioning.',
+    bio: 'No-Tech HVAC Contractor Authorization Team certified master trainer. Expert in No-Tech blind-mate conductor alignments and digital RFID commissioning.',
     status: 'Available'
   },
   {
@@ -277,6 +279,7 @@ export const DEMO_CONTRACTORS = [
     epaCert: 'EPA-608 Universal #10928',
     insuranceExpires: '2026-12-31',
     verifiedLocalMechanical: true,
+    authorizedNoTech: true,
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     bio: 'Precision mechanical engineer focused on commercial and residential modular retrofits with same-day swap guarantee.',
     status: 'Busy'
@@ -293,8 +296,9 @@ export const DEMO_CONTRACTORS = [
     epaCert: 'EPA-608 Universal #77610',
     insuranceExpires: '2027-03-20',
     verifiedLocalMechanical: true,
+    authorizedNoTech: true,
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-    bio: 'Certified installer with 12 years in high-efficiency thermal systems. 100% first-time pass on Local Mechanical audits.',
+    bio: 'Certified installer with 12 years in high-efficiency thermal systems. 100% first-time pass on No-Tech HVAC compliance audits.',
     status: 'Available'
   }
 ];
@@ -314,15 +318,15 @@ export const CHATBOT_KNOWLEDGE = [
   },
   {
     trigger: ['contractor', 'onboard', 'join', 'license', 'questionnaire'],
-    response: "Licensed contractors can apply to join the No-Tech network through our Onboarding Portal. Required items include EPA Certification, State License, Business Address, Shipping Address, and Certificate of Insurance (listing Local Mechanical). You will also complete our 10-question technical questionnaire.",
+    response: "Licensed contractors can apply to join the No-Tech network through our Onboarding Portal. Required items include EPA Certification, State License, Business Address, Shipping Address, and Certificate of Insurance (listing No-Tech HVAC Systems). You will also complete our 10-question technical questionnaire.",
     targetRoute: '/contractor',
     ctaText: 'Go to Contractor Onboarding'
   },
   {
-    trigger: ['local mechanical', 'compliance', 'approval', 'certification'],
-    response: "Local Mechanical is the official certification and quality enforcement authority for all No-Tech HVAC installations. Every technician is vetted and every compartment swap is logged with cryptographic RFID tracking for continuous quality control.",
-    targetRoute: '/local-mechanical',
-    ctaText: 'Visit Local Mechanical Portal'
+    trigger: ['compliance', 'approval', 'certification', 'authorization team', 'contractor authorization'],
+    response: "The No-Tech HVAC Contractor Authorization Team and Compliance Team are the official certification and quality enforcement authorities for all No-Tech HVAC installations. Every technician is vetted and every compartment swap is logged with cryptographic RFID tracking for continuous quality control.",
+    targetRoute: '/authorization',
+    ctaText: 'Visit Contractor Authorization Portal'
   },
   {
     trigger: ['schedule', 'time slots', 'appointment', 'hours'],

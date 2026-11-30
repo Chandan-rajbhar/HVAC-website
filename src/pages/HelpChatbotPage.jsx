@@ -30,13 +30,13 @@ export default function HelpChatbotPage() {
     {
       id: 'init-1',
       sender: 'bot',
-      text: "How can I help you? I am your AI assistant for No-Tech modular systems, reservations, contractor certifications, and Local Mechanical compliance.",
+      text: "How can I help you? I am your AI assistant for No-Tech modular systems, reservations, contractor certifications, and No-Tech HVAC compliance.",
       options: [
         'System Selection & Tonnage',
         'Installation & Swapping Guide',
         'Reservation & $200 Deposit',
         'Contractor Onboarding & Quiz',
-        'Local Mechanical Quality Standards'
+        'Contractor Authorization Team'
       ]
     }
   ]);
@@ -70,12 +70,12 @@ export default function HelpChatbotPage() {
         reply = {
           id: `b-${Date.now()}`,
           sender: 'bot',
-          text: "I can provide step-by-step guidance on No-Tech modular units, reservations with a $200 deposit, contractor onboarding, or Local Mechanical quality enforcement.",
+          text: "I can provide step-by-step guidance on No-Tech modular units, reservations with a $200 deposit, contractor onboarding, or No-Tech HVAC compliance standards.",
           options: [
             'System Selection & Tonnage',
             'Reservation & $200 Deposit',
             'Contractor Onboarding & Quiz',
-            'Local Mechanical Standards'
+            'Contractor Authorization Standards'
           ]
         };
       }
@@ -124,7 +124,7 @@ export default function HelpChatbotPage() {
               transition={{ duration: 0.9, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="text-sm sm:text-base text-white leading-relaxed max-w-2xl mx-auto drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
             >
-              Find answers, get step-by-step guidance, and resolve inquiries quickly across customer selection, contractor training, and Local Mechanical compliance.
+              Find answers, get step-by-step guidance, and resolve inquiries quickly across customer selection, contractor training, and No-Tech HVAC compliance.
             </motion.p>
 
             <motion.div

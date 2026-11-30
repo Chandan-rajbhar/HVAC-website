@@ -76,7 +76,7 @@ export default function LoginPage() {
                 <span className="text-[#A4A77E]">Every Step.</span>
               </h2>
               <p className="text-xs text-slate-200 leading-relaxed max-w-xs">
-                Manage your modular HVAC reservations, certified contractor assignments, and Local Mechanical compliance logs in one unified portal.
+                Manage your modular HVAC reservations, certified contractor assignments, and No-Tech HVAC compliance logs in one unified portal.
               </p>
             </div>
           </div>

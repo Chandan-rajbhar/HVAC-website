@@ -106,7 +106,7 @@ export default function HvacModularVisualizer({
           <circle cx="700" cy="65" r="4" fill="#1C1E22" stroke="#6D6E71" />
 
           {/* 4 MODULAR COMPARTMENTS */}
-          {/* COMPARTMENT 1: Left Top (Compressor & Inverter) */}
+          {/* COMPARTMENT 1: Left Top (Blower Compartment) */}
           <g
             className={`cursor-pointer transition-all duration-500 ${
               isSwapping && activeId === 1 ? '-translate-y-8 opacity-75' : ''
@@ -124,20 +124,15 @@ export default function HvacModularVisualizer({
               strokeWidth={activeId === 1 ? '3.5' : '1.5'}
               filter={activeId === 1 ? 'url(#neonGlow)' : 'none'}
             />
-            {/* Ventilation Louvers */}
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <rect
-                key={i}
-                x="130"
-                y={110 + i * 18}
-                width="235"
-                height="10"
-                rx="3"
-                fill="url(#louverGrate)"
-                stroke="#1B1C1F"
-                strokeWidth="1"
-              />
-            ))}
+            {/* Centrifugal Blower Grill & ECM Wheel */}
+            <circle cx="247" cy="172" r="46" fill="#15171A" stroke="#3A3E45" strokeWidth="2" />
+            <circle cx="247" cy="172" r="30" fill="none" stroke="#6D6E71" strokeWidth="1.5" strokeDasharray="5 3" />
+            <circle cx="247" cy="172" r="14" fill="#2E3238" stroke="#A4A77E" strokeWidth="2" />
+            {/* Fan Blades */}
+            <line x1="247" y1="132" x2="247" y2="212" stroke="#4A4F57" strokeWidth="2" />
+            <line x1="207" y1="172" x2="287" y2="172" stroke="#4A4F57" strokeWidth="2" />
+            <line x1="219" y1="144" x2="275" y2="200" stroke="#4A4F57" strokeWidth="1.5" />
+            <line x1="275" y1="144" x2="219" y2="200" stroke="#4A4F57" strokeWidth="1.5" />
             {/* RFID Tag Badge Indicator */}
             <rect x="315" y="98" width="60" height="18" rx="4" fill="#121315" stroke="#A4A77E" strokeWidth="1" />
             <text x="345" y="110" fill="#A4A77E" fontSize="8" fontFamily="sans-serif" textAnchor="middle" fontWeight="bold">
@@ -146,14 +141,11 @@ export default function HvacModularVisualizer({
             {/* Compartment Title */}
             <rect x="125" y="98" width="130" height="18" rx="4" fill="#15171A" opacity="0.9" />
             <text x="132" y="111" fill="#FFFFFF" fontSize="9" fontFamily="sans-serif" fontWeight="bold">
-              BAY 1: INVERTER COMP.
+              BAY 1: BLOWER
             </text>
-            {activeId === 1 && (
-              <circle cx="245" cy="165" r="14" fill="#C2B59B" opacity="0.9" />
-            )}
           </g>
 
-          {/* COMPARTMENT 2: Right Top (Blower Assembly) */}
+          {/* COMPARTMENT 2: Right Top (Heating Compartment) */}
           <g
             className={`cursor-pointer transition-all duration-500 ${
               isSwapping && activeId === 2 ? '-translate-y-8 opacity-75' : ''
@@ -171,25 +163,42 @@ export default function HvacModularVisualizer({
               strokeWidth={activeId === 2 ? '3.5' : '1.5'}
               filter={activeId === 2 ? 'url(#neonGlow)' : 'none'}
             />
-            {/* Centrifugal Blower Grill */}
-            <circle cx="552" cy="165" r="46" fill="#15171A" stroke="#3A3E45" strokeWidth="2" />
-            <circle cx="552" cy="165" r="30" fill="none" stroke="#6D6E71" strokeWidth="1.5" strokeDasharray="5 3" />
-            <circle cx="552" cy="165" r="14" fill="#2E3238" stroke="#A4A77E" strokeWidth="2" />
-            {/* Fan Blades */}
-            <line x1="552" y1="125" x2="552" y2="205" stroke="#4A4F57" strokeWidth="2" />
-            <line x1="512" y1="165" x2="592" y2="165" stroke="#4A4F57" strokeWidth="2" />
+            {/* Heating Core Housing & Thermal Bus Bars */}
+            <rect x="435" y="128" width="235" height="92" rx="6" fill="#15171A" stroke="#3A3E45" strokeWidth="1.5" />
+            {/* Serpentine PTC Heating Elements / Coils */}
+            {[0, 1, 2, 3].map((i) => (
+              <g key={i}>
+                <path
+                  d={`M ${455 + i * 52} 142 Q ${468 + i * 52} 156 ${455 + i * 52} 170 T ${455 + i * 52} 198`}
+                  fill="none"
+                  stroke="#E06D3B"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
+                <path
+                  d={`M ${473 + i * 52} 142 Q ${460 + i * 52} 156 ${473 + i * 52} 170 T ${473 + i * 52} 198`}
+                  fill="none"
+                  stroke="#C2B59B"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  opacity="0.85"
+                />
+              </g>
+            ))}
+            {/* High-Temp Bus Bar */}
+            <rect x="445" y="206" width="215" height="6" rx="2" fill="#32363D" stroke="#6D6E71" strokeWidth="1" />
             {/* RFID Tag Badge */}
             <rect x="620" y="98" width="60" height="18" rx="4" fill="#121315" stroke="#A4A77E" strokeWidth="1" />
             <text x="650" y="110" fill="#A4A77E" fontSize="8" fontFamily="sans-serif" textAnchor="middle" fontWeight="bold">
               RFID #02
             </text>
-            <rect x="428" y="98" width="120" height="18" rx="4" fill="#15171A" opacity="0.9" />
+            <rect x="428" y="98" width="125" height="18" rx="4" fill="#15171A" opacity="0.9" />
             <text x="435" y="111" fill="#FFFFFF" fontSize="9" fontFamily="sans-serif" fontWeight="bold">
-              BAY 2: ECM BLOWER
+              BAY 2: HEATING
             </text>
           </g>
 
-          {/* COMPARTMENT 3: Left Bottom (Microchannel Coil) */}
+          {/* COMPARTMENT 3: Left Bottom (Evaporator Coil Compartment) */}
           <g
             className={`cursor-pointer transition-all duration-500 ${
               isSwapping && activeId === 3 ? 'translate-y-8 opacity-75' : ''
@@ -207,38 +216,38 @@ export default function HvacModularVisualizer({
               strokeWidth={activeId === 3 ? '3.5' : '1.5'}
               filter={activeId === 3 ? 'url(#neonGlow)' : 'none'}
             />
-            {/* Microchannel Fine Fin Lines */}
-            <g opacity="0.6">
-              {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            {/* Microchannel Evaporator Fine Fin Lines */}
+            <g opacity="0.65">
+              {[0, 1, 2, 3, 4, 5, 6].map((i) => (
                 <line
                   key={i}
                   x1="125"
-                  y1={275 + i * 14}
+                  y1={288 + i * 13}
                   x2="370"
-                  y2={275 + i * 14}
+                  y2={288 + i * 13}
                   stroke="#8B919A"
-                  strokeWidth="1.2"
+                  strokeWidth="1.4"
                 />
               ))}
             </g>
             {/* Zero-loss Brass Quick Connect Valves */}
-            <circle cx="140" cy="385" r="7" fill="#C2B59B" stroke="#827660" strokeWidth="2" />
-            <circle cx="165" cy="385" r="7" fill="#C2B59B" stroke="#827660" strokeWidth="2" />
-            <text x="180" y="388" fill="#D3D2CD" fontSize="8" fontFamily="sans-serif">
-              ZERO-LOSS VALVES
+            <circle cx="140" cy="386" r="7" fill="#C2B59B" stroke="#827660" strokeWidth="2" />
+            <circle cx="165" cy="386" r="7" fill="#C2B59B" stroke="#827660" strokeWidth="2" />
+            <text x="180" y="389" fill="#D3D2CD" fontSize="8" fontFamily="sans-serif">
+              ZERO-LOSS EVAPORATOR VALVES
             </text>
             {/* RFID Tag Badge */}
             <rect x="315" y="263" width="60" height="18" rx="4" fill="#121315" stroke="#A4A77E" strokeWidth="1" />
             <text x="345" y="275" fill="#A4A77E" fontSize="8" fontFamily="sans-serif" textAnchor="middle" fontWeight="bold">
               RFID #03
             </text>
-            <rect x="125" y="263" width="130" height="18" rx="4" fill="#15171A" opacity="0.9" />
+            <rect x="125" y="263" width="155" height="18" rx="4" fill="#15171A" opacity="0.9" />
             <text x="132" y="276" fill="#FFFFFF" fontSize="9" fontFamily="sans-serif" fontWeight="bold">
-              BAY 3: MICROCHANNEL COIL
+              BAY 3: EVAPORATOR COIL
             </text>
           </g>
 
-          {/* COMPARTMENT 4: Right Bottom (Filtration & IoT Diagnostics) */}
+          {/* COMPARTMENT 4: Right Bottom (Filtration Compartment) */}
           <g
             className={`cursor-pointer transition-all duration-500 ${
               isSwapping && activeId === 4 ? 'translate-y-8 opacity-75' : ''
@@ -256,30 +265,40 @@ export default function HvacModularVisualizer({
               strokeWidth={activeId === 4 ? '3.5' : '1.5'}
               filter={activeId === 4 ? 'url(#neonGlow)' : 'none'}
             />
-            {/* Pleated Filter Media & Diagnostic Board */}
-            <g opacity="0.7">
-              {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-                <line
-                  key={i}
-                  x1={440 + i * 20}
-                  y1="285"
-                  x2={440 + i * 20}
-                  y2="375"
-                  stroke="#E6E6E8"
-                  strokeWidth="2"
-                  strokeDasharray="4 2"
-                />
-              ))}
-            </g>
-            {/* IoT Telemetry Microcontroller & LED Matrix */}
-            <rect x="590" y="295" width="85" height="85" rx="6" fill="#121417" stroke="#3A3E45" strokeWidth="1.5" />
-            <circle cx="608" cy="312" r="4" fill="#A4A77E" className="animate-pulse" />
-            <circle cx="624" cy="312" r="4" fill="#C2B59B" />
-            <circle cx="640" cy="312" r="4" fill="#6D6E71" />
-            <text x="632" y="338" fill="#A4A77E" fontSize="8" fontFamily="monospace" textAnchor="middle">
-              LOCAL MECH.
+            {/* Filter Media Cassette Frame & Continuous Roll Slot */}
+            <rect x="430" y="290" width="152" height="98" rx="6" fill="#16181C" stroke="#4A4E55" strokeWidth="1.5" />
+            {/* Slide-Out Cassette Handle */}
+            <rect x="426" y="328" width="6" height="24" rx="2" fill="#C2B59B" />
+            {/* Pleated MERV 13/16 Filter Media Cartridge */}
+            <polyline
+              points="440,304 452,374 464,304 476,374 488,304 500,374 512,304 524,374 536,304 548,374 560,304 572,374"
+              fill="none"
+              stroke="#E6E6E8"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+              opacity="0.85"
+            />
+            {/* Continuous Roll Media Spool Indicators */}
+            <circle cx="445" cy="300" r="5" fill="#A4A77E" stroke="#121315" strokeWidth="1.5" />
+            <circle cx="567" cy="300" r="5" fill="#A4A77E" stroke="#121315" strokeWidth="1.5" />
+            <text x="506" y="384" fill="#A4A77E" fontSize="7" fontFamily="monospace" textAnchor="middle">
+              MERV 13/16 ROLL CASSETTE
             </text>
-            <text x="632" y="352" fill="#D3D2CD" fontSize="8" fontFamily="monospace" textAnchor="middle">
+            {/* Differential Pressure & Telemetry Sensor Module */}
+            <rect x="590" y="290" width="88" height="98" rx="6" fill="#121417" stroke="#3A3E45" strokeWidth="1.5" />
+            <circle cx="606" cy="306" r="3.5" fill="#A4A77E" className="animate-pulse" />
+            <circle cx="620" cy="306" r="3.5" fill="#C2B59B" />
+            <circle cx="634" cy="306" r="3.5" fill="#6D6E71" />
+            <text x="634" y="328" fill="#A4A77E" fontSize="7.5" fontFamily="monospace" textAnchor="middle">
+              NO-TECH QC
+            </text>
+            <text x="634" y="344" fill="#D3D2CD" fontSize="7.5" fontFamily="monospace" textAnchor="middle">
+              ΔP: 0.14" WC
+            </text>
+            <text x="634" y="362" fill="#A4A77E" fontSize="7.5" fontFamily="monospace" textAnchor="middle">
+              FILTER: 78%
+            </text>
+            <text x="634" y="378" fill="#D3D2CD" fontSize="7" fontFamily="monospace" textAnchor="middle">
               SYNCED [OK]
             </text>
             {/* RFID Tag Badge */}
@@ -287,9 +306,9 @@ export default function HvacModularVisualizer({
             <text x="650" y="275" fill="#A4A77E" fontSize="8" fontFamily="sans-serif" textAnchor="middle" fontWeight="bold">
               RFID #04
             </text>
-            <rect x="428" y="263" width="130" height="18" rx="4" fill="#15171A" opacity="0.9" />
+            <rect x="428" y="263" width="135" height="18" rx="4" fill="#15171A" opacity="0.9" />
             <text x="435" y="276" fill="#FFFFFF" fontSize="9" fontFamily="sans-serif" fontWeight="bold">
-              BAY 4: FILTER & RFID HUB
+              BAY 4: FILTRATION
             </text>
           </g>
 
@@ -429,7 +448,7 @@ export default function HvacModularVisualizer({
             <div className="p-3 rounded-xl bg-[#A4A77E]/10 border border-[#A4A77E]/30 flex items-start gap-2.5 text-xs text-slate-300">
               <ShieldCheck className="w-5 h-5 text-[#A4A77E] flex-shrink-0 mt-0.5" />
               <span>
-                <strong>Local Mechanical Protocol:</strong> Requires male & female conductor inspection prior to bay insertion and RFID telemetry confirmation.
+                <strong>No-Tech HVAC Compliance Protocol:</strong> Requires male & female conductor inspection prior to bay insertion and RFID telemetry confirmation.
               </span>
             </div>
 

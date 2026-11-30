@@ -76,7 +76,7 @@ export default function Footer() {
                 <Link to="/contractor#questionnaire" className="text-slate-300 hover:text-[#A4A77E] transition-colors">10-Question Certification</Link>
               </li>
               <li>
-                <Link to="/local-mechanical" className="text-slate-300 hover:text-[#A4A77E] transition-colors">Local Mechanical Audits</Link>
+                <Link to="/authorization" className="text-slate-300 hover:text-[#A4A77E] transition-colors">Contractor Authorization & Audits</Link>
               </li>
             </ul>
           </div>

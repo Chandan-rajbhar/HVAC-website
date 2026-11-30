@@ -300,7 +300,7 @@ export default function ContractorSchedulePage() {
               Installation Completion & History Log
             </h3>
             <span className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-semibold">
-              <CheckCircle2 className="w-3.5 h-3.5" /> 100% Passed Local Mechanical Audits
+              <CheckCircle2 className="w-3.5 h-3.5" /> 100% Passed No-Tech Compliance Audits
             </span>
           </div>
 
@@ -323,7 +323,7 @@ export default function ContractorSchedulePage() {
                   <td className="py-3 px-3 font-sans">3.0 Ton Upflow</td>
                   <td className="py-3 px-3">1 PM – 4 PM</td>
                   <td className="py-3 px-3 text-[#7E8056] dark:text-[#A4A77E]">RFID-NT-9821-C1 [VALID]</td>
-                  <td className="py-3 px-3 text-emerald-600 dark:text-emerald-400 font-sans font-semibold">Approved by Local Mech.</td>
+                  <td className="py-3 px-3 text-emerald-600 dark:text-emerald-400 font-sans font-semibold">Approved by Compliance Team</td>
                 </tr>
                 <tr>
                   <td className="py-3 px-3">2026-11-18</td>
@@ -331,7 +331,7 @@ export default function ContractorSchedulePage() {
                   <td className="py-3 px-3 font-sans">2.0 Ton Downflow</td>
                   <td className="py-3 px-3">7 AM – 10 AM</td>
                   <td className="py-3 px-3 text-[#7E8056] dark:text-[#A4A77E]">RFID-NT-4412-C2 [VALID]</td>
-                  <td className="py-3 px-3 text-emerald-600 dark:text-emerald-400 font-sans font-semibold">Approved by Local Mech.</td>
+                  <td className="py-3 px-3 text-emerald-600 dark:text-emerald-400 font-sans font-semibold">Approved by Compliance Team</td>
                 </tr>
               </tbody>
             </table>
@@ -362,7 +362,7 @@ export default function ContractorSchedulePage() {
               {/* PDF Warning Requirement */}
               <div className="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/40 text-xs text-amber-200">
                 <strong className="block text-amber-300 mb-1">Warning: Risk of losing assignment</strong>
-                Rescheduling must be justified. If the customer requires this original slot, Local Mechanical will automatically reassign this installation to another certified technician in the network.
+                Rescheduling must be justified. If the customer requires this original slot, the No-Tech Contractor Authorization Team will automatically reassign this installation to another authorized technician in the network.
               </div>
 
               <div className="space-y-3 text-xs">

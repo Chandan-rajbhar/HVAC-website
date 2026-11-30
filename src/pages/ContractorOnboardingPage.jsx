@@ -62,7 +62,7 @@ export default function ContractorOnboardingPage() {
     // Demo document upload simulation
     if (type === 'epa') setEpaDoc('EPA_608_Universal_Uploaded.pdf');
     if (type === 'license') setLicenseDoc('State_License_Uploaded.pdf');
-    if (type === 'insurance') setInsuranceDoc('COI_Local_Mechanical_Uploaded.pdf');
+    if (type === 'insurance') setInsuranceDoc('COI_NoTech_Systems_Uploaded.pdf');
   };
 
   const getRoleError = (actionText) =>
@@ -158,7 +158,7 @@ export default function ContractorOnboardingPage() {
               transition={{ duration: 0.9, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="text-sm sm:text-base text-white leading-relaxed max-w-xl mx-auto drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
             >
-              Complete your certification and training to become an approved contractor certified by Local Mechanical.
+              Complete your certification and training to become an authorized contractor approved by the No-Tech HVAC Contractor Authorization Team.
             </motion.p>
 
             <motion.div
@@ -235,7 +235,7 @@ export default function ContractorOnboardingPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-lg font-bold text-white font-serif">
-                    Approved by Local Mechanical
+                    Authorized No-Tech HVAC Installer
                   </h3>
                   <span className="px-2 py-0.5 rounded bg-emerald-500 text-black text-xs font-bold uppercase">
                     Certified Active
@@ -245,7 +245,7 @@ export default function ContractorOnboardingPage() {
                   License: {licenseDoc} | Score: {quizScore}/10 (100%) | EPA Verified | Insurance Active
                 </p>
                 <p className="text-[11px] text-emerald-400 font-semibold mt-0.5">
-                  Technician status listed in the Local Mechanical global registry.
+                  Technician status listed in the No-Tech HVAC Systems contractor registry.
                 </p>
               </div>
             </div>
@@ -374,6 +374,12 @@ export default function ContractorOnboardingPage() {
                         <Lock className="w-3 h-3" /> {user ? 'Contractor account required to submit' : 'Login or Sign Up required to submit'}
                       </span>
                     )}
+                    {formSubmitted && (
+                      <div className="w-full p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/30 text-[11px] text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                        <span>Submitting documentation to No-Tech HVAC Contractor Authorization Team for approval...</span>
+                      </div>
+                    )}
                     <Button
                       type="submit"
                       size="sm"
@@ -501,7 +507,7 @@ export default function ContractorOnboardingPage() {
                           Installation Questionnaire
                         </h3>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Local Mechanical Technical Certification Exam
+                          No-Tech HVAC Technical Certification Exam
                         </p>
                       </div>
                     </div>
@@ -541,7 +547,7 @@ export default function ContractorOnboardingPage() {
                         <span className="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">{quizScore} / 10 ({quizScore * 10}%)</span>
                       </div>
                       <p className="text-slate-600 dark:text-slate-300">
-                        {quizScore >= 8 ? 'Congratulations! You passed the Local Mechanical technical exam.' : 'Score below 80%. Review PDF materials and retake.'}
+                        {quizScore >= 8 ? 'Congratulations! You passed the No-Tech HVAC Contractor Authorization technical exam.' : 'Score below 80%. Review training materials and retake.'}
                       </p>
                       <button
                         onClick={() => navigate('/contractor/quiz', {
@@ -600,7 +606,7 @@ export default function ContractorOnboardingPage() {
                   <X className="w-5 h-5" />
                 </button>
 
-                <h3 className="text-lg font-bold font-serif mb-1">Local Mechanical Required Training</h3>
+                <h3 className="text-lg font-bold font-serif mb-1">No-Tech HVAC Systems Required Training</h3>
                 <p className="text-xs text-[#C2B59B] mb-4">Module 1: Modular Handling & Safety Swapping Protocols</p>
 
                 {/* Video Player Display */}

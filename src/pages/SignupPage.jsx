@@ -66,7 +66,7 @@ export default function SignupPage() {
                 <span className="text-[#A4A77E]">Partners.</span>
               </h2>
               <p className="text-xs text-slate-200 leading-relaxed max-w-xs">
-                Reserve modular HVAC units, complete EPA 608 &amp; RFID certification onboarding, or track Local Mechanical quality compliance.
+                Reserve modular HVAC units, complete EPA 608 &amp; RFID certification onboarding, or track No-Tech HVAC quality compliance.
               </p>
             </div>
           </div>
