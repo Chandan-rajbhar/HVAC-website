@@ -17,6 +17,7 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth, ROLE_CONFIG } from '../../context/AuthContext';
 import ProfileDrawer from './ProfileDrawer';
+import { BRAND_ASSETS } from '../../config/assets';
 
 export default function Navbar() {
   const { isDark, toggleTheme } = useTheme();
@@ -59,9 +60,9 @@ export default function Navbar() {
           {/* Left: Brand Logo - No-Tech HVAC */}
           <Link to="/" className="flex items-center group transition-transform hover:scale-[1.01] flex-shrink-0" title="No-Tech HVAC">
             <img
-              src="/images/no-tech-hvac-logo.png"
+              src={BRAND_ASSETS.wordmarkLogo}
               alt="No-Tech HVAC"
-              className={`h-12 sm:h-14 w-auto object-contain transition-all duration-200 group-hover:scale-[1.02] ${isDark ? 'invert hue-rotate-180 brightness-110' : ''}`}
+              className={`h-9 sm:h-10 w-auto object-contain transition-all duration-200 group-hover:scale-[1.02] ${isDark ? 'invert hue-rotate-180 brightness-110' : ''}`}
             />
           </Link>
 

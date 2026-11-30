@@ -24,6 +24,7 @@ import {
 import { TIME_SLOTS, COMPARTMENTS } from '../data/mockData';
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import { useAuth } from '../context/AuthContext';
+import { HERO_BACKGROUNDS } from '../config/assets';
 import {
   Select,
   SelectContent,
@@ -41,6 +42,13 @@ export default function ReservationsPage() {
   const [selectedRegion, setSelectedRegion] = useState('Dallas-Fort Worth Metro');
   const [activeRFIDBay, setActiveRFIDBay] = useState(1);
   const [scheduleUpdatedMsg, setScheduleUpdatedMsg] = useState('');
+  const [reservationMilestoneDone] = useState(() => {
+    try {
+      return localStorage.getItem('notech_reservation_completed') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   // Contractor Shift Calendar & Reschedule Modal state
   const shiftDates = [
@@ -234,7 +242,7 @@ export default function ReservationsPage() {
         {/* Full-Width Panoramic Background Image */}
         <div className="absolute inset-0 pointer-events-none">
           <img
-            src="/images/reservations-hero-calendar.jpg"
+            src={HERO_BACKGROUNDS.reservationsHero}
             alt="Installation Calendar with Date Circled"
             className="w-full h-full object-cover object-center"
           />
@@ -308,6 +316,47 @@ export default function ReservationsPage() {
             transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-7 space-y-6"
           >
+            {!isContractor && !reservationMilestoneDone ? (
+              <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-5 shadow-md">
+                <div className="flex items-start gap-3.5">
+                  <div className="w-11 h-11 rounded-xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E] flex items-center justify-center flex-shrink-0 border border-[#7E8056]/25">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#7E8056]/10 border border-[#7E8056]/25 text-[#6C6F4D] dark:text-[#C2B59B] text-[10px] font-bold uppercase tracking-wider">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse" />
+                      Current Allocation Queue: #142 in your region
+                    </span>
+                    <h2 className="text-lg sm:text-xl font-bold font-serif text-slate-900 dark:text-white">
+                      Installation Scheduling Unlocks After Reservation
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      To keep your reservation simple, installation dates and 3-hour arrival windows are scheduled later—after your initial system configuration and reservation milestone are confirmed.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                  <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
+                    <CheckCircle2 className="w-4 h-4 text-[#7E8056] dark:text-[#A4A77E]" />
+                    <span>Next Step to Unlock Scheduling:</span>
+                  </div>
+                  <p className="pl-6">
+                    Complete your system selection and reservation checkout in the Buyers Portal to receive your Batch Number and unlock calendar scheduling.
+                  </p>
+                </div>
+
+                <div className="pt-1">
+                  <Link
+                    to="/buyers"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] text-white font-semibold text-xs shadow-md transition-all"
+                  >
+                    <span>Join the Priority Queue</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            ) : (
             <div className="p-6 rounded-2xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-6 shadow-md">
               {/* Region Selector */}
               <div className="space-y-2">
@@ -423,6 +472,7 @@ export default function ReservationsPage() {
               </div>
 
             </div>
+            )}
 
             {/* Contractor Shift Calendar (Contractor Only) */}
             {isContractor && (

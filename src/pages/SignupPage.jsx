@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
+import { HERO_BACKGROUNDS } from '../config/assets';
 
 const ROLE_OPTIONS = [
   { id: 'customer', label: 'Customer', icon: User },
@@ -40,7 +41,7 @@ export default function SignupPage() {
         {/* Left Side: Current Visual + Curved Wave Divider */}
         <div className="lg:col-span-6 relative min-h-[250px] lg:min-h-[590px] bg-[#141619] overflow-hidden">
           <img
-            src="/images/auth-signup-side.jpg"
+            src={HERO_BACKGROUNDS.authSignupSide}
             alt="Modern Clean Climate Modular Architecture"
             className="absolute inset-0 w-full h-full object-cover object-center"
           />

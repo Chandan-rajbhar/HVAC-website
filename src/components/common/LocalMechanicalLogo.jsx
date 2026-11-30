@@ -1,10 +1,11 @@
 import React from 'react';
+import { BRAND_ASSETS } from '../../config/assets';
 
 export default function LocalMechanicalLogo({ className = 'h-10', showText = true, light = false }) {
   return (
     <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       <img
-        src="/images/notech-seal-logo.png"
+        src={BRAND_ASSETS.sealLogo}
         alt="No-Tech HVAC Systems Seal"
         className="h-full w-auto max-h-12 aspect-square rounded-full object-contain drop-shadow-md flex-shrink-0 bg-white p-0.5"
       />

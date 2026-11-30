@@ -4,6 +4,9 @@ import { COMPARTMENTS } from '../../data/mockData';
 
 export default function HvacModularVisualizer({
   activeColor = '#6D6E71',
+  compartmentColors = null,
+  finishType = 'Matte Powder-Coat',
+  textureType = 'Smooth',
   selectedCompartment = null,
   onSelectCompartment = null,
   isInteractive = true,
@@ -17,6 +20,10 @@ export default function HvacModularVisualizer({
 
   const activeId = selectedCompartment !== null ? selectedCompartment : internalSelected;
   const currentComp = COMPARTMENTS.find(c => c.id === activeId) || COMPARTMENTS[0];
+  const getBayColor = (bayId) => compartmentColors?.[bayId] || activeColor;
+  const isGloss = finishType === 'Weather-Shield Gloss';
+  const isSatin = finishType === 'Satin';
+  const isTextured = finishType === 'Textured Industrial' || textureType !== 'Smooth';
 
   const handleSelect = (id) => {
     if (onSelectCompartment) {
@@ -50,8 +57,13 @@ export default function HvacModularVisualizer({
 
         <div className="flex items-center gap-2 text-xs text-slate-300">
           <span className="px-2 py-0.5 rounded bg-black/40 border border-white/10">
-            Finish: <span className="font-semibold text-[#A4A77E]">{activeColor}</span>
+            Finish: <span className="font-semibold text-[#A4A77E]">{finishType}</span>
           </span>
+          {textureType !== 'Smooth' && (
+            <span className="px-2 py-0.5 rounded bg-black/40 border border-white/10">
+              Texture: <span className="font-semibold text-[#C2B59B]">{textureType}</span>
+            </span>
+          )}
           <span className="px-2 py-0.5 rounded bg-[#A4A77E]/20 text-[#A4A77E] border border-[#A4A77E]/30 font-medium">
             Hot-Swappable 4-Bay
           </span>
@@ -59,7 +71,7 @@ export default function HvacModularVisualizer({
       </div>
 
       {/* Main SVG Unit Graphic Rendering */}
-      <div className="relative w-full aspect-[16/10] max-h-[380px] flex items-center justify-center p-2">
+      <div className="relative w-full aspect-[16/10] max-h-[320px] flex items-center justify-center p-1">
         <svg
           viewBox="0 0 800 480"
           className="w-full h-full object-contain filter drop-shadow-[0_20px_25px_rgba(0,0,0,0.8)]"
@@ -84,6 +96,24 @@ export default function HvacModularVisualizer({
               <stop offset="100%" stopColor={activeColor} stopOpacity="0.75" />
             </linearGradient>
 
+            {[1, 2, 3, 4].map((bayId) => (
+              <linearGradient key={bayId} id={`bayColor${bayId}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor={getBayColor(bayId)} stopOpacity={isGloss ? '0.96' : '0.88'} />
+                <stop offset="100%" stopColor={getBayColor(bayId)} stopOpacity={isGloss ? '0.78' : '0.62'} />
+              </linearGradient>
+            ))}
+
+            <linearGradient id="glossSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity={isGloss ? '0.28' : isSatin ? '0.14' : '0'} />
+              <stop offset="45%" stopColor="#FFFFFF" stopOpacity="0" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity={isGloss ? '0.12' : '0'} />
+            </linearGradient>
+
+            <pattern id="industrialTexture" width="8" height="8" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="0.9" fill="#000000" opacity="0.28" />
+              <circle cx="6" cy="6" r="0.9" fill="#FFFFFF" opacity="0.08" />
+            </pattern>
+
             <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
               <feGaussianBlur stdDeviation="8" result="blur" />
               <feComposite in="SourceGraphic" in2="blur" operator="over" />
@@ -98,7 +128,14 @@ export default function HvacModularVisualizer({
           </text>
 
           {/* Exterior Heavy-Duty Powder-Coated Cabinet Frame */}
-          <rect x="90" y="60" width="620" height="360" rx="14" fill="url(#metalChassis)" stroke="#4A4E55" strokeWidth="3" />
+          <rect x="90" y="60" width="620" height="360" rx="14" fill="url(#metalChassis)" stroke={activeColor} strokeWidth="4" />
+          <rect x="93" y="63" width="614" height="354" rx="12" fill={activeColor} opacity="0.16" />
+          {isTextured && (
+            <rect x="93" y="63" width="614" height="354" rx="12" fill="url(#industrialTexture)" pointerEvents="none" />
+          )}
+          {(isGloss || isSatin) && (
+            <rect x="93" y="63" width="614" height="354" rx="12" fill="url(#glossSheen)" pointerEvents="none" />
+          )}
           
           {/* Top Service Access Lip & Heavy Corner Bumpers */}
           <rect x="85" y="55" width="630" height="20" rx="4" fill="#32363D" stroke="#565B63" strokeWidth="1" />
@@ -119,7 +156,7 @@ export default function HvacModularVisualizer({
               width="275"
               height="150"
               rx="8"
-              fill={activeId === 1 ? 'url(#activeCustomColor)' : '#26292E'}
+              fill={compartmentColors ? 'url(#bayColor1)' : activeId === 1 ? 'url(#activeCustomColor)' : '#26292E'}
               stroke={activeId === 1 ? '#C2B59B' : '#3F434A'}
               strokeWidth={activeId === 1 ? '3.5' : '1.5'}
               filter={activeId === 1 ? 'url(#neonGlow)' : 'none'}
@@ -158,7 +195,7 @@ export default function HvacModularVisualizer({
               width="275"
               height="150"
               rx="8"
-              fill={activeId === 2 ? 'url(#activeCustomColor)' : '#26292E'}
+              fill={compartmentColors ? 'url(#bayColor2)' : activeId === 2 ? 'url(#activeCustomColor)' : '#26292E'}
               stroke={activeId === 2 ? '#C2B59B' : '#3F434A'}
               strokeWidth={activeId === 2 ? '3.5' : '1.5'}
               filter={activeId === 2 ? 'url(#neonGlow)' : 'none'}
@@ -211,7 +248,7 @@ export default function HvacModularVisualizer({
               width="275"
               height="150"
               rx="8"
-              fill={activeId === 3 ? 'url(#activeCustomColor)' : '#26292E'}
+              fill={compartmentColors ? 'url(#bayColor3)' : activeId === 3 ? 'url(#activeCustomColor)' : '#26292E'}
               stroke={activeId === 3 ? '#C2B59B' : '#3F434A'}
               strokeWidth={activeId === 3 ? '3.5' : '1.5'}
               filter={activeId === 3 ? 'url(#neonGlow)' : 'none'}
@@ -260,7 +297,7 @@ export default function HvacModularVisualizer({
               width="275"
               height="150"
               rx="8"
-              fill={activeId === 4 ? 'url(#activeCustomColor)' : '#26292E'}
+              fill={compartmentColors ? 'url(#bayColor4)' : activeId === 4 ? 'url(#activeCustomColor)' : '#26292E'}
               stroke={activeId === 4 ? '#C2B59B' : '#3F434A'}
               strokeWidth={activeId === 4 ? '3.5' : '1.5'}
               filter={activeId === 4 ? 'url(#neonGlow)' : 'none'}
@@ -339,61 +376,62 @@ export default function HvacModularVisualizer({
 
       {/* Selected Bay Live Info Card */}
       {showLabels && (
-        <div className="mt-4 p-4 rounded-xl bg-black/40 border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="space-y-1 max-w-xl">
-            <div className="flex items-center gap-2">
-              <span className="text-xs px-2 py-0.5 rounded bg-[#A4A77E] text-black font-bold uppercase tracking-wider">
+        <div className="mt-3 p-3.5 sm:p-4 rounded-xl bg-black/40 border border-white/10 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="text-[11px] px-2 py-0.5 rounded bg-[#A4A77E] text-black font-bold uppercase tracking-wider">
                 {currentComp.shortName}
               </span>
-              <span className="text-xs text-slate-400 font-mono">
-                Tag: {currentComp.rfidTag}
+              <span className="text-[11px] text-slate-400 font-mono">
+                {currentComp.rfidTag}
               </span>
             </div>
-            <p className="text-sm text-slate-300">
-              {currentComp.desc}
-            </p>
-            <p className="text-xs text-slate-400 italic">
-              {currentComp.details}
-            </p>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSwapSimulation}
+                disabled={isSwapping}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#A4A77E] hover:bg-[#8e9167] text-black transition-all shadow-sm active:scale-95 disabled:opacity-50 cursor-pointer"
+              >
+                <RotateCw className={`w-3.5 h-3.5 ${isSwapping ? 'animate-spin' : ''}`} />
+                <span>{isSwapping ? 'Simulating...' : 'Simulate Swap'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setModalOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white transition-all border border-white/10 cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Specs</span>
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 w-full md:w-auto">
-            <button
-              onClick={handleSwapSimulation}
-              disabled={isSwapping}
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#A4A77E] hover:bg-[#8e9167] text-black transition-all shadow-md active:scale-95 disabled:opacity-50"
-            >
-              <RotateCw className={`w-3.5 h-3.5 ${isSwapping ? 'animate-spin' : ''}`} />
-              {isSwapping ? 'Simulating Swap...' : 'Simulate Quick Swap'}
-            </button>
-
-            <button
-              onClick={() => setModalOpen(true)}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition-all border border-white/10"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              Specs
-            </button>
-          </div>
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            {currentComp.desc}
+          </p>
         </div>
       )}
 
       {/* 4 Quick Bay Selector Pills */}
       {isInteractive && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+        <div className="grid grid-cols-2 gap-2 mt-3">
           {COMPARTMENTS.map((c) => (
             <button
               key={c.id}
+              type="button"
               onClick={() => handleSelect(c.id)}
-              className={`p-2.5 rounded-xl text-left border transition-all ${
+              className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer min-w-0 ${
                 activeId === c.id
-                  ? 'bg-[#A4A77E]/20 border-[#A4A77E] text-white shadow-lg ring-1 ring-[#A4A77E]'
+                  ? 'bg-[#A4A77E]/20 border-[#A4A77E] text-white shadow-md ring-1 ring-[#A4A77E]'
                   : 'bg-white/5 border-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200'
               }`}
             >
-              <div className="flex items-center justify-between text-[11px] font-bold">
+              <div className="flex items-center justify-between gap-1 text-[11px] font-bold">
                 <span>Bay 0{c.id}</span>
-                <span className="text-[10px] text-[#A4A77E]">{c.swapTime}</span>
+                <span className="text-[10px] text-[#A4A77E] truncate">{c.swapTime}</span>
               </div>
               <p className="text-xs truncate font-medium text-slate-300 mt-0.5">{c.shortName}</p>
             </button>

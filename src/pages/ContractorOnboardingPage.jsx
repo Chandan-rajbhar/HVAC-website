@@ -25,6 +25,7 @@ import {
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import { useAuth } from '../context/AuthContext';
 import { CONTRACTOR_QUESTIONNAIRE } from '../data/mockData';
+import { HERO_BACKGROUNDS, VIDEO_ASSETS } from '../config/assets';
 import { Card, CardContent } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -127,7 +128,7 @@ export default function ContractorOnboardingPage() {
         {/* Full-Width Panoramic Background Image */}
         <div className="absolute inset-0 pointer-events-none">
           <img
-            src="/images/contractor-hero-tech.jpg"
+            src={HERO_BACKGROUNDS.contractorHero}
             alt="Contractor Technician with No-Tech Systems uniform"
             className="w-full h-full object-cover object-center"
           />
@@ -425,12 +426,12 @@ export default function ContractorOnboardingPage() {
                   controls={isContractor}
                   playsInline
                   preload="metadata"
-                  poster="/images/demo-interactive-aura-unit.jpg"
+                  poster={VIDEO_ASSETS.trainingPoster}
                   onEnded={() => isContractor && setVideoWatched(true)}
                   className="w-full h-full object-cover"
                 >
-                  <source src="/videos/hero-background-video.mp4" type="video/mp4" />
-                  <source src="/videos/gemini_generated_hero.mp4" type="video/mp4" />
+                  <source src={VIDEO_ASSETS.trainingPrimary} type="video/mp4" />
+                  <source src={VIDEO_ASSETS.trainingFallback} type="video/mp4" />
                   Your browser does not support the video tag.
                 </video>
                 {!isContractor && (

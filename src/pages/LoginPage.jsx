@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
+import { HERO_BACKGROUNDS } from '../config/assets';
 
 const ROLE_OPTIONS = [
   { id: 'customer', label: 'Customer', icon: User },
@@ -50,7 +51,7 @@ export default function LoginPage() {
         {/* Left Side: Current Architectural Visual + Curved Wave Divider */}
         <div className="lg:col-span-6 relative min-h-[250px] lg:min-h-[560px] bg-[#141619] overflow-hidden">
           <img
-            src="/images/auth-login-side.jpg"
+            src={HERO_BACKGROUNDS.authLoginSide}
             alt="Modular HVAC Mechanical System"
             className="absolute inset-0 w-full h-full object-cover object-center"
           />

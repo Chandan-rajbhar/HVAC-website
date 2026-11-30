@@ -30,6 +30,7 @@ import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import NoTechLogo from '../components/common/NoTechLogo';
 import { COLOR_SWATCHES, COMPARTMENTS } from '../data/mockData';
 import { useAuth } from '../context/AuthContext';
+import { PRODUCT_RENDERINGS, VIDEO_ASSETS } from '../config/assets';
 
 // Image 1 exact color palette swatches
 const HOMEPAGE_SWATCHES = [
@@ -102,11 +103,11 @@ export default function HomePage() {
               transform: 'translateZ(0) scale(1.24)',
             }}
           >
-            <source src="/videos/hero-background-video.mp4?v=gemini" type="video/mp4" />
-            <source src="/videos/gemini_generated_hero.mp4" type="video/mp4" />
+            <source src={VIDEO_ASSETS.heroPrimary} type="video/mp4" />
+            <source src={VIDEO_ASSETS.heroFallback} type="video/mp4" />
             {/* Fallback image if video is not supported */}
             <img
-              src="/images/hero-bg-unit.jpg"
+              src={PRODUCT_RENDERINGS.heroFallbackUnit}
               alt="The Next Generation Modular HVAC System by No-Tech Systems"
               className="w-full h-full object-cover object-center"
             />
@@ -160,7 +161,7 @@ export default function HomePage() {
                 className="w-full sm:w-[220px] inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-black/60 hover:bg-black/80 text-white font-semibold text-sm tracking-wide border border-white/30 hover:border-white/50 backdrop-blur-md shadow-lg transition-all duration-200 hover:scale-[1.02] active:scale-95 group cursor-pointer whitespace-nowrap"
               >
                 <Calendar className="w-4 h-4 text-[#A4A77E] flex-shrink-0" />
-                <span>Reserve Now</span>
+                <span>Reservation</span>
                 <ArrowRight className="w-4 h-4 text-[#A4A77E] flex-shrink-0 group-hover:translate-x-0.5 transition-transform" />
               </button>
 
@@ -252,7 +253,7 @@ export default function HomePage() {
                   {/* Left: Unit image with glowing highlighted compartment and hand cursor */}
                   <div className="sm:col-span-6 relative rounded-xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-white/10 aspect-[16/10] group/img shadow-inner">
                     <img
-                      src="/images/demo-interactive-aura-unit.jpg"
+                      src={PRODUCT_RENDERINGS.interactiveDemoUnit}
                       alt="Aura Series S Modular Unit Interactive Compartment Demo"
                       className="w-full h-full object-cover object-center cursor-pointer group-hover/img:scale-105 transition-transform duration-500"
                       onClick={() => setSelectedCompartment(prev => prev === 4 ? 1 : prev + 1)}
@@ -325,7 +326,7 @@ export default function HomePage() {
                   {/* Left: Customized HVAC Unit Visual from Reference Image */}
                   <div className="sm:col-span-6 relative rounded-xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-white/10 aspect-[16/10] group/colorimg shadow-inner">
                     <img
-                      src="/images/customize-hvac-unit.jpg"
+                      src={PRODUCT_RENDERINGS.customizerUnit}
                       alt="Customized HVAC Modular System"
                       className="w-full h-full object-cover object-center group-hover/colorimg:scale-105 transition-transform duration-500"
                     />
@@ -651,7 +652,7 @@ export default function HomePage() {
                 {/* Background Technician Photo from Image */}
                 <div className="absolute inset-0">
                   <img
-                    src="/images/slices/technician-portals-card.jpg"
+                    src={PRODUCT_RENDERINGS.technicianPortalsCard}
                     alt="Technician inspecting No-Tech unit"
                     className="w-full h-full object-cover object-center brightness-90"
                   />
@@ -706,13 +707,13 @@ export default function HomePage() {
               </div>
               <div className="space-y-1">
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#7E8056]/10 border border-[#7E8056]/25 text-[#7E8056] dark:text-[#C2B59B] text-[10px] font-bold uppercase tracking-wider">
-                  Production Batch 2026 Reservation
+                  Priority Queue Allocation
                 </span>
                 <h3 className="text-lg sm:text-xl font-bold font-serif text-slate-900 dark:text-white leading-tight">
                   Reserve Your No-Tech Modular HVAC System
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Lock in your production batch number and pricing with a $200 fully refundable deposit.
+                  Configure your modular system and view your real-time regional allocation queue position.
                 </p>
               </div>
             </div>
@@ -721,17 +722,17 @@ export default function HomePage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="p-4 rounded-xl bg-[#FAF7F2]/70 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 space-y-1.5">
                 <span className="w-6 h-6 rounded-full bg-[#7E8056] text-white font-bold text-[11px] flex items-center justify-center">1</span>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white pt-0.5">Configure Tonnage</h4>
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white pt-0.5">Select Environment</h4>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Choose 3.0, 4.0 or 5.0 ton capacity with upflow/downflow/horizontal duct routing.
+                  Choose your installation environment, sizing source, and architectural finish.
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-[#FAF7F2]/70 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 space-y-1.5">
                 <span className="w-6 h-6 rounded-full bg-[#7E8056] text-white font-bold text-[11px] flex items-center justify-center">2</span>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white pt-0.5">$200 Deposit</h4>
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white pt-0.5">Priority Queue</h4>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Secures your spot in line. 100% refundable prior to production delivery.
+                  See your real-time regional queue position before completing reservation checkout.
                 </p>
               </div>
 
@@ -771,8 +772,9 @@ export default function HomePage() {
 
             {/* Modal Actions */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-white/10">
-              <div className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                Estimated Delivery: <strong className="text-slate-900 dark:text-white">Q1 2026 Batch</strong>
+              <div className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse" />
+                Current Allocation Queue: <strong className="text-slate-900 dark:text-white">#142 in your region</strong>
               </div>
               <div className="flex items-center justify-end gap-2 w-full sm:w-auto">
                 <button
@@ -790,7 +792,7 @@ export default function HomePage() {
                   }}
                   className="h-8 px-4 rounded-lg inline-flex items-center justify-center gap-1.5 text-xs font-semibold bg-[#7E8056] hover:bg-[#6e7049] text-white shadow-sm transition-all cursor-pointer whitespace-nowrap"
                 >
-                  <span>Customize &amp; Pay $200</span>
+                  <span>Join the Priority Queue</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -862,7 +864,7 @@ export default function HomePage() {
             {exploreTab === 'video' && (
               <div className="relative aspect-video rounded-xl bg-black border border-slate-200 dark:border-white/15 overflow-hidden shadow-2xl mb-4">
                 <video
-                  src="/videos/hero-background-video.mp4?v=gemini"
+                  src={VIDEO_ASSETS.heroPrimary}
                   controls
                   autoPlay
                   playsInline
@@ -959,9 +961,9 @@ export default function HomePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 space-y-2">
                 <span className="w-7 h-7 rounded-full bg-[#7E8056] text-white font-bold text-xs flex items-center justify-center">1</span>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Select & Reserve ($200 Fee)</h4>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Configure &amp; Join Priority Queue</h4>
                 <p className="text-xs text-slate-600 dark:text-slate-300">
-                  Select your tonnage, air handler configuration (upflow/downflow/horizontal), and architectural panel color. Pay a $200 refundable deposit to lock in your production batch number.
+                  Select your installation environment, information source, and architectural panel color to enter the regional allocation queue.
                 </p>
               </div>
 

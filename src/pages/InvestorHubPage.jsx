@@ -17,6 +17,7 @@ import NoTechLogo from '../components/common/NoTechLogo';
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import { Card, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
+import { HERO_BACKGROUNDS, PRODUCT_RENDERINGS } from '../config/assets';
 
 export default function InvestorHubPage() {
   return (
@@ -27,7 +28,7 @@ export default function InvestorHubPage() {
         {/* Full-Width Background Image */}
         <div className="absolute inset-0 pointer-events-none">
           <img
-            src="/images/investor-hero-building.jpg"
+            src={HERO_BACKGROUNDS.investorHero}
             alt="Corporate Innovation Center at Sunset"
             className="w-full h-full object-cover object-center"
           />
@@ -217,7 +218,7 @@ export default function InvestorHubPage() {
               <div className="lg:col-span-5">
                 <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-md bg-slate-950 aspect-[16/10] group">
                   <img
-                    src="/images/investor-smarter-future.jpg"
+                    src={PRODUCT_RENDERINGS.investorFutureUnit}
                     alt="No-Tech Systems Commercial Modular HVAC Unit"
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
                   />

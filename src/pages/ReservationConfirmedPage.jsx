@@ -121,17 +121,6 @@ export default function ReservationConfirmedPage() {
                     <span>Modify Reservation</span>
                   </Link>
                 </Button>
-
-                <Button
-                  asChild
-                  size="sm"
-                  className="rounded-lg bg-[#7E8056] hover:bg-[#6e7049] text-white text-xs font-semibold shadow-md"
-                >
-                  <Link to="/manage-contractor" className="inline-flex items-center gap-1.5">
-                    <span>Manage My Contractor</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </Button>
               </div>
             </CardContent>
           </Card>

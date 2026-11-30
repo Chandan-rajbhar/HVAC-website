@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ShieldCheck, Phone, Mail, MapPin, ExternalLink, ArrowRight, CheckCircle2 } from 'lucide-react';
 import LocalMechanicalLogo from './LocalMechanicalLogo';
 import { useTheme } from '../../context/ThemeContext';
+import { BRAND_ASSETS } from '../../config/assets';
 
 export default function Footer() {
   return (
@@ -15,9 +16,9 @@ export default function Footer() {
           <div className="lg:col-span-2 space-y-4">
             <Link to="/" className="inline-block group" title="No-Tech HVAC">
               <img
-                src="/images/no-tech-hvac-logo.png"
+                src={BRAND_ASSETS.wordmarkLogo}
                 alt="No-Tech HVAC"
-                className="h-8 sm:h-9 w-auto object-contain invert hue-rotate-180 brightness-110 transition-transform duration-200 group-hover:scale-[1.02]"
+                className="h-10 sm:h-11 w-auto object-contain invert hue-rotate-180 brightness-110 transition-transform duration-200 group-hover:scale-[1.02]"
               />
             </Link>
             <p className="text-xs text-slate-400 max-w-sm leading-relaxed">

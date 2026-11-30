@@ -13,6 +13,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { CHATBOT_KNOWLEDGE } from '../data/mockData';
+import { HERO_BACKGROUNDS } from '../config/assets';
 import {
   Card,
   CardHeader,
@@ -93,7 +94,7 @@ export default function HelpChatbotPage() {
         {/* Full-Width Panoramic Background Image */}
         <div className="absolute inset-0 pointer-events-none">
           <img
-            src="/images/help-robot-hero.jpg"
+            src={HERO_BACKGROUNDS.helpHero}
             alt="3D AI Assistant Robot"
             className="w-full h-full object-cover object-center"
           />

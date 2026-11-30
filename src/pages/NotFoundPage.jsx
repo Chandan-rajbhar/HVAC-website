@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Home, ArrowLeft } from 'lucide-react';
+import { PRODUCT_RENDERINGS } from '../config/assets';
 
 export default function NotFoundPage() {
   return (
@@ -33,7 +34,7 @@ export default function NotFoundPage() {
         {/* Modular Unit Visual in Nature per reference screenshot */}
         <div className="mt-8 pt-6 border-t border-white/10 w-full max-w-sm mx-auto overflow-hidden rounded-2xl shadow-2xl border border-white/10">
           <img
-            src="/images/slices/404-landscape-unit.jpg"
+            src={PRODUCT_RENDERINGS.notFoundUnit}
             alt="No-Tech HVAC Modular Unit in Landscape"
             className="w-full h-auto object-cover"
           />

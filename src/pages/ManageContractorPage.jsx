@@ -17,6 +17,7 @@ import { DEMO_CONTRACTORS } from '../data/mockData';
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import { useAuth } from '../context/AuthContext';
 import { loadCompanionState, saveCompanionState } from '../lib/hvacSync';
+import { HERO_BACKGROUNDS } from '../config/assets';
 import {
   Card,
   CardHeader,
@@ -121,7 +122,7 @@ export default function ManageContractorPage() {
         {/* Full-Width Panoramic Background Image */}
         <div className="absolute inset-0 pointer-events-none">
           <img
-            src="/images/manage-contractor-hero.jpg"
+            src={HERO_BACKGROUNDS.manageContractorHero}
             alt="Certified HVAC Specialist Inspecting Modular System"
             className="w-full h-full object-cover object-center"
           />

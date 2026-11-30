@@ -25,6 +25,7 @@ import {
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import { useAuth } from '../context/AuthContext';
 import { DEMO_CONTRACTORS } from '../data/mockData';
+import { HERO_BACKGROUNDS } from '../config/assets';
 import { Card, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
@@ -125,7 +126,7 @@ export default function LocalMechanicalPage() {
         {/* Full-Width Panoramic Background Image */}
         <div className="absolute inset-0 pointer-events-none">
           <img
-            src="/images/local-mechanical-hero-bg.jpg"
+            src={HERO_BACKGROUNDS.authorizationHero}
             alt="Rooftop Commercial HVAC Mechanical System"
             className="w-full h-full object-cover object-center"
           />
