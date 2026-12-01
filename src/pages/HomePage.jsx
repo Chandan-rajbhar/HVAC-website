@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -24,7 +24,8 @@ import {
   Building2,
   Lock,
   LogIn,
-  Minimize2
+  Minimize2,
+  GripHorizontal
 } from 'lucide-react';
 import HvacModularVisualizer from '../components/hvac/HvacModularVisualizer';
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
@@ -57,6 +58,35 @@ export default function HomePage() {
   const [showInteractiveModel, setShowInteractiveModel] = useState(false);
   const [exploreTab, setExploreTab] = useState('video'); // 'video' | 'specs' | 'diagram'
   const [floatingVideoMode, setFloatingVideoMode] = useState('minimized');
+  const [videoModalOffset, setVideoModalOffset] = useState({ x: 0, y: 0 });
+  const videoDragRef = useRef({ dragging: false, startX: 0, startY: 0, origX: 0, origY: 0 });
+
+  useEffect(() => {
+    const handlePointerMove = (e) => {
+      if (!videoDragRef.current.dragging) return;
+      const dx = e.clientX - videoDragRef.current.startX;
+      const dy = e.clientY - videoDragRef.current.startY;
+      setVideoModalOffset({
+        x: videoDragRef.current.origX + dx,
+        y: videoDragRef.current.origY + dy,
+      });
+    };
+    const handlePointerUp = () => {
+      videoDragRef.current.dragging = false;
+    };
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isVideoModalOpen) {
+      setVideoModalOffset({ x: 0, y: 0 });
+    }
+  }, [isVideoModalOpen]);
 
   // High-Definition Hero Background Video Controls
   const videoRef = useRef(null);
@@ -804,158 +834,72 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* ===================== VIDEO & SYSTEM EXPLORER MODAL ===================== */}
+      {/* ===================== PREMIUM MODERN VIDEO PLAYER MODAL ===================== */}
       {isVideoModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-[#A4A77E]/50 rounded-2xl max-w-3xl w-full p-6 text-slate-900 dark:text-slate-100 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <div className="absolute top-4 right-4 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsVideoModalOpen(false);
-                  setFloatingVideoMode('floating');
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#7E8056]/15 hover:bg-[#7E8056]/25 text-[#555845] dark:text-[#C2B59B] text-xs font-semibold transition-colors cursor-pointer"
-                title="Minimize to Draggable Floating Player"
-              >
-                <Minimize2 className="w-4 h-4" />
-                <span>Minimize &amp; Float</span>
-              </button>
-              <button
-                onClick={() => setIsVideoModalOpen(false)}
-                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Modal Title & Navigation Tabs */}
-            <div className="mb-4">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="p-2.5 rounded-xl bg-[#7E8056] text-white">
-                  <Play className="w-5 h-5 fill-white" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold font-serif text-slate-900 dark:text-white">
-                    Explore the No-Tech Modular HVAC System
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-[#C2B59B]">
-                    Engineered for zero downtime, 4-bay plug-and-play swapping, and certified by No-Tech HVAC Compliance Team
-                  </p>
-                </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 pointer-events-auto">
+          <div
+            style={{
+              transform: `translate(${videoModalOffset.x}px, ${videoModalOffset.y}px)`,
+            }}
+            className="w-full max-w-3xl bg-[#0F1114] border border-white/15 rounded-2xl shadow-[0_24px_70px_rgba(0,0,0,0.6)] overflow-hidden text-white"
+          >
+            {/* Minimal Draggable Top Bar */}
+            <div
+              onPointerDown={(e) => {
+                if (e.target.closest('button')) return;
+                videoDragRef.current = {
+                  dragging: true,
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  origX: videoModalOffset.x,
+                  origY: videoModalOffset.y,
+                };
+              }}
+              className="flex items-center justify-between px-3.5 py-2.5 bg-[#15181C] border-b border-white/10 cursor-grab active:cursor-grabbing select-none touch-none"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <GripHorizontal className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-[#A4A77E] flex-shrink-0" />
+                <span className="text-xs font-semibold tracking-wide text-slate-200 truncate">
+                  No-Tech Modular System Demo
+                </span>
               </div>
 
-              {/* Tab Navigation */}
-              <div className="flex items-center gap-2 border-b border-slate-200 dark:border-white/10 pb-2">
+              <div className="flex items-center gap-1.5 flex-shrink-0">
                 <button
-                  onClick={() => setExploreTab('video')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${exploreTab === 'video'
-                    ? 'bg-[#7E8056] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5'
-                    }`}
-                >
-                  Video Walkthrough
-                </button>
-                {/* <button
-                  onClick={() => setExploreTab('specs')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${exploreTab === 'specs'
-                    ? 'bg-[#7E8056] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5'
-                    }`}
-                >
-                  Technical Specifications
-                </button>
-                <button
-                  onClick={() => setExploreTab('diagram')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${exploreTab === 'diagram'
-                    ? 'bg-[#7E8056] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5'
-                    }`}
-                >
-                  Interactive 3D Diagram
-                </button> */}
-              </div>
-            </div>
-
-            {/* Tab 1: Video */}
-            {exploreTab === 'video' && (
-              <div className="relative aspect-video rounded-xl bg-black border border-slate-200 dark:border-white/15 overflow-hidden shadow-2xl mb-4">
-                <video
-                  src={VIDEO_ASSETS.heroPrimary}
-                  controls
-                  autoPlay
-                  playsInline
-                  className="w-full h-full object-contain bg-black"
-                >
-                  Your browser does not support the video tag.
-                </video>
-              </div>
-            )}
-
-            {/* Tab 2: Technical Specs */}
-            {exploreTab === 'specs' && (
-              <div className="space-y-4 py-2 mb-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10">
-                    <span className="text-[10px] uppercase font-bold text-[#7E8056] dark:text-[#A4A77E]">Efficiency Rating</span>
-                    <h5 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">Up to 24.5 SEER2 / 14.5 HSPF2</h5>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">Inverter variable-speed scroll compressor with intelligent staged cooling.</p>
-                  </div>
-                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10">
-                    <span className="text-[10px] uppercase font-bold text-[#7E8056] dark:text-[#A4A77E]">Refrigerant Coupling</span>
-                    <h5 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">Dry-Break Zero-Loss Disconnects</h5>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">Self-sealing flat face couplers prevent any refrigerant venting during swap.</p>
-                  </div>
-                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10">
-                    <span className="text-[10px] uppercase font-bold text-[#7E8056] dark:text-[#A4A77E]">Electrical Pins</span>
-                    <h5 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">Self-Aligning Male/Female Terminals</h5>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">High-amperage silver-plated guide pins with dual micro-switch safety lockouts.</p>
-                  </div>
-                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10">
-                    <span className="text-[10px] uppercase font-bold text-[#7E8056] dark:text-[#A4A77E]">Telemetry</span>
-                    <h5 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">Cryptographic RFID Asset Tracking</h5>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">Every compartment serial is cryptographically validated with the No-Tech Compliance Team.</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Tab 3: Interactive 3D Diagram */}
-            {exploreTab === 'diagram' && (
-              <div className="mb-4">
-                <HvacModularVisualizer
-                  activeColor={activeColorPreview}
-                  selectedCompartment={selectedCompartment}
-                  onSelectCompartment={setSelectedCompartment}
-                  isInteractive={true}
-                  showLabels={true}
-                />
-              </div>
-            )}
-
-            {/* Footer Buttons */}
-            <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-white/10">
-              <span className="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">
-                Patent-Pending Modular Architecture
-              </span>
-              <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-                <button
-                  onClick={() => setIsVideoModalOpen(false)}
-                  className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-300 transition-colors"
-                >
-                  Close
-                </button>
-                <button
+                  type="button"
                   onClick={() => {
                     setIsVideoModalOpen(false);
-                    navigate('/buyers');
+                    setFloatingVideoMode('floating');
                   }}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold bg-[#7E8056] hover:bg-[#6e7049] text-white shadow-md transition-all hover:scale-[1.02] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-[#7E8056] text-slate-200 hover:text-white text-[11px] font-medium transition-colors cursor-pointer"
+                  title="Minimize to Floating Player"
                 >
-                  <span>Configure My System</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <Minimize2 className="w-3.5 h-3.5" />
+                  <span>Minimize</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsVideoModalOpen(false)}
+                  aria-label="Close video player"
+                  className="p-1 rounded-lg bg-white/10 hover:bg-red-500/80 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+
+            {/* Clean Edge-to-Edge Video */}
+            <div className="relative aspect-video bg-black">
+              <video
+                src={VIDEO_ASSETS.heroPrimary}
+                controls
+                autoPlay
+                playsInline
+                className="w-full h-full object-contain bg-black"
+              >
+                Your browser does not support the video tag.
+              </video>
             </div>
           </div>
         </div>
