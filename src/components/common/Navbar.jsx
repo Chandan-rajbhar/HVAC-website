@@ -41,7 +41,7 @@ export default function Navbar() {
     { name: 'Investor Hub', path: '/investor', icon: TrendingUp },
     { name: 'Contractor Onboarding', path: '/contractor', icon: HardHat },
     {
-      name: user?.role === 'customer' ? 'Manage Contractor' : 'View Contractors',
+      name: user?.role === 'customer' ? 'Assigned Contractor' : 'View Contractors',
       path: '/manage-contractor',
       icon: UserCheck,
     },
