@@ -27,7 +27,7 @@ import HvacModularVisualizer from '../components/hvac/HvacModularVisualizer';
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import NoTechLogo from '../components/common/NoTechLogo';
 import FloatingVideoPlayer from '../components/common/FloatingVideoPlayer';
-import { COLOR_SWATCHES, COMPARTMENTS } from '../data/mockData';
+import { COLOR_SWATCHES, COMPARTMENTS, TIME_SLOTS } from '../data/mockData';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { BRAND_ASSETS, HERO_BACKGROUNDS, PRODUCT_RENDERINGS } from '../config/assets';
@@ -110,6 +110,47 @@ export default function BuyersPortalPage() {
   const [batchNumber, setBatchNumber] = useState('');
   const [estimatedDelivery, setEstimatedDelivery] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('idle'); // 'idle' | 'processing' | 'success'
+  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
+  const [schedRegion, setSchedRegion] = useState('Dallas-Fort Worth Metro');
+  const [schedDate, setSchedDate] = useState('2026-12-15');
+  const [schedSlot, setSchedSlot] = useState(TIME_SLOTS[0]);
+  const [schedSmsAlerts, setSchedSmsAlerts] = useState(true);
+  const [schedEmailAlerts, setSchedEmailAlerts] = useState(true);
+
+  const handleConfirmSchedule = (e) => {
+    e.preventDefault();
+    const appointmentId = `res-${Date.now()}`;
+    try {
+      const formattedDate = new Date(`${schedDate}T12:00:00`).toLocaleDateString('en-US', {
+        month: 'short',
+        day: '2-digit',
+        year: 'numeric',
+      });
+      const existing = JSON.parse(localStorage.getItem('notech_customer_reservations') || '[]');
+      const newAppt = {
+        id: appointmentId,
+        customer: customerName || 'Customer',
+        date: formattedDate,
+        time: schedSlot,
+        bay: `${tonnage} ${configuration} (${batchNumber || 'NT-2026'})`,
+        status: 'Scheduled',
+      };
+      localStorage.setItem('notech_customer_reservations', JSON.stringify([newAppt, ...existing]));
+    } catch {
+      // ignore storage errors
+    }
+    setScheduleModalOpen(false);
+    navigate('/reservations/confirmed', {
+      state: {
+        appointmentId,
+        selectedDate: schedDate,
+        selectedSlot: schedSlot,
+        selectedRegion: schedRegion,
+        smsAlerts: schedSmsAlerts,
+        emailAlerts: schedEmailAlerts,
+      },
+    });
+  };
 
   // Calculate Demo Pricing
   const basePrices = {
@@ -1168,8 +1209,8 @@ export default function BuyersPortalPage() {
                       <span className="font-mono text-sm font-bold text-[#7E8056] dark:text-[#A4A77E]">{batchNumber}</span>
                     </div>
                     <div className="px-3.5 py-2 rounded-xl bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 shadow-sm">
-                      <span className="text-slate-500 dark:text-slate-400 block text-xs uppercase tracking-wider font-semibold">Installation Scheduling</span>
-                      <span className="font-mono text-sm font-bold text-slate-900 dark:text-[#C2B59B]">Unlocks After Milestone</span>
+                      <span className="text-slate-500 dark:text-slate-400 block text-xs uppercase tracking-wider font-semibold">Queue Number</span>
+                      <span className="font-mono text-sm font-bold text-slate-900 dark:text-[#C2B59B]">#148 (Dallas Metro)</span>
                     </div>
                   </div>
                 </div>
@@ -1255,11 +1296,11 @@ export default function BuyersPortalPage() {
                     <div>• Information Source: {informationSource}</div>
                     <div>• Installation Environment: {installationEnvironment}</div>
                     <div>• Service Address: {customerAddress}</div>
-                    <div>• Installation Scheduling: Pending Reservation Milestone</div>
+                    <div>• Installation Scheduling: Scheduled Later (Post-Production)</div>
                     <div className="sm:col-span-2">• Quality Enforcement Authority: No-Tech HVAC Compliance Team</div>
                   </div>
                   <p className="text-slate-600 dark:text-slate-400">
-                    Next step: Choose your preferred installation date and certified 3-hour time slot on our scheduling portal.
+                    We will notify you via email and SMS once your unit completes bay assembly and compliance QC so you can select your installation window.
                   </p>
                 </div>
               </div>
@@ -1272,13 +1313,14 @@ export default function BuyersPortalPage() {
                 >
                   Configure Another Unit
                 </button>
-                <Link
-                  to="/reservations"
-                  className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-md transition-all"
+                <button
+                  type="button"
+                  onClick={() => setScheduleModalOpen(true)}
+                  className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-md transition-all cursor-pointer"
                 >
                   <Calendar className="w-3.5 h-3.5 text-white" />
-                  <span>Select Installation Date & Time Slots →</span>
-                </Link>
+                  <span>Select Installation Date &amp; Time Slots →</span>
+                </button>
               </div>
 
             </div>
@@ -1378,6 +1420,134 @@ export default function BuyersPortalPage() {
                 </>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== INSTALLATION SCHEDULING MODAL FORM ===================== */}
+      {scheduleModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in fade-in">
+          <div className="bg-white dark:bg-[#16181B] border border-slate-200 dark:border-white/15 rounded-2xl max-w-2xl w-full p-5 sm:p-6 text-slate-900 dark:text-slate-100 shadow-2xl relative max-h-[90vh] overflow-y-auto space-y-5">
+            <button
+              type="button"
+              onClick={() => setScheduleModalOpen(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+              aria-label="Close scheduling modal"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-start gap-3 pr-8">
+              <div className="w-10 h-10 rounded-xl bg-[#7E8056] text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+                <Calendar className="w-5 h-5 text-white" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-lg font-bold font-serif text-slate-900 dark:text-white">
+                  Schedule Your Installation
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Batch <strong className="font-mono text-[#7E8056] dark:text-[#A4A77E]">{batchNumber}</strong> • Choose your territory, preferred date, and 3-hour arrival window.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleConfirmSchedule} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                    Service Territory
+                  </label>
+                  <Select value={schedRegion} onValueChange={setSchedRegion}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select territory" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Dallas-Fort Worth Metro">Dallas-Fort Worth Metro</SelectItem>
+                      <SelectItem value="Austin / Round Rock Metro">Austin / Round Rock Metro</SelectItem>
+                      <SelectItem value="Houston Greater Metro">Houston Greater Metro</SelectItem>
+                      <SelectItem value="San Antonio Metro">San Antonio Metro</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                    Installation Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={schedDate}
+                    min="2026-11-25"
+                    max="2027-04-30"
+                    onChange={(e) => setSchedDate(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-black/60 border border-slate-300 dark:border-white/15 focus:border-[#7E8056] rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    Available 3-Hour Arrival Windows
+                  </label>
+                  <span className="text-xs text-[#7E8056] dark:text-[#A4A77E] font-medium">8 Official Slots</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {TIME_SLOTS.map((slot) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() => setSchedSlot(slot)}
+                      className={`p-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        schedSlot === slot
+                          ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-sm'
+                          : 'bg-slate-50 dark:bg-black/40 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#7E8056]/60'
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 space-y-2 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={schedSmsAlerts}
+                    onChange={(e) => setSchedSmsAlerts(e.target.checked)}
+                    className="rounded accent-[#7E8056] w-4 h-4"
+                  />
+                  <span>Receive real-time technician GPS arrival &amp; dispatch SMS updates</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={schedEmailAlerts}
+                    onChange={(e) => setSchedEmailAlerts(e.target.checked)}
+                    className="rounded accent-[#7E8056] w-4 h-4"
+                  />
+                  <span>Receive production milestone alerts &amp; No-Tech Compliance Team logs</span>
+                </label>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setScheduleModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] text-white text-xs font-semibold shadow-md cursor-pointer"
+                >
+                  Confirm Schedule →
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -316,45 +316,39 @@ export default function ReservationsPage() {
             transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-7 space-y-6"
           >
-            {!isContractor && !reservationMilestoneDone ? (
+            {!isContractor ? (
               <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-5 shadow-md">
                 <div className="flex items-start gap-3.5">
                   <div className="w-11 h-11 rounded-xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E] flex items-center justify-center flex-shrink-0 border border-[#7E8056]/25">
-                    <Lock className="w-5 h-5" />
+                    <CheckCircle2 className="w-5 h-5" />
                   </div>
                   <div className="space-y-1.5">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#7E8056]/10 border border-[#7E8056]/25 text-[#6C6F4D] dark:text-[#C2B59B] text-[10px] font-bold uppercase tracking-wider">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#7E8056]/10 border border-[#7E8056]/25 text-[#6C6F4D] dark:text-[#C2B59B] text-xs font-bold uppercase tracking-wider">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse" />
-                      Current Allocation Queue: #142 in your region
+                      Queue Position: #148 (Dallas Metro)
                     </span>
                     <h2 className="text-lg sm:text-xl font-bold font-serif text-slate-900 dark:text-white">
-                      Installation Scheduling Unlocks After Reservation
+                      {reservationMilestoneDone ? 'Reservation Active & Queued' : 'Priority Queue Reservation'}
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      To keep your reservation simple, installation dates and 3-hour arrival windows are scheduled later—after your initial system configuration and reservation milestone are confirmed.
+                      {reservationMilestoneDone
+                        ? 'Your reservation is confirmed and queued in production. You will be notified via email and SMS once bay assembly and compliance QC are complete.'
+                        : 'Complete your system customization and reservation in the Buyers Portal to secure your regional queue position.'}
                     </p>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                  <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
-                    <CheckCircle2 className="w-4 h-4 text-[#7E8056] dark:text-[#A4A77E]" />
-                    <span>Next Step to Unlock Scheduling:</span>
+                {!reservationMilestoneDone && (
+                  <div className="pt-1">
+                    <Link
+                      to="/buyers"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] text-white font-semibold text-xs shadow-md transition-all"
+                    >
+                      <span>Configure &amp; Reserve in Buyers Portal</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
-                  <p className="pl-6">
-                    Complete your system selection and reservation checkout in the Buyers Portal to receive your Batch Number and unlock calendar scheduling.
-                  </p>
-                </div>
-
-                <div className="pt-1">
-                  <Link
-                    to="/buyers"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] text-white font-semibold text-xs shadow-md transition-all"
-                  >
-                    <span>Join the Priority Queue</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
+                )}
               </div>
             ) : (
             <div className="p-6 rounded-2xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-6 shadow-md">
@@ -516,7 +510,8 @@ export default function ReservationsPage() {
               </div>
             )}
 
-            {/* Upcoming Appointments / Assigned Shifts List */}
+            {/* Upcoming Appointments / Assigned Shifts List (hidden for customers until milestone achieved) */}
+            {(isContractor || reservationMilestoneDone) && (
             <div className="p-6 rounded-2xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-4 shadow-md">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
@@ -560,6 +555,7 @@ export default function ReservationsPage() {
                 ))}
               </div>
             </div>
+            )}
 
           </motion.div>
 
@@ -698,8 +694,8 @@ export default function ReservationsPage() {
               <CalendarIcon className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">$200 Reservation Fee</h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Locks in your batch number and priority schedule.</p>
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white">Priority Queue Allocation</h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Real-time regional queue tracking — scheduling unlocks after reservation.</p>
             </div>
           </motion.div>
 
