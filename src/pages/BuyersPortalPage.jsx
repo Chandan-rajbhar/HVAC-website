@@ -207,7 +207,7 @@ export default function BuyersPortalPage() {
       setEstimatedDelivery(futureDate.toLocaleDateString('en-US', options));
       try {
         localStorage.setItem('notech_reservation_completed', 'true');
-      } catch {}
+      } catch { }
       setPaymentStatus('success');
 
       setTimeout(() => {
@@ -355,42 +355,42 @@ export default function BuyersPortalPage() {
             ].map((s, idx) => {
               const isClickable = canNavigateToStep(s.num);
               return (
-              <React.Fragment key={s.num}>
-                <div
-                  onClick={() => handleStepClick(s.num)}
-                  className={`flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg border transition-all ${currentStep === s.num
-                    ? 'bg-[#7E8056] text-white font-bold border-[#7E8056] shadow-sm cursor-pointer'
-                    : currentStep > s.num
-                      ? 'bg-[#7E8056]/15 text-[#7E8056] dark:text-[#C2B59B] border-[#7E8056]/30 font-semibold hover:bg-[#7E8056]/25 cursor-pointer'
-                      : isClickable
-                        ? 'bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:border-[#7E8056]/60 hover:bg-[#7E8056]/10 cursor-pointer'
-                        : 'bg-slate-50 dark:bg-white/5 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-white/10 cursor-not-allowed opacity-60'
-                    }`}
-                >
-                  <span className={`w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${currentStep === s.num ? 'bg-white text-slate-900' : currentStep > s.num ? 'bg-[#7E8056] text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'
-                    }`}>
-                    {currentStep > s.num ? '✓' : s.num}
-                  </span>
-                  <span className="whitespace-nowrap">{s.title}</span>
-                </div>
-                {idx < 3 && (
-                  <div className="hidden sm:flex flex-1 items-center px-2" aria-hidden="true">
-                    <div
-                      className={`h-[2px] flex-1 rounded-full transition-colors ${currentStep > s.num
-                        ? 'bg-[#7E8056]'
-                        : 'bg-slate-300 dark:bg-white/20'
-                        }`}
-                    />
-                    <ChevronRight
-                      className={`w-4 h-4 -ml-2 flex-shrink-0 transition-colors ${currentStep > s.num
-                        ? 'text-[#7E8056]'
-                        : 'text-slate-400 dark:text-white/30'
-                        }`}
-                      strokeWidth={2.5}
-                    />
+                <React.Fragment key={s.num}>
+                  <div
+                    onClick={() => handleStepClick(s.num)}
+                    className={`flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg border transition-all ${currentStep === s.num
+                      ? 'bg-[#7E8056] text-white font-bold border-[#7E8056] shadow-sm cursor-pointer'
+                      : currentStep > s.num
+                        ? 'bg-[#7E8056]/15 text-[#7E8056] dark:text-[#C2B59B] border-[#7E8056]/30 font-semibold hover:bg-[#7E8056]/25 cursor-pointer'
+                        : isClickable
+                          ? 'bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:border-[#7E8056]/60 hover:bg-[#7E8056]/10 cursor-pointer'
+                          : 'bg-slate-50 dark:bg-white/5 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-white/10 cursor-not-allowed opacity-60'
+                      }`}
+                  >
+                    <span className={`w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${currentStep === s.num ? 'bg-white text-slate-900' : currentStep > s.num ? 'bg-[#7E8056] text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'
+                      }`}>
+                      {currentStep > s.num ? '✓' : s.num}
+                    </span>
+                    <span className="whitespace-nowrap">{s.title}</span>
                   </div>
-                )}
-              </React.Fragment>
+                  {idx < 3 && (
+                    <div className="hidden sm:flex flex-1 items-center px-2" aria-hidden="true">
+                      <div
+                        className={`h-[2px] flex-1 rounded-full transition-colors ${currentStep > s.num
+                          ? 'bg-[#7E8056]'
+                          : 'bg-slate-300 dark:bg-white/20'
+                          }`}
+                      />
+                      <ChevronRight
+                        className={`w-4 h-4 -ml-2 flex-shrink-0 transition-colors ${currentStep > s.num
+                          ? 'text-[#7E8056]'
+                          : 'text-slate-400 dark:text-white/30'
+                          }`}
+                        strokeWidth={2.5}
+                      />
+                    </div>
+                  )}
+                </React.Fragment>
               );
             })}
           </div>
@@ -617,22 +617,20 @@ export default function BuyersPortalPage() {
                         <button
                           type="button"
                           onClick={() => setColorTarget('exterior')}
-                          className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
-                            colorTarget === 'exterior'
+                          className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all cursor-pointer ${colorTarget === 'exterior'
                               ? 'bg-[#7E8056] text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                          }`}
+                            }`}
                         >
                           Exterior Frame
                         </button>
                         <button
                           type="button"
                           onClick={() => setColorTarget('compartment')}
-                          className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
-                            colorTarget === 'compartment'
+                          className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all cursor-pointer ${colorTarget === 'compartment'
                               ? 'bg-[#7E8056] text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                          }`}
+                            }`}
                         >
                           Compartment Door
                         </button>
@@ -646,11 +644,10 @@ export default function BuyersPortalPage() {
                               key={comp.id}
                               type="button"
                               onClick={() => setSelectedCompartment(comp.id)}
-                              className={`py-2 px-2.5 rounded-lg text-xs font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                                selectedCompartment === comp.id
+                              className={`py-2 px-2.5 rounded-lg text-xs font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${selectedCompartment === comp.id
                                   ? 'bg-[#7E8056]/15 border-[#7E8056] text-[#555845] dark:text-[#C2B59B]'
                                   : 'bg-white dark:bg-black/30 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400'
-                              }`}
+                                }`}
                             >
                               <span
                                 className="w-2.5 h-2.5 rounded-full border border-black/20 flex-shrink-0"
@@ -687,11 +684,10 @@ export default function BuyersPortalPage() {
                                 key={swatch.id}
                                 type="button"
                                 onClick={() => handleApplyColor(swatch.hex)}
-                                className={`group relative w-9 h-9 rounded-full transition-all duration-200 cursor-pointer flex items-center justify-center ${
-                                  isSelected
+                                className={`group relative w-9 h-9 rounded-full transition-all duration-200 cursor-pointer flex items-center justify-center ${isSelected
                                     ? 'ring-2 ring-[#7E8056] dark:ring-[#C2B59B] ring-offset-2 ring-offset-[#FAF7F2] dark:ring-offset-[#121315] scale-105 shadow-md'
                                     : 'hover:scale-105 hover:ring-2 hover:ring-slate-300 dark:hover:ring-white/30 shadow-xs'
-                                }`}
+                                  }`}
                                 style={{
                                   backgroundColor: swatch.hex,
                                   boxShadow: isSelected
@@ -728,11 +724,10 @@ export default function BuyersPortalPage() {
                                   key={hex}
                                   type="button"
                                   onClick={() => handleApplyColor(hex)}
-                                  className={`w-7 h-7 rounded-lg border border-black/15 dark:border-white/15 transition-all duration-150 cursor-pointer flex items-center justify-center ${
-                                    isSelected
+                                  className={`w-7 h-7 rounded-lg border border-black/15 dark:border-white/15 transition-all duration-150 cursor-pointer flex items-center justify-center ${isSelected
                                       ? 'ring-2 ring-[#7E8056] dark:ring-[#C2B59B] ring-offset-1 ring-offset-white dark:ring-offset-[#121315] scale-105 shadow-sm'
                                       : 'hover:scale-105 hover:border-slate-400 dark:hover:border-white/40'
-                                  }`}
+                                    }`}
                                   style={{
                                     backgroundColor: hex,
                                     boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.18)',
@@ -788,11 +783,10 @@ export default function BuyersPortalPage() {
                               key={f}
                               type="button"
                               onClick={() => setFinishType(f)}
-                              className={`px-2.5 py-2 rounded-lg text-xs font-semibold border text-left transition-all cursor-pointer truncate ${
-                                finishType === f
+                              className={`px-2.5 py-2 rounded-lg text-xs font-semibold border text-left transition-all cursor-pointer truncate ${finishType === f
                                   ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-xs'
                                   : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#7E8056]/50'
-                              }`}
+                                }`}
                               title={f}
                             >
                               {f}
@@ -811,11 +805,10 @@ export default function BuyersPortalPage() {
                               key={tex}
                               type="button"
                               onClick={() => setTextureType(tex)}
-                              className={`px-2.5 py-2 rounded-lg text-xs font-semibold border text-left transition-all cursor-pointer truncate ${
-                                textureType === tex
+                              className={`px-2.5 py-2 rounded-lg text-xs font-semibold border text-left transition-all cursor-pointer truncate ${textureType === tex
                                   ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-xs'
                                   : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#7E8056]/50'
-                              }`}
+                                }`}
                               title={tex}
                             >
                               {tex}
@@ -1602,11 +1595,10 @@ export default function BuyersPortalPage() {
                       key={slot}
                       type="button"
                       onClick={() => setSchedSlot(slot)}
-                      className={`p-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                        schedSlot === slot
+                      className={`p-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${schedSlot === slot
                           ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-sm'
                           : 'bg-slate-50 dark:bg-black/40 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#7E8056]/60'
-                      }`}
+                        }`}
                     >
                       {slot}
                     </button>

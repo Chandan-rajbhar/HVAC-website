@@ -23,16 +23,44 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [created, setCreated] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [verificationMessage, setVerificationMessage] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!fullName.trim() || !email.trim() || !password.trim()) return;
-    signup({ name: fullName, email, role: accountRole });
+    if (!fullName.trim() || !email.trim() || !password.trim() || isSubmitting) return;
+    setErrorMessage('');
+    setVerificationMessage('');
+    setIsSubmitting(true);
+
+    const res = await signup({
+      name: fullName,
+      email,
+      password,
+      role: accountRole,
+    });
+
+    setIsSubmitting(false);
+
+    if (!res?.ok) {
+      setErrorMessage(res?.error || 'Unable to create account. Please try again.');
+      return;
+    }
+
+    if (res.requiresEmailVerification) {
+      setVerificationMessage(
+        res.message || 'Account created! Please check your email to confirm your account.'
+      );
+      return;
+    }
+
     setCreated(true);
-    const targetRoute = ROLE_CONFIG[accountRole]?.homeRoute || '/buyers';
+    const activeRole = res.user?.role || accountRole;
+    const targetRoute = ROLE_CONFIG[activeRole]?.homeRoute || '/buyers';
     setTimeout(() => {
       navigate(targetRoute);
-    }, 900);
+    }, 800);
   };
 
   return (
@@ -170,13 +198,33 @@ export default function SignupPage() {
                   </div>
                 </div>
 
+                {errorMessage && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-xl bg-red-500/15 border border-red-400/30 text-xs text-red-200"
+                  >
+                    {errorMessage}
+                  </div>
+                )}
+
+                {verificationMessage && (
+                  <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-xs text-emerald-200">
+                    {verificationMessage}
+                  </div>
+                )}
+
                 <Button
                   type="submit"
                   size="sm"
-                  className="w-full h-9 rounded-full bg-[#7E8056] hover:bg-[#8E9167] text-white font-semibold text-xs shadow-md cursor-pointer"
+                  disabled={isSubmitting}
+                  className="w-full h-9 rounded-full bg-[#7E8056] hover:bg-[#8E9167] text-white font-semibold text-xs shadow-md cursor-pointer disabled:opacity-60"
                 >
                   <UserPlus className="w-3.5 h-3.5 mr-1.5" />
-                  <span>Create {ROLE_CONFIG[accountRole]?.label} Account</span>
+                  <span>
+                    {isSubmitting
+                      ? 'Creating Account...'
+                      : `Create ${ROLE_CONFIG[accountRole]?.label} Account`}
+                  </span>
                 </Button>
               </form>
             )}

@@ -22,9 +22,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState(ROLE_CONFIG.customer.defaultCredentials.password);
   const [showPassword, setShowPassword] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const handleRoleSelect = (roleId) => {
     setSelectedRole(roleId);
+    setErrorMessage('');
     const creds = ROLE_CONFIG[roleId]?.defaultCredentials;
     if (creds) {
       setEmail(creds.email);
@@ -32,17 +35,35 @@ export default function LoginPage() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) return;
+    if (!email.trim() || !password.trim() || isSubmitting) return;
+    setErrorMessage('');
+    setIsSubmitting(true);
+
     const defaultCreds = ROLE_CONFIG[selectedRole]?.defaultCredentials;
     const matchedName = email.trim() === defaultCreds?.email ? defaultCreds.name : undefined;
-    login({ email, role: selectedRole, name: matchedName });
+
+    const res = await login({
+      email,
+      password,
+      role: selectedRole,
+      name: matchedName,
+    });
+
+    setIsSubmitting(false);
+
+    if (!res?.ok) {
+      setErrorMessage(res?.error || 'Unable to sign in. Please check your credentials.');
+      return;
+    }
+
     setSignedIn(true);
-    const targetRoute = ROLE_CONFIG[selectedRole]?.homeRoute || '/buyers';
+    const activeRole = res.user?.role || selectedRole;
+    const targetRoute = ROLE_CONFIG[activeRole]?.homeRoute || '/buyers';
     setTimeout(() => {
       navigate(targetRoute);
-    }, 800);
+    }, 700);
   };
 
   return (
@@ -174,13 +195,27 @@ export default function LoginPage() {
                   </div>
                 </div>
 
+                {errorMessage && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-xl bg-red-500/15 border border-red-400/30 text-xs text-red-200"
+                  >
+                    {errorMessage}
+                  </div>
+                )}
+
                 <Button
                   type="submit"
                   size="sm"
-                  className="w-full h-9 rounded-full bg-[#7E8056] hover:bg-[#8E9167] text-white font-semibold text-xs shadow-md cursor-pointer"
+                  disabled={isSubmitting}
+                  className="w-full h-9 rounded-full bg-[#7E8056] hover:bg-[#8E9167] text-white font-semibold text-xs shadow-md cursor-pointer disabled:opacity-60"
                 >
                   <LogIn className="w-3.5 h-3.5 mr-1.5" />
-                  <span>Sign In as {ROLE_CONFIG[selectedRole]?.label}</span>
+                  <span>
+                    {isSubmitting
+                      ? 'Signing In...'
+                      : `Sign In as ${ROLE_CONFIG[selectedRole]?.label}`}
+                  </span>
                 </Button>
               </form>
             )}
