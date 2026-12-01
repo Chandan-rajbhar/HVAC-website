@@ -14,6 +14,7 @@ import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import { TIME_SLOTS } from '../data/mockData';
 import { Card, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
+import { useAuth } from '../context/AuthContext';
 import {
   Select,
   SelectContent,
@@ -23,6 +24,7 @@ import {
 } from '../components/ui/select';
 
 export default function ReservationConfirmedPage() {
+  const { user } = useAuth();
   const location = useLocation();
   const state = location.state || {};
 
@@ -69,7 +71,8 @@ export default function ReservationConfirmedPage() {
         day: '2-digit',
         year: 'numeric',
       });
-      const existing = JSON.parse(localStorage.getItem('notech_customer_reservations') || '[]');
+      const storageKey = `notech_customer_reservations_${user?.email || 'guest'}`;
+      const existing = JSON.parse(localStorage.getItem(storageKey) || '[]');
       if (Array.isArray(existing) && existing.length > 0) {
         const targetIndex = appointmentId
           ? existing.findIndex((item) => item.id === appointmentId)
@@ -78,7 +81,7 @@ export default function ReservationConfirmedPage() {
         const updated = existing.map((item, i) =>
           i === idx ? { ...item, date: formattedDate, time: draftSlot } : item
         );
-        localStorage.setItem('notech_customer_reservations', JSON.stringify(updated));
+        localStorage.setItem(storageKey, JSON.stringify(updated));
       }
     } catch {
       // ignore storage errors

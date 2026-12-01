@@ -284,13 +284,13 @@ export default function ReservationsPage() {
               transition={{ duration: 0.85, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
               className="pt-1 flex flex-wrap items-center justify-center gap-2.5"
             >
-              <a
-                href="#schedule-form"
+              <Link
+                to="/buyers"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-md transition-all cursor-pointer"
               >
                 <span>Schedule Now</span>
                 <ArrowRight className="w-3.5 h-3.5" />
-              </a>
+              </Link>
             </motion.div>
           </div>
         </div>

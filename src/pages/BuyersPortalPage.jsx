@@ -53,6 +53,13 @@ export default function BuyersPortalPage() {
 
   // Step state: 1: Selection, 2: Compatibility, 3: $200 Deposit, 4: Confirmation
   const [currentStep, setCurrentStep] = useState(1);
+  const [maxStepReached, setMaxStepReached] = useState(1);
+  const [stepNotice, setStepNotice] = useState(null);
+
+  useEffect(() => {
+    setMaxStepReached((prev) => Math.max(prev, currentStep));
+    setStepNotice(null);
+  }, [currentStep]);
 
   // Configuration State
   const [informationSource, setInformationSource] = useState('Homeowner');
@@ -126,16 +133,17 @@ export default function BuyersPortalPage() {
         day: '2-digit',
         year: 'numeric',
       });
-      const existing = JSON.parse(localStorage.getItem('notech_customer_reservations') || '[]');
+      const storageKey = `notech_customer_reservations_${user?.email || 'guest'}`;
+      const existing = JSON.parse(localStorage.getItem(storageKey) || '[]');
       const newAppt = {
         id: appointmentId,
-        customer: customerName || 'Customer',
+        customer: customerName || user?.name || 'Customer',
         date: formattedDate,
         time: schedSlot,
         bay: `${tonnage} ${configuration} (${batchNumber || 'NT-2026'})`,
         status: 'Scheduled',
       };
-      localStorage.setItem('notech_customer_reservations', JSON.stringify([newAppt, ...existing]));
+      localStorage.setItem(storageKey, JSON.stringify([newAppt, ...existing]));
     } catch {
       // ignore storage errors
     }
@@ -220,28 +228,43 @@ export default function BuyersPortalPage() {
   const canNavigateToStep = (targetStep) => {
     if (targetStep <= currentStep) return true;
     if (targetStep === 2) return isStep1Filled;
-    if (targetStep === 3) return isStep1Filled && isStep2Filled;
-    if (targetStep === 4) return isStep1Filled && isStep2Filled && isStep3Filled;
+    if (targetStep === 3) return maxStepReached >= 2 && isStep1Filled && isStep2Filled;
+    if (targetStep === 4) return Boolean(batchNumber);
     return false;
   };
 
   const handleStepClick = (targetStep) => {
-    if (!canNavigateToStep(targetStep)) return;
+    if (!canNavigateToStep(targetStep)) {
+      if (targetStep === 3) {
+        setStepNotice({
+          title: 'Compatibility Check Required',
+          message:
+            'Please complete Step 2 (Check Compatibility) to verify your home electrical, fuel, and line-set specifications before proceeding to Reservation Checkout.',
+        });
+      } else if (targetStep === 4) {
+        setStepNotice({
+          title: 'Reservation Deposit Required',
+          message:
+            maxStepReached < 3
+              ? 'Please complete Steps 1–3 and submit your $200 refundable reservation deposit before viewing your Confirmation & Production Queue.'
+              : 'Please complete your $200 refundable reservation payment in Step 3 to unlock your Confirmation, Production Batch Number, and Queue Number.',
+        });
+      } else if (targetStep === 2 && !isStep1Filled) {
+        setStepNotice({
+          title: 'System Configuration Incomplete',
+          message:
+            'Please select your unit tonnage, configuration, and finish in Step 1 before checking compatibility.',
+        });
+      }
+      return;
+    }
+
     if (targetStep >= 3 && !isCustomer) {
       setAuthPromptOpen(true);
       return;
     }
-    if (targetStep === 4 && !batchNumber) {
-      const randomBatch = `NT-2026-B0${Math.floor(Math.random() * 89 + 10)}`;
-      const futureDate = new Date();
-      futureDate.setDate(futureDate.getDate() + 28);
-      const options = { year: 'numeric', month: 'long', day: 'numeric' };
-      setBatchNumber(randomBatch);
-      setEstimatedDelivery(futureDate.toLocaleDateString('en-US', options));
-      try {
-        localStorage.setItem('notech_reservation_completed', 'true');
-      } catch {}
-    }
+
+    setStepNotice(null);
     setCurrentStep(targetStep);
   };
 
@@ -370,6 +393,35 @@ export default function BuyersPortalPage() {
               );
             })}
           </div>
+
+          {stepNotice && (
+            <div
+              role="alert"
+              className="mt-4 p-3.5 sm:px-4 sm:py-3 rounded-xl border border-[#7E8056]/40 bg-[#FAF7F2] dark:bg-[#181A1D] flex items-start justify-between gap-3 shadow-sm animate-in fade-in slide-in-from-top-1 duration-200"
+            >
+              <div className="flex items-start gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-[#7E8056]/15 text-[#7E8056] dark:text-[#C2B59B] flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Lock className="w-3.5 h-3.5" />
+                </div>
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    {stepNotice.title}
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {stepNotice.message}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStepNotice(null)}
+                aria-label="Dismiss notice"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors cursor-pointer flex-shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* ===================== STEP 1: SYSTEM SELECTION & CUSTOMIZATION ===================== */}
