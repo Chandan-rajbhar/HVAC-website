@@ -13,7 +13,7 @@ import {
   Layers,
   ShieldCheck
 } from 'lucide-react';
-import { CHATBOT_KNOWLEDGE } from '../../data/mockData';
+import { getChatbotReply } from '../../utils/chatbotEngine';
 
 export default function AIChatbotModal() {
   const [isOpen, setIsOpen] = useState(false);
@@ -63,37 +63,16 @@ export default function AIChatbotModal() {
 
     // Smart knowledge search
     setTimeout(() => {
-      const lower = query.toLowerCase();
-      let match = CHATBOT_KNOWLEDGE.find(k =>
-        k.trigger.some(term => lower.includes(term))
-      );
-
-      let botReply;
-      if (match) {
-        botReply = {
-          id: `bot-${Date.now()}`,
-          sender: 'bot',
-          text: match.response,
-          targetRoute: match.targetRoute,
-          ctaText: match.ctaText
-        };
-      } else {
-        botReply = {
-          id: `bot-${Date.now()}`,
-          sender: 'bot',
-          text: "I can assist you with our 4-bay modular HVAC system, reservation scheduling with $200 deposit, contractor licensing verification through the No-Tech HVAC Contractor Authorization Team, or RFID swap diagnostics with our Compliance Team.",
-          options: [
-            'System Selection & Tonnage',
-            'Reservation & $200 Deposit',
-            'Contractor Onboarding & Quiz',
-            'Contractor Authorization Portal'
-          ]
-        };
-      }
+      const reply = getChatbotReply(query);
+      const botReply = {
+        id: `bot-${Date.now()}`,
+        sender: 'bot',
+        ...reply,
+      };
 
       setMessages(prev => [...prev, botReply]);
       setIsTyping(false);
-    }, 600);
+    }, 500);
   };
 
   return (
@@ -117,7 +96,7 @@ export default function AIChatbotModal() {
 
       {/* Chat Window Dialog */}
       {isOpen && (
-        <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-32px)] sm:w-[420px] max-h-[640px] h-[85vh] bg-white dark:bg-[#16181B] rounded-2xl border border-slate-200 dark:border-[#A4A77E]/40 shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-300">
+        <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-32px)] sm:w-[420px] max-h-[640px] h-[min(85dvh,640px)] bg-white dark:bg-[#16181B] rounded-2xl border border-slate-200 dark:border-[#A4A77E]/40 shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-300">
           
           {/* Header */}
           <div className="p-4 bg-gradient-to-r from-[#F4F1EA] via-[#F8F6F0] to-[#F4F1EA] dark:from-[#1C1E22] dark:via-[#22252A] dark:to-[#1C1E22] border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
@@ -243,13 +222,15 @@ export default function AIChatbotModal() {
                 type="text"
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
-                placeholder="Ask about tonnage, slots, Contractor Authorization..."
-                className="flex-1 bg-white dark:bg-black/50 border border-slate-300 dark:border-white/15 focus:border-[#7E8056] dark:focus:border-[#A4A77E] rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all"
+                enterKeyHint="send"
+                placeholder="Type your question..."
+                className="flex-1 bg-white dark:bg-black/50 border border-slate-300 dark:border-white/15 focus:border-[#7E8056] dark:focus:border-[#A4A77E] rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all"
               />
               <button
                 type="submit"
                 disabled={!inputMessage.trim()}
-                className="p-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6E7049] dark:bg-[#A4A77E] dark:hover:bg-[#8e9167] text-white dark:text-black font-semibold disabled:opacity-40 transition-all"
+                aria-label="Send message"
+                className="p-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6E7049] dark:bg-[#A4A77E] dark:hover:bg-[#8e9167] text-white dark:text-black font-semibold disabled:opacity-40 transition-all cursor-pointer"
               >
                 <Send className="w-4 h-4" />
               </button>

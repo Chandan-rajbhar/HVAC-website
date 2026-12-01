@@ -36,7 +36,7 @@ const ROLE_META = {
     links: [
       { title: 'Reserve Your System', desc: 'Customize tonnage, airflow & finishes', path: '/buyers', icon: ShoppingCart },
       { title: 'My Reservations', desc: 'Pick an installation date & slot', path: '/reservations', icon: Calendar },
-      { title: 'Manage Your Contractor', desc: 'View or switch your assigned technician', path: '/manage-contractor', icon: UserCheck },
+      { title: 'Assigned Contractor', desc: 'View your platform-assigned certified technician', path: '/manage-contractor', icon: UserCheck },
       { title: 'My System', desc: 'View your purchased VIVID-400 system details', path: '/my-system', icon: Cpu },
     ],
   },

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -12,7 +12,7 @@ import {
   BookOpen,
   ChevronRight
 } from 'lucide-react';
-import { CHATBOT_KNOWLEDGE } from '../data/mockData';
+import { getChatbotReply } from '../utils/chatbotEngine';
 import { HERO_BACKGROUNDS } from '../config/assets';
 import {
   Card,
@@ -43,43 +43,28 @@ export default function HelpChatbotPage() {
   ]);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [messages, isTyping]);
 
   const handleQuery = (query) => {
-    if (!query.trim()) return;
+    const cleanQuery = (query || '').trim();
+    if (!cleanQuery) return;
 
-    const userMsg = { id: `u-${Date.now()}`, sender: 'user', text: query };
+    const userMsg = { id: `u-${Date.now()}`, sender: 'user', text: cleanQuery };
     setMessages(prev => [...prev, userMsg]);
     setInputText('');
     setIsTyping(true);
 
     setTimeout(() => {
-      const lower = query.toLowerCase();
-      const match = CHATBOT_KNOWLEDGE.find(k =>
-        k.trigger.some(term => lower.includes(term))
-      );
-
-      let reply;
-      if (match) {
-        reply = {
-          id: `b-${Date.now()}`,
-          sender: 'bot',
-          text: match.response,
-          targetRoute: match.targetRoute,
-          ctaText: match.ctaText
-        };
-      } else {
-        reply = {
-          id: `b-${Date.now()}`,
-          sender: 'bot',
-          text: "I can provide step-by-step guidance on No-Tech modular units, reservations with a $200 deposit, contractor onboarding, or No-Tech HVAC compliance standards.",
-          options: [
-            'System Selection & Tonnage',
-            'Reservation & $200 Deposit',
-            'Contractor Onboarding & Quiz',
-            'Contractor Authorization Standards'
-          ]
-        };
-      }
+      const matchedReply = getChatbotReply(cleanQuery);
+      const reply = {
+        id: `b-${Date.now()}`,
+        sender: 'bot',
+        ...matchedReply,
+      };
 
       setMessages(prev => [...prev, reply]);
       setIsTyping(false);
@@ -315,6 +300,7 @@ export default function HelpChatbotPage() {
                     <span className="w-2 h-2 rounded-full bg-slate-400 animate-bounce delay-300" />
                   </div>
                 )}
+                <div ref={messagesEndRef} />
               </CardContent>
 
               {/* Single Clean Interactive Input Form */}
@@ -330,14 +316,16 @@ export default function HelpChatbotPage() {
                     type="text"
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
-                    placeholder="Ask about tonnage, swaps, or reservations..."
-                    className="flex-1 h-9 bg-white dark:bg-black/50 border-slate-300 dark:border-white/15 focus-visible:ring-[#7E8056] dark:focus-visible:ring-[#A4A77E] rounded-lg px-3.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"
+                    enterKeyHint="send"
+                    placeholder="Type your question about tonnage, swaps, or reservations..."
+                    className="flex-1 h-10 sm:h-9 bg-white dark:bg-black/50 border-slate-300 dark:border-white/15 focus-visible:ring-[#7E8056] dark:focus-visible:ring-[#A4A77E] rounded-lg px-3.5 text-base sm:text-xs text-slate-900 dark:text-white placeholder:text-slate-400"
                   />
                   <Button
                     type="submit"
                     size="sm"
                     disabled={!inputText.trim()}
-                    className="h-9 px-3.5 rounded-lg bg-[#7E8056] hover:bg-[#6c6e49] dark:bg-[#A4A77E] dark:hover:bg-[#8F9267] dark:text-black text-white font-semibold shadow-xs disabled:opacity-40"
+                    aria-label="Send message"
+                    className="h-10 sm:h-9 px-3.5 rounded-lg bg-[#7E8056] hover:bg-[#6c6e49] dark:bg-[#A4A77E] dark:hover:bg-[#8F9267] dark:text-black text-white font-semibold shadow-xs disabled:opacity-40 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                   </Button>

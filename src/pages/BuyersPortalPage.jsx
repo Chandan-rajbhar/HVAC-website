@@ -3,6 +3,7 @@ import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ShoppingCart,
+  Check,
   CheckCircle2,
   AlertTriangle,
   ArrowRight,
@@ -662,65 +663,115 @@ export default function BuyersPortalPage() {
                       )}
 
                       {/* Official Military Swatches */}
-                      <div className="space-y-2">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                          Military &amp; Tactical Palette
-                        </span>
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                          {COLOR_SWATCHES.map((swatch) => (
-                            <button
-                              key={swatch.id}
-                              type="button"
-                              onClick={() => handleApplyColor(swatch.hex)}
-                              className={`w-8 h-8 rounded-full transition-all hover:scale-110 shadow-sm cursor-pointer ${
-                                activeTargetColor === swatch.hex
-                                  ? 'ring-2 ring-[#7E8056] dark:ring-white ring-offset-2 ring-offset-white dark:ring-offset-[#121315] scale-110'
-                                  : 'hover:ring-2 hover:ring-slate-300 dark:hover:ring-white/30'
-                              }`}
-                              style={{ backgroundColor: swatch.hex }}
-                              title={swatch.name}
-                              aria-label={`Select ${swatch.name}`}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                            Military &amp; Tactical Palette
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shadow-2xs">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full border border-black/20 dark:border-white/20 flex-shrink-0"
+                              style={{ backgroundColor: activeTargetColor }}
                             />
-                          ))}
+                            <span className="truncate max-w-[140px]">
+                              {COLOR_SWATCHES.find((s) => s.hex.toLowerCase() === activeTargetColor.toLowerCase())?.name || activeTargetColor.toUpperCase()}
+                            </span>
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          {COLOR_SWATCHES.map((swatch) => {
+                            const isSelected = activeTargetColor.toLowerCase() === swatch.hex.toLowerCase();
+                            return (
+                              <button
+                                key={swatch.id}
+                                type="button"
+                                onClick={() => handleApplyColor(swatch.hex)}
+                                className={`group relative w-9 h-9 rounded-full transition-all duration-200 cursor-pointer flex items-center justify-center ${
+                                  isSelected
+                                    ? 'ring-2 ring-[#7E8056] dark:ring-[#C2B59B] ring-offset-2 ring-offset-[#FAF7F2] dark:ring-offset-[#121315] scale-105 shadow-md'
+                                    : 'hover:scale-105 hover:ring-2 hover:ring-slate-300 dark:hover:ring-white/30 shadow-xs'
+                                }`}
+                                style={{
+                                  backgroundColor: swatch.hex,
+                                  boxShadow: isSelected
+                                    ? 'inset 0 2px 4px rgba(255,255,255,0.22), 0 4px 10px rgba(0,0,0,0.18)'
+                                    : 'inset 0 1px 2px rgba(255,255,255,0.2)',
+                                }}
+                                title={`${swatch.name} (${swatch.tag})`}
+                                aria-label={`Select ${swatch.name}`}
+                              >
+                                {isSelected && (
+                                  <Check
+                                    className="w-4 h-4 drop-shadow-xs"
+                                    style={{ color: swatch.textHex || '#ffffff' }}
+                                    strokeWidth={2.75}
+                                  />
+                                )}
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
 
-                      {/* Compact Color Grid + Custom Color Wheel */}
-                      <div className="pt-2.5 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
-                        <div className="space-y-1.5">
-                          <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+                      {/* Architectural Grid + Custom Color Wheel */}
+                      <div className="p-3 rounded-xl bg-white/80 dark:bg-black/35 border border-slate-200/80 dark:border-white/10 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-2">
+                          <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 block">
                             Architectural Grid
                           </span>
                           <div className="flex items-center gap-2 flex-wrap">
-                            {['#1A2226', '#2E3A40', '#4A555C', '#8C969E', '#E2E4E6', '#CA481D', '#2F4858', '#5E503F'].map((hex) => (
-                              <button
-                                key={hex}
-                                type="button"
-                                onClick={() => handleApplyColor(hex)}
-                                className={`w-6 h-6 rounded-md border border-black/15 transition-transform hover:scale-110 cursor-pointer ${
-                                  activeTargetColor.toLowerCase() === hex.toLowerCase()
-                                    ? 'ring-2 ring-[#7E8056] dark:ring-white scale-110'
-                                    : ''
-                                }`}
-                                style={{ backgroundColor: hex }}
-                                title={`Custom ${hex}`}
-                                aria-label={`Select color ${hex}`}
-                              />
-                            ))}
+                            {['#1A2226', '#2E3A40', '#4A555C', '#8C969E', '#E2E4E6', '#CA481D', '#2F4858', '#5E503F'].map((hex) => {
+                              const isSelected = activeTargetColor.toLowerCase() === hex.toLowerCase();
+                              return (
+                                <button
+                                  key={hex}
+                                  type="button"
+                                  onClick={() => handleApplyColor(hex)}
+                                  className={`w-7 h-7 rounded-lg border border-black/15 dark:border-white/15 transition-all duration-150 cursor-pointer flex items-center justify-center ${
+                                    isSelected
+                                      ? 'ring-2 ring-[#7E8056] dark:ring-[#C2B59B] ring-offset-1 ring-offset-white dark:ring-offset-[#121315] scale-105 shadow-sm'
+                                      : 'hover:scale-105 hover:border-slate-400 dark:hover:border-white/40'
+                                  }`}
+                                  style={{
+                                    backgroundColor: hex,
+                                    boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.18)',
+                                  }}
+                                  title={`Architectural ${hex}`}
+                                  aria-label={`Select color ${hex}`}
+                                >
+                                  {isSelected && (
+                                    <span className="w-1.5 h-1.5 rounded-full bg-white shadow-xs" />
+                                  )}
+                                </button>
+                              );
+                            })}
                           </div>
                         </div>
 
-                        <label className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 cursor-pointer hover:border-[#7E8056] transition-colors">
+                        <label className="group flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#1C1F24] border border-slate-200/90 dark:border-white/15 cursor-pointer hover:border-[#7E8056] dark:hover:border-[#A4A77E] hover:shadow-sm transition-all self-start sm:self-auto">
                           <input
                             type="color"
                             value={activeTargetColor}
                             onChange={(e) => handleApplyColor(e.target.value)}
-                            className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
+                            className="sr-only"
                             aria-label="Custom Color Wheel"
                           />
-                          <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            Color Wheel
-                          </span>
+                          <span
+                            className="w-5 h-5 rounded-full border border-black/15 dark:border-white/20 shadow-xs flex-shrink-0 group-hover:rotate-45 transition-transform duration-300"
+                            style={{
+                              background:
+                                'conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444)',
+                            }}
+                          />
+                          <div className="flex flex-col leading-tight">
+                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                              Color Wheel
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase">
+                              {activeTargetColor}
+                            </span>
+                          </div>
                         </label>
                       </div>
                     </div>
