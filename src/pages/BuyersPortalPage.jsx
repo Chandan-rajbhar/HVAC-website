@@ -125,15 +125,20 @@ export default function BuyersPortalPage() {
   const [clearanceConfirmed, setClearanceConfirmed] = useState(true);
   const [structuralCheck, setStructuralCheck] = useState(true);
 
-  // Customer Contact for Reservation (entered fresh at checkout)
-  const [customerName, setCustomerName] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
+  // Customer Contact for Reservation (Full Name & Email prefilled from logged-in account)
+  const [customerName, setCustomerName] = useState(user?.name || '');
+  const [customerEmail, setCustomerEmail] = useState(user?.email || '');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('card');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvc, setCardCvc] = useState('');
+
+  useEffect(() => {
+    if (!user) return;
+    if (user.name) setCustomerName((prev) => prev || user.name);
+    if (user.email) setCustomerEmail((prev) => prev || user.email);
+  }, [user]);
+  const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242');
+  const [cardExpiry, setCardExpiry] = useState('12/28');
+  const [cardCvc, setCardCvc] = useState('882');
   const [queuePosition, setQueuePosition] = useState(null);
   const [createdReservationId, setCreatedReservationId] = useState(null);
   const [checkoutError, setCheckoutError] = useState('');
@@ -1328,153 +1333,67 @@ export default function BuyersPortalPage() {
                         </span>
                       </div>
 
-                      {/* Payment Option Tabs */}
-                      <div className="grid grid-cols-3 gap-2 text-[11px] font-semibold">
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod('card')}
-                          className={`py-2 px-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                            paymentMethod === 'card'
-                              ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-xs'
-                              : 'bg-white dark:bg-black/30 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#7E8056]/50'
-                          }`}
-                        >
-                          <CreditCard className="w-3.5 h-3.5" />
-                          <span>Card</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod('wallet')}
-                          className={`py-2 px-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                            paymentMethod === 'wallet'
-                              ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-xs'
-                              : 'bg-white dark:bg-black/30 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#7E8056]/50'
-                          }`}
-                        >
-                          <DollarSign className="w-3.5 h-3.5" />
-                          <span>Apple / GPay</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod('ach')}
-                          className={`py-2 px-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                            paymentMethod === 'ach'
-                              ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-xs'
-                              : 'bg-white dark:bg-black/30 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#7E8056]/50'
-                          }`}
-                        >
-                          <ShieldCheck className="w-3.5 h-3.5" />
-                          <span>ACH Bank</span>
-                        </button>
-                      </div>
-
-                      {paymentMethod === 'card' && (
-                        <div className="grid grid-cols-12 gap-3 text-xs">
-                          <div className="col-span-12 sm:col-span-6 space-y-1">
-                            <div className="flex items-center justify-between">
-                              <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-                                Card Number
-                              </label>
-                              <span className="text-[9.5px] font-bold tracking-wider text-slate-400">
-                                VISA · MC · AMEX
-                              </span>
-                            </div>
-                            <div className="relative">
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                maxLength={19}
-                                placeholder="1234 5678 9012 3456"
-                                value={cardNumber}
-                                onChange={(e) => {
-                                  const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
-                                  setCardNumber(digits.replace(/(\d{4})(?=\d)/g, '$1 '));
-                                }}
-                                className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl pl-3.5 pr-10 py-2 font-mono text-slate-900 dark:text-white outline-none transition-all"
-                              />
-                              <CreditCard className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                            </div>
-                          </div>
-
-                          <div className="col-span-6 sm:col-span-3 space-y-1">
+                      <div className="grid grid-cols-12 gap-3 text-xs">
+                        <div className="col-span-12 sm:col-span-6 space-y-1">
+                          <div className="flex items-center justify-between">
                             <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-                              Expiration
+                              Card Number
                             </label>
+                            <span className="text-[9.5px] font-bold tracking-wider text-slate-400">
+                              VISA · MC · AMEX
+                            </span>
+                          </div>
+                          <div className="relative">
                             <input
                               type="text"
                               inputMode="numeric"
-                              maxLength={5}
-                              placeholder="MM/YY"
-                              value={cardExpiry}
+                              maxLength={19}
+                              placeholder="1234 5678 9012 3456"
+                              value={cardNumber}
                               onChange={(e) => {
-                                const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
-                                setCardExpiry(digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
+                                const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
+                                setCardNumber(digits.replace(/(\d{4})(?=\d)/g, '$1 '));
                               }}
-                              className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3 py-2 font-mono text-slate-900 dark:text-white text-center outline-none transition-all"
+                              className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl pl-3.5 pr-10 py-2 font-mono text-slate-900 dark:text-white outline-none transition-all"
                             />
-                          </div>
-
-                          <div className="col-span-6 sm:col-span-3 space-y-1">
-                            <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-                              CVC
-                            </label>
-                            <input
-                              type="password"
-                              inputMode="numeric"
-                              maxLength={4}
-                              placeholder="123"
-                              value={cardCvc}
-                              onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                              className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3 py-2 font-mono text-slate-900 dark:text-white text-center outline-none transition-all"
-                            />
+                            <CreditCard className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                           </div>
                         </div>
-                      )}
 
-                      {paymentMethod === 'wallet' && (
-                        <div className="p-3.5 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <div>
-                            <div className="font-bold text-slate-900 dark:text-white">
-                              Express Digital Wallet (Apple Pay / Google Pay)
-                            </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                              Click &ldquo;Pay $200 Reservation Fee &amp; Confirm&rdquo; below to authorize via your wallet.
-                            </div>
-                          </div>
-                          <span className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-[10.5px]">
-                            One-Tap Ready
-                          </span>
+                        <div className="col-span-6 sm:col-span-3 space-y-1">
+                          <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                            Expiration
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={5}
+                            placeholder="MM/YY"
+                            value={cardExpiry}
+                            onChange={(e) => {
+                              const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+                              setCardExpiry(digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
+                            }}
+                            className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3 py-2 font-mono text-slate-900 dark:text-white text-center outline-none transition-all"
+                          />
                         </div>
-                      )}
 
-                      {paymentMethod === 'ach' && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                          <div className="space-y-1">
-                            <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-                              Routing Number
-                            </label>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={9}
-                              placeholder="021000021"
-                              className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 font-mono text-slate-900 dark:text-white outline-none transition-all"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-                              Account Number
-                            </label>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={17}
-                              placeholder="000123456789"
-                              className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 font-mono text-slate-900 dark:text-white outline-none transition-all"
-                            />
-                          </div>
+                        <div className="col-span-6 sm:col-span-3 space-y-1">
+                          <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                            CVC
+                          </label>
+                          <input
+                            type="password"
+                            inputMode="numeric"
+                            maxLength={4}
+                            autoComplete="off"
+                            placeholder="123"
+                            value={cardCvc}
+                            onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                            className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3 py-2 font-mono text-slate-900 dark:text-white text-center outline-none transition-all"
+                          />
                         </div>
-                      )}
+                      </div>
 
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
