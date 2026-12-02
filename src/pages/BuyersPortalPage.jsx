@@ -31,6 +31,7 @@ import FloatingVideoPlayer from '../components/common/FloatingVideoPlayer';
 import { COLOR_SWATCHES, COMPARTMENTS, TIME_SLOTS } from '../data/mockData';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { BRAND_ASSETS, HERO_BACKGROUNDS, PRODUCT_RENDERINGS } from '../config/assets';
 import {
   Select,
@@ -108,11 +109,45 @@ export default function BuyersPortalPage() {
   const [clearanceConfirmed, setClearanceConfirmed] = useState(true);
   const [structuralCheck, setStructuralCheck] = useState(true);
 
-  // Customer Contact for Demo Reservation
-  const [customerName, setCustomerName] = useState('Sarah Jenkins');
-  const [customerEmail, setCustomerEmail] = useState('sarah.jenkins@example.com');
-  const [customerPhone, setCustomerPhone] = useState('(214) 555-0192');
-  const [customerAddress, setCustomerAddress] = useState('4820 Oakmont Ridge, Dallas, TX 75201');
+  // Customer Contact for Reservation (auto-filled from logged-in account)
+  const [customerName, setCustomerName] = useState(user?.name || '');
+  const [customerEmail, setCustomerEmail] = useState(user?.email || '');
+  const [customerPhone, setCustomerPhone] = useState(user?.phone || '');
+  const [customerAddress, setCustomerAddress] = useState('');
+  const [queuePosition, setQueuePosition] = useState(null);
+  const [createdReservationId, setCreatedReservationId] = useState(null);
+  const [checkoutError, setCheckoutError] = useState('');
+
+  useEffect(() => {
+    if (!user) return;
+    if (user.name) setCustomerName((prev) => prev || user.name);
+    if (user.email) setCustomerEmail((prev) => prev || user.email);
+    if (user.phone) setCustomerPhone((prev) => prev || user.phone);
+
+    if (!isSupabaseConfigured || !supabase || !user.id) return;
+    let active = true;
+    (async () => {
+      try {
+        const [{ data: uRow }, { data: cRow }] = await Promise.all([
+          supabase.from('users').select('full_name, email, phone').eq('id', user.id).maybeSingle(),
+          supabase.from('customers').select('address, city, state, zip').eq('user_id', user.id).maybeSingle(),
+        ]);
+        if (!active) return;
+        if (uRow?.full_name) setCustomerName(uRow.full_name);
+        if (uRow?.email) setCustomerEmail(uRow.email);
+        if (uRow?.phone) setCustomerPhone(uRow.phone);
+        if (cRow) {
+          const fullAddr = [cRow.address, cRow.city, cRow.state, cRow.zip].filter(Boolean).join(', ');
+          if (fullAddr) setCustomerAddress(fullAddr);
+        }
+      } catch {
+        // ignore profile prefill errors
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   // Confirmation Demo State
   const [batchNumber, setBatchNumber] = useState('');
@@ -125,9 +160,24 @@ export default function BuyersPortalPage() {
   const [schedSmsAlerts, setSchedSmsAlerts] = useState(true);
   const [schedEmailAlerts, setSchedEmailAlerts] = useState(true);
 
-  const handleConfirmSchedule = (e) => {
+  const handleConfirmSchedule = async (e) => {
     e.preventDefault();
-    const appointmentId = `res-${Date.now()}`;
+    const appointmentId = createdReservationId || `res-${Date.now()}`;
+    if (supabase && createdReservationId) {
+      try {
+        await supabase
+          .from('reservations')
+          .update({
+            scheduled_date: schedDate,
+            installation_time_slot: schedSlot,
+            region: schedRegion,
+            status: 'Scheduled',
+          })
+          .eq('id', createdReservationId);
+      } catch {
+        // non-fatal: local confirmation still proceeds
+      }
+    }
     try {
       const formattedDate = new Date(`${schedDate}T12:00:00`).toLocaleDateString('en-US', {
         month: 'short',
@@ -191,30 +241,99 @@ export default function BuyersPortalPage() {
     }
   };
 
-  const handleProcessDeposit = (e) => {
+  const handleProcessDeposit = async (e) => {
     e.preventDefault();
     if (paymentStatus !== 'idle') return;
+    setCheckoutError('');
     setPaymentStatus('processing');
 
-    setTimeout(() => {
-      // Generate sample batch number and fulfillment date
-      const randomBatch = `NT-2026-B0${Math.floor(Math.random() * 89 + 10)}`;
+    try {
+      let nextQueue = 148;
+      let insertedId = null;
+
+      if (isSupabaseConfigured && supabase && user?.id) {
+        let { data: custRow } = await supabase
+          .from('customers')
+          .select('id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (!custRow?.id) {
+          const { data: createdCust, error: custErr } = await supabase
+            .from('customers')
+            .upsert(
+              {
+                user_id: user.id,
+                customer_code: `CUST-${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`,
+                address: customerAddress.trim() || null,
+                information_source: informationSource || 'Homeowner',
+                installation_environment: installationEnvironment || 'Closet',
+              },
+              { onConflict: 'user_id' }
+            )
+            .select('id')
+            .single();
+          if (custErr) throw custErr;
+          custRow = createdCust;
+        }
+
+        const colorName =
+          COLOR_SWATCHES.find((c) => c.hex.toLowerCase() === selectedColor.toLowerCase())?.name ||
+          'Custom Color';
+
+        const { data: insertedRes, error: resErr } = await supabase
+          .from('reservations')
+          .insert({
+            customer_id: custRow.id,
+            customer_name: customerName.trim(),
+            customer_email: customerEmail.trim(),
+            customer_phone: customerPhone.trim() || null,
+            address: customerAddress.trim() || null,
+            region: schedRegion || 'Northern California Regional Hub',
+            tonnage,
+            configuration: configuration.includes('Configuration')
+              ? configuration
+              : `${configuration} Configuration`,
+            color_code: selectedColor,
+            color_name: colorName,
+            information_source: informationSource || 'Homeowner',
+            installation_environment: installationEnvironment || 'Closet',
+            production_stage: 'Reservation',
+            production_progress: 0,
+            fee_status: 'Paid',
+            deposit_paid: 200,
+            total_amount: totalDemoPrice,
+            status: 'Pending Deposit',
+          })
+          .select('id, queue_position')
+          .single();
+
+        if (resErr) throw resErr;
+        insertedId = insertedRes?.id || null;
+        nextQueue = insertedRes?.queue_position || nextQueue;
+      }
+
       const futureDate = new Date();
       futureDate.setDate(futureDate.getDate() + 28);
       const options = { year: 'numeric', month: 'long', day: 'numeric' };
 
-      setBatchNumber(randomBatch);
+      setQueuePosition(nextQueue);
+      setCreatedReservationId(insertedId);
+      setBatchNumber('');
       setEstimatedDelivery(futureDate.toLocaleDateString('en-US', options));
       try {
         localStorage.setItem('notech_reservation_completed', 'true');
-      } catch { }
+      } catch {}
       setPaymentStatus('success');
 
       setTimeout(() => {
         setPaymentStatus('idle');
         setCurrentStep(4);
-      }, 1300);
-    }, 1500);
+      }, 900);
+    } catch (err) {
+      setPaymentStatus('idle');
+      setCheckoutError(err?.message || 'Unable to save reservation. Please try again.');
+    }
   };
 
   const isStep1Filled = Boolean(tonnage && configuration && selectedColor);
@@ -230,7 +349,7 @@ export default function BuyersPortalPage() {
     if (targetStep <= currentStep) return true;
     if (targetStep === 2) return isStep1Filled;
     if (targetStep === 3) return maxStepReached >= 2 && isStep1Filled && isStep2Filled;
-    if (targetStep === 4) return Boolean(batchNumber);
+    if (targetStep === 4) return Boolean(queuePosition || batchNumber);
     return false;
   };
 
@@ -1128,7 +1247,7 @@ export default function BuyersPortalPage() {
                   </div>
                   <div>
                     <h2 className="text-base sm:text-lg font-bold font-serif text-slate-900 dark:text-white">Deposit Processing</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Lock in your production batch & schedule priority</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Secure your real-time production queue position</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl bg-[#7E8056]/10 border border-[#7E8056]/25">
@@ -1138,6 +1257,11 @@ export default function BuyersPortalPage() {
               </div>
 
               <form onSubmit={handleProcessDeposit} className="space-y-5">
+                {checkoutError && (
+                  <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/50 text-xs text-red-700 dark:text-red-300 font-medium">
+                    {checkoutError}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
                   {/* Left: Customer & Payment Form */}
@@ -1298,16 +1422,18 @@ export default function BuyersPortalPage() {
                     </div>
                   </div>
 
-                  {/* Batch Number & Milestone Badges */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-shrink-0">
+                  {/* Queue Position Badge (Production Batch hidden until assigned by Admin) */}
+                  <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
                     <div className="px-3.5 py-2 rounded-xl bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 shadow-sm">
-                      <span className="text-slate-500 dark:text-slate-400 block text-xs uppercase tracking-wider font-semibold">Production Batch Number</span>
-                      <span className="font-mono text-sm font-bold text-[#7E8056] dark:text-[#A4A77E]">{batchNumber}</span>
+                      <span className="text-slate-500 dark:text-slate-400 block text-xs uppercase tracking-wider font-semibold">Queue Position</span>
+                      <span className="font-mono text-sm font-bold text-[#7E8056] dark:text-[#A4A77E]">#{queuePosition || '—'}</span>
                     </div>
-                    <div className="px-3.5 py-2 rounded-xl bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 shadow-sm">
-                      <span className="text-slate-500 dark:text-slate-400 block text-xs uppercase tracking-wider font-semibold">Queue Number</span>
-                      <span className="font-mono text-sm font-bold text-slate-900 dark:text-[#C2B59B]">#148 (Dallas Metro)</span>
-                    </div>
+                    {batchNumber && (
+                      <div className="px-3.5 py-2 rounded-xl bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 shadow-sm">
+                        <span className="text-slate-500 dark:text-slate-400 block text-xs uppercase tracking-wider font-semibold">Production Batch</span>
+                        <span className="font-mono text-sm font-bold text-slate-900 dark:text-[#C2B59B]">{batchNumber}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1328,7 +1454,7 @@ export default function BuyersPortalPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
                   {[
                     { step: '1. Deposit Secured', desc: 'Paid $200', active: true, done: true },
-                    { step: '2. Batch Assigned', desc: batchNumber, active: true, done: true },
+                    { step: '2. Batch Assigned', desc: batchNumber || 'Pending Batch', active: Boolean(batchNumber), done: Boolean(batchNumber) },
                     { step: '3. Bay Assembly', desc: '4 Modules', active: true, done: false },
                     { step: '4. Compliance QC', desc: 'RFID Commissioning', active: false, done: false },
                     { step: '5. Dispatch & Install', desc: 'Certified Tech', active: false, done: false }
@@ -1378,13 +1504,13 @@ export default function BuyersPortalPage() {
                       className={`h-7 w-auto object-contain ${isDark ? 'invert hue-rotate-180 brightness-110' : ''}`}
                     />
                     <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-white dark:bg-black/40 border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300">
-                      Order Ref: #{batchNumber}
+                      Queue Ref: #{queuePosition || '—'}
                     </span>
                   </div>
                   <p className="font-semibold text-slate-900 dark:text-white">Dear {customerName},</p>
                   <p>
                     Thank you for securing your No-Tech Modular HVAC System ({tonnage}, {configuration}).
-                    Your $200 refundable reservation fee has been processed and logged under batch <strong className="font-mono text-slate-900 dark:text-white">{batchNumber}</strong>.
+                    Your $200 refundable reservation fee has been processed and logged at queue position <strong className="font-mono text-slate-900 dark:text-white">#{queuePosition || '—'}</strong>.
                   </p>
                   <div className="p-3.5 bg-white dark:bg-black/35 border border-slate-200/80 dark:border-white/10 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs font-mono">
                     <div>• Unit Configuration: {tonnage} - {configuration}</div>
@@ -1439,7 +1565,7 @@ export default function BuyersPortalPage() {
                     Processing $200.00 Deposit
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Authorizing card ending in <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">4242</span> and assigning your production batch number...
+                    Authorizing card ending in <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">4242</span> and reserving your production queue position...
                   </p>
                 </div>
               </>
