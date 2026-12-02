@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, LogIn, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Eye, EyeOff, LogIn, CheckCircle2, ArrowRight, ArrowLeft } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -9,6 +9,8 @@ import { HERO_BACKGROUNDS } from '../config/assets';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromPath = location.state?.from;
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,7 +47,17 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-[calc(100vh-80px)] bg-white dark:bg-[#212428] text-slate-900 dark:text-slate-100 flex items-center justify-center px-4 py-8 sm:py-12 transition-colors duration-200">
-      <div className="relative z-10 w-full max-w-md lg:max-w-5xl rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-[#141619] border border-slate-200/90 dark:border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+      <div className="relative z-10 w-full max-w-md lg:max-w-5xl space-y-3">
+        <button
+          type="button"
+          onClick={() => (fromPath ? navigate(fromPath) : window.history.length > 1 ? navigate(-1) : navigate('/'))}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back</span>
+        </button>
+
+        <div className="w-full rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-[#141619] border border-slate-200/90 dark:border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
         {/* Left Side: Current Architectural Visual (desktop only) */}
         <div className="hidden lg:block lg:col-span-6 relative lg:min-h-[520px] bg-[#141619] overflow-hidden">
           <img
@@ -163,6 +175,7 @@ export default function LoginPage() {
               <span className="text-slate-500 dark:text-slate-300">New to Local Industries?</span>
               <Link
                 to="/signup"
+                state={fromPath ? { from: fromPath } : undefined}
                 className="inline-flex items-center gap-1 font-semibold text-[#7E8056] dark:text-[#C2B59B] underline hover:text-slate-900 dark:hover:text-white"
               >
                 <span>Create an account</span>
@@ -196,6 +209,7 @@ export default function LoginPage() {
               </div>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>

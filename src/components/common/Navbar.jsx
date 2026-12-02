@@ -259,6 +259,11 @@ export default function Navbar() {
             ) : (
               <Link
                 to="/login"
+                state={
+                  location.pathname !== '/login' && location.pathname !== '/signup'
+                    ? { from: `${location.pathname}${location.search}` }
+                    : undefined
+                }
                 className="inline-flex items-center px-3.5 h-7 rounded-lg bg-[#7E8056] hover:bg-[#6c6e49] text-white text-xs font-semibold transition-colors shadow-xs"
               >
                 Login

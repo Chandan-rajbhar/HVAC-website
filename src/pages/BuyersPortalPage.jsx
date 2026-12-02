@@ -1969,8 +1969,6 @@ export default function BuyersPortalPage() {
                               <div className="flex items-center justify-center gap-2 flex-wrap">
                                 {[
                                   { label: 'Customer', email: 'testcustomer@gmail.com', pass: 'Test@123' },
-                                  { label: 'Contractor', email: 'testcontractor@gmail.com', pass: 'Test@123' },
-                                  { label: 'Investor', email: 'testinvestor@gmail.com', pass: 'Test@123' },
                                 ].map((demo) => (
                                   <button
                                     key={demo.label}
