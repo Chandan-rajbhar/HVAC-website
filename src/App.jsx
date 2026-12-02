@@ -20,6 +20,7 @@ import HelpChatbotPage from './pages/HelpChatbotPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import MySystemPage from './pages/MySystemPage';
+import AccountDashboardPage from './pages/AccountDashboardPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 // Auto scroll-to-top component on route transitions
@@ -121,7 +122,8 @@ export default function App() {
               <Route path="help" element={<HelpChatbotPage />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="signup" element={<SignupPage />} />
-              <Route path="profile" element={<HomePage />} />
+              <Route path="profile" element={<AccountDashboardPage />} />
+              <Route path="account" element={<AccountDashboardPage />} />
               <Route
                 path="my-system"
                 element={

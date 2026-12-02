@@ -22,6 +22,13 @@ import {
   Loader2,
   Lock,
   LogIn,
+  UserPlus,
+  ArrowLeft,
+  User,
+  Wrench,
+  TrendingUp,
+  Eye,
+  EyeOff,
   X
 } from 'lucide-react';
 import HvacModularVisualizer from '../components/hvac/HvacModularVisualizer';
@@ -43,9 +50,18 @@ import {
 
 export default function BuyersPortalPage() {
   const { isDark } = useTheme();
-  const { user } = useAuth();
+  const { user, login, signup } = useAuth();
   const isCustomer = user?.role === 'customer';
   const [authPromptOpen, setAuthPromptOpen] = useState(false);
+  const [authModalTab, setAuthModalTab] = useState('login'); // 'login' | 'signup'
+  const [authModalSignupStep, setAuthModalSignupStep] = useState(1);
+  const [authModalRole, setAuthModalRole] = useState('customer');
+  const [authModalName, setAuthModalName] = useState('');
+  const [authModalEmail, setAuthModalEmail] = useState('');
+  const [authModalPassword, setAuthModalPassword] = useState('');
+  const [authModalShowPassword, setAuthModalShowPassword] = useState(false);
+  const [authModalError, setAuthModalError] = useState('');
+  const [authModalLoading, setAuthModalLoading] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -109,51 +125,35 @@ export default function BuyersPortalPage() {
   const [clearanceConfirmed, setClearanceConfirmed] = useState(true);
   const [structuralCheck, setStructuralCheck] = useState(true);
 
-  // Customer Contact for Reservation (auto-filled from logged-in account)
-  const [customerName, setCustomerName] = useState(user?.name || '');
-  const [customerEmail, setCustomerEmail] = useState(user?.email || '');
-  const [customerPhone, setCustomerPhone] = useState(user?.phone || '');
+  // Customer Contact for Reservation (entered fresh at checkout)
+  const [customerName, setCustomerName] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('card');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvc, setCardCvc] = useState('');
   const [queuePosition, setQueuePosition] = useState(null);
   const [createdReservationId, setCreatedReservationId] = useState(null);
   const [checkoutError, setCheckoutError] = useState('');
-
-  useEffect(() => {
-    if (!user) return;
-    if (user.name) setCustomerName((prev) => prev || user.name);
-    if (user.email) setCustomerEmail((prev) => prev || user.email);
-    if (user.phone) setCustomerPhone((prev) => prev || user.phone);
-
-    if (!isSupabaseConfigured || !supabase || !user.id) return;
-    let active = true;
-    (async () => {
-      try {
-        const [{ data: uRow }, { data: cRow }] = await Promise.all([
-          supabase.from('users').select('full_name, email, phone').eq('id', user.id).maybeSingle(),
-          supabase.from('customers').select('address, city, state, zip').eq('user_id', user.id).maybeSingle(),
-        ]);
-        if (!active) return;
-        if (uRow?.full_name) setCustomerName(uRow.full_name);
-        if (uRow?.email) setCustomerEmail(uRow.email);
-        if (uRow?.phone) setCustomerPhone(uRow.phone);
-        if (cRow) {
-          const fullAddr = [cRow.address, cRow.city, cRow.state, cRow.zip].filter(Boolean).join(', ');
-          if (fullAddr) setCustomerAddress(fullAddr);
-        }
-      } catch {
-        // ignore profile prefill errors
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [user]);
 
   // Confirmation Demo State
   const [batchNumber, setBatchNumber] = useState('');
   const [estimatedDelivery, setEstimatedDelivery] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('idle'); // 'idle' | 'processing' | 'success'
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!authPromptOpen && !scheduleModalOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    if (authPromptOpen) document.body.classList.add('auth-modal-open');
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.classList.remove('auth-modal-open');
+    };
+  }, [authPromptOpen, scheduleModalOpen]);
   const [schedRegion, setSchedRegion] = useState('Dallas-Fort Worth Metro');
   const [schedDate, setSchedDate] = useState('2026-12-15');
   const [schedSlot, setSchedSlot] = useState(TIME_SLOTS[0]);
@@ -1272,6 +1272,7 @@ export default function BuyersPortalPage() {
                         <input
                           type="text"
                           required
+                          placeholder="Enter your full name"
                           value={customerName}
                           onChange={(e) => setCustomerName(e.target.value)}
                           className="w-full bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
@@ -1282,6 +1283,7 @@ export default function BuyersPortalPage() {
                         <input
                           type="email"
                           required
+                          placeholder="you@example.com"
                           value={customerEmail}
                           onChange={(e) => setCustomerEmail(e.target.value)}
                           className="w-full bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
@@ -1292,6 +1294,7 @@ export default function BuyersPortalPage() {
                         <input
                           type="tel"
                           required
+                          placeholder="(555) 000-0000"
                           value={customerPhone}
                           onChange={(e) => setCustomerPhone(e.target.value)}
                           className="w-full bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
@@ -1302,6 +1305,7 @@ export default function BuyersPortalPage() {
                         <input
                           type="text"
                           required
+                          placeholder="Street, City, State, ZIP"
                           value={customerAddress}
                           onChange={(e) => setCustomerAddress(e.target.value)}
                           className="w-full bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
@@ -1309,35 +1313,173 @@ export default function BuyersPortalPage() {
                       </div>
                     </div>
 
-                    {/* Simulated Payment Card fields (frontend only) */}
-                    <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-2.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 text-xs uppercase tracking-wider">
-                          <CreditCard className="w-3.5 h-3.5 text-[#7E8056] dark:text-[#C2B59B]" /> Demo Card Checkout
+                    {/* Payment Method Card UI */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70 dark:border-white/10">
+                        <span className="font-bold text-slate-900 dark:text-white flex items-center gap-2 text-xs uppercase tracking-wider">
+                          <span className="w-6 h-6 rounded-lg bg-[#7E8056]/15 text-[#7E8056] dark:text-[#C2B59B] flex items-center justify-center">
+                            <CreditCard className="w-3.5 h-3.5" />
+                          </span>
+                          <span>Payment Method</span>
                         </span>
-                        <span className="text-xs px-2 py-0.5 rounded bg-white dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-slate-500 dark:text-slate-400 font-mono">256-Bit SSL Demo Sandbox</span>
+                        <span className="inline-flex items-center gap-1 text-[10.5px] px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-semibold">
+                          <Lock className="w-2.5 h-2.5" />
+                          256-Bit SSL Encrypted
+                        </span>
                       </div>
 
-                      <div className="grid grid-cols-12 gap-2.5 text-xs">
-                        <input
-                          type="text"
-                          readOnly
-                          value="•••• •••• •••• 4242"
-                          className="col-span-12 sm:col-span-6 bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 font-mono text-slate-800 dark:text-slate-200"
-                        />
-                        <input
-                          type="text"
-                          readOnly
-                          value="12/28"
-                          className="col-span-6 sm:col-span-3 bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 font-mono text-slate-800 dark:text-slate-200 text-center"
-                        />
-                        <input
-                          type="text"
-                          readOnly
-                          value="CVC: 882"
-                          className="col-span-6 sm:col-span-3 bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 font-mono text-slate-800 dark:text-slate-200 text-center"
-                        />
+                      {/* Payment Option Tabs */}
+                      <div className="grid grid-cols-3 gap-2 text-[11px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod('card')}
+                          className={`py-2 px-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                            paymentMethod === 'card'
+                              ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-xs'
+                              : 'bg-white dark:bg-black/30 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#7E8056]/50'
+                          }`}
+                        >
+                          <CreditCard className="w-3.5 h-3.5" />
+                          <span>Card</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod('wallet')}
+                          className={`py-2 px-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                            paymentMethod === 'wallet'
+                              ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-xs'
+                              : 'bg-white dark:bg-black/30 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#7E8056]/50'
+                          }`}
+                        >
+                          <DollarSign className="w-3.5 h-3.5" />
+                          <span>Apple / GPay</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod('ach')}
+                          className={`py-2 px-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                            paymentMethod === 'ach'
+                              ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-xs'
+                              : 'bg-white dark:bg-black/30 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#7E8056]/50'
+                          }`}
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          <span>ACH Bank</span>
+                        </button>
                       </div>
+
+                      {paymentMethod === 'card' && (
+                        <div className="grid grid-cols-12 gap-3 text-xs">
+                          <div className="col-span-12 sm:col-span-6 space-y-1">
+                            <div className="flex items-center justify-between">
+                              <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                                Card Number
+                              </label>
+                              <span className="text-[9.5px] font-bold tracking-wider text-slate-400">
+                                VISA · MC · AMEX
+                              </span>
+                            </div>
+                            <div className="relative">
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={19}
+                                placeholder="1234 5678 9012 3456"
+                                value={cardNumber}
+                                onChange={(e) => {
+                                  const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
+                                  setCardNumber(digits.replace(/(\d{4})(?=\d)/g, '$1 '));
+                                }}
+                                className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl pl-3.5 pr-10 py-2 font-mono text-slate-900 dark:text-white outline-none transition-all"
+                              />
+                              <CreditCard className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            </div>
+                          </div>
+
+                          <div className="col-span-6 sm:col-span-3 space-y-1">
+                            <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                              Expiration
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={5}
+                              placeholder="MM/YY"
+                              value={cardExpiry}
+                              onChange={(e) => {
+                                const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+                                setCardExpiry(digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
+                              }}
+                              className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3 py-2 font-mono text-slate-900 dark:text-white text-center outline-none transition-all"
+                            />
+                          </div>
+
+                          <div className="col-span-6 sm:col-span-3 space-y-1">
+                            <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                              CVC
+                            </label>
+                            <input
+                              type="password"
+                              inputMode="numeric"
+                              maxLength={4}
+                              placeholder="123"
+                              value={cardCvc}
+                              onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                              className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3 py-2 font-mono text-slate-900 dark:text-white text-center outline-none transition-all"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {paymentMethod === 'wallet' && (
+                        <div className="p-3.5 rounded-xl bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div>
+                            <div className="font-bold text-slate-900 dark:text-white">
+                              Express Digital Wallet (Apple Pay / Google Pay)
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Click &ldquo;Pay $200 Reservation Fee &amp; Confirm&rdquo; below to authorize via your wallet.
+                            </div>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-[10.5px]">
+                            One-Tap Ready
+                          </span>
+                        </div>
+                      )}
+
+                      {paymentMethod === 'ach' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                          <div className="space-y-1">
+                            <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                              Routing Number
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={9}
+                              placeholder="021000021"
+                              className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 font-mono text-slate-900 dark:text-white outline-none transition-all"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+                              Account Number
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={17}
+                              placeholder="000123456789"
+                              className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 font-mono text-slate-900 dark:text-white outline-none transition-all"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                        <span>Only the $200 refundable reservation deposit is authorized today.</span>
+                      </p>
                     </div>
                   </div>
 
@@ -1592,57 +1734,397 @@ export default function BuyersPortalPage() {
           </div>
         </div>
       )}
-      {/* Login / Sign Up Required Modal for Payment Step */}
+      {/* Inline Login / Sign Up Modal matching LoginPage / SignupPage Card UI */}
       {authPromptOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[#181A1D] border border-slate-200 dark:border-white/15 rounded-2xl max-w-md w-full p-6 text-slate-900 dark:text-slate-100 shadow-2xl relative text-center space-y-4">
-            <button
-              type="button"
-              onClick={() => setAuthPromptOpen(false)}
-              className="absolute top-3.5 right-3.5 p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-500 dark:text-slate-300 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <div className="w-12 h-12 rounded-2xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E] flex items-center justify-center mx-auto border border-[#7E8056]/25">
-              <Lock className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in overflow-y-auto">
+          {!user ? (
+            <div className="relative z-10 w-full max-w-md lg:max-w-5xl rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-[#141619] border border-slate-200/90 dark:border-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.45)] my-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthPromptOpen(false);
+                  setAuthModalError('');
+                }}
+                className="absolute top-3.5 right-3.5 z-20 p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-500 dark:text-slate-300 cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              {/* Left Side: Architectural Visual (desktop only) */}
+              <div className="hidden lg:block lg:col-span-6 relative lg:min-h-[520px] bg-[#141619] overflow-hidden">
+                <img
+                  src={HERO_BACKGROUNDS.authSignupSide}
+                  alt="Modular HVAC Mechanical System"
+                  className="absolute inset-0 w-full h-full object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15" />
+
+                <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end">
+                  <div className="space-y-2">
+                    <h2 className="text-2xl sm:text-3xl font-bold font-sans text-white leading-tight">
+                      {authModalTab === 'login' ? (
+                        <>
+                          Precision Climate Control, Verified at{' '}
+                          <span className="text-[#A4A77E]">Every Step.</span>
+                        </>
+                      ) : (
+                        <>
+                          Built for Buyers, Contractors &amp;{' '}
+                          <span className="text-[#A4A77E]">Partners.</span>
+                        </>
+                      )}
+                    </h2>
+                    <p className="text-xs text-slate-200 leading-relaxed max-w-xs">
+                      Your system configuration is saved — sign in or create an account to complete your $200 reservation.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Side: Clean Form matching LoginPage / SignupPage */}
+              <div className="lg:col-span-6 p-7 sm:p-10 lg:px-10 lg:py-10 min-h-[520px] flex flex-col justify-start text-slate-900 dark:text-white">
+                <div
+                  key={`${authModalTab}-${authModalSignupStep}`}
+                  className="w-full max-w-[380px] mx-auto space-y-5 animate-in fade-in duration-200"
+                >
+                  <div className="space-y-1 text-center">
+                    <h2 className="text-2xl sm:text-3xl font-bold font-sans text-slate-900 dark:text-white tracking-tight">
+                      {authModalTab === 'login' ? 'Sign In' : 'Sign Up'}
+                    </h2>
+                    <p className="text-[13px] text-slate-500 dark:text-slate-300 leading-relaxed">
+                      {authModalTab === 'login'
+                        ? 'Enter your email and password to access your portal.'
+                        : 'Choose your account role to unlock tailored portal access.'}
+                    </p>
+                  </div>
+
+                  <form
+                    autoComplete="off"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (authModalLoading) return;
+                      if (authModalTab === 'signup' && authModalSignupStep === 1) {
+                        setAuthModalError('');
+                        setAuthModalSignupStep(2);
+                        return;
+                      }
+                      setAuthModalError('');
+                      setAuthModalLoading(true);
+                      try {
+                        const res =
+                          authModalTab === 'login'
+                            ? await login({ email: authModalEmail, password: authModalPassword })
+                            : await signup({
+                                name: authModalName,
+                                email: authModalEmail,
+                                password: authModalPassword,
+                                role: authModalRole,
+                              });
+
+                        if (!res?.ok) {
+                          setAuthModalError(res?.error || 'Authentication failed. Please try again.');
+                          return;
+                        }
+
+                        if (res.user?.role && res.user.role !== 'customer') {
+                          setAuthModalError('Only Customer accounts can complete a unit reservation.');
+                          return;
+                        }
+
+                        setAuthPromptOpen(false);
+                        setAuthModalPassword('');
+                        setAuthModalSignupStep(1);
+                        setCurrentStep(3);
+                      } finally {
+                        setAuthModalLoading(false);
+                      }
+                    }}
+                    className="space-y-3.5"
+                  >
+                    {authModalTab === 'login' || authModalSignupStep === 1 ? (
+                      <>
+                        <div className="space-y-3.5">
+                          {authModalTab === 'signup' && (
+                            <div className="space-y-1">
+                              <label className="text-slate-700 dark:text-slate-200 text-xs font-medium block">
+                                Full Name
+                              </label>
+                              <input
+                                type="text"
+                                required
+                                autoComplete="name"
+                                placeholder="David Vance"
+                                value={authModalName}
+                                onChange={(e) => setAuthModalName(e.target.value)}
+                                className="w-full h-9 rounded-full px-4 bg-slate-50 dark:bg-black/35 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder:text-slate-400 text-xs outline-none focus:ring-2 focus:ring-[#7E8056]/40"
+                              />
+                            </div>
+                          )}
+
+                          <div className="space-y-1">
+                            <label className="text-slate-700 dark:text-slate-200 text-xs font-medium block">
+                              Email Address
+                            </label>
+                            <input
+                              type="email"
+                              required
+                              autoComplete="off"
+                              placeholder="name@company.com"
+                              value={authModalEmail}
+                              onChange={(e) => setAuthModalEmail(e.target.value)}
+                              className="w-full h-9 rounded-full px-4 bg-slate-50 dark:bg-black/35 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder:text-slate-400 text-xs outline-none focus:ring-2 focus:ring-[#7E8056]/40"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-slate-700 dark:text-slate-200 text-xs font-medium block">
+                              Password
+                            </label>
+                            <div className="relative">
+                              <input
+                                type={authModalShowPassword ? 'text' : 'password'}
+                                required
+                                minLength={6}
+                                autoComplete="new-password"
+                                placeholder={authModalTab === 'signup' ? 'Minimum 6 characters' : 'Enter your password'}
+                                value={authModalPassword}
+                                onChange={(e) => setAuthModalPassword(e.target.value)}
+                                className="w-full h-9 rounded-full px-4 pr-10 bg-slate-50 dark:bg-black/35 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder:text-slate-400 text-xs outline-none focus:ring-2 focus:ring-[#7E8056]/40"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setAuthModalShowPassword(!authModalShowPassword)}
+                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                                aria-label="Toggle password visibility"
+                              >
+                                {authModalShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </button>
+                            </div>
+                            {authModalTab === 'login' && (
+                              <div className="flex justify-end pt-0.5">
+                                <Link
+                                  to="/help"
+                                  onClick={() => setAuthPromptOpen(false)}
+                                  className="text-[11px] font-medium text-[#7E8056] dark:text-[#C2B59B] hover:underline"
+                                >
+                                  Need help?
+                                </Link>
+                              </div>
+                            )}
+                          </div>
+
+                          {authModalError && (
+                            <div
+                              role="alert"
+                              className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-600 dark:text-red-200"
+                            >
+                              {authModalError}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="pt-1 space-y-3">
+                          <button
+                            type="submit"
+                            disabled={authModalLoading}
+                            className="w-full h-9 rounded-full bg-[#7E8056] hover:bg-[#8E9167] text-white font-semibold text-xs shadow-md cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-1.5 transition-colors"
+                          >
+                            {authModalTab === 'login' ? (
+                              <>
+                                <LogIn className="w-3.5 h-3.5" />
+                                <span>{authModalLoading ? 'Signing In...' : 'Sign In'}</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>Next</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </>
+                            )}
+                          </button>
+
+                          <div className="flex items-center justify-center gap-1.5 text-xs whitespace-nowrap">
+                            <span className="text-slate-500 dark:text-slate-300">
+                              {authModalTab === 'login' ? 'New to Local Industries?' : 'Already have an account?'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAuthModalTab(authModalTab === 'login' ? 'signup' : 'login');
+                                setAuthModalSignupStep(1);
+                                setAuthModalError('');
+                              }}
+                              className="inline-flex items-center gap-1 font-semibold text-[#7E8056] dark:text-[#C2B59B] underline hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                            >
+                              <span>{authModalTab === 'login' ? 'Create an account' : 'Sign in'}</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          </div>
+
+                          {authModalTab === 'login' && (
+                            <div className="pt-2.5 border-t border-slate-200/80 dark:border-white/10 space-y-2">
+                              <p className="text-[11px] font-medium text-center text-slate-500 dark:text-slate-400">
+                                Quick Fill Demo Credentials
+                              </p>
+                              <div className="flex items-center justify-center gap-2 flex-wrap">
+                                {[
+                                  { label: 'Customer', email: 'testcustomer@gmail.com', pass: 'Test@123' },
+                                  { label: 'Contractor', email: 'testcontractor@gmail.com', pass: 'Test@123' },
+                                  { label: 'Investor', email: 'testinvestor@gmail.com', pass: 'Test@123' },
+                                ].map((demo) => (
+                                  <button
+                                    key={demo.label}
+                                    type="button"
+                                    onClick={() => {
+                                      setAuthModalEmail(demo.email);
+                                      setAuthModalPassword(demo.pass);
+                                      setAuthModalError('');
+                                    }}
+                                    className="py-1 px-3 rounded-full border border-[#7E8056]/45 bg-[#7E8056]/10 hover:bg-[#7E8056] hover:text-white hover:border-[#7E8056] dark:bg-[#7E8056]/15 dark:border-[#A4A77E]/40 dark:hover:bg-[#7E8056] text-[11px] font-semibold text-[#4E5034] dark:text-[#D5D8BA] transition-all cursor-pointer"
+                                  >
+                                    {demo.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {/* Step 2 of Sign Up: Select Account Role */}
+                        <div className="space-y-2">
+                          <label className="text-slate-700 dark:text-slate-200 text-xs font-medium block text-center">
+                            How would you like to get started?
+                          </label>
+                          <div className="space-y-2">
+                            {[
+                              { id: 'customer', label: 'Customer', icon: User },
+                              { id: 'contractor', label: 'Contractor', icon: Wrench },
+                              { id: 'investor', label: 'Investor', icon: TrendingUp },
+                            ].map((role) => {
+                              const Icon = role.icon;
+                              const isActive = authModalRole === role.id;
+                              return (
+                                <button
+                                  key={role.id}
+                                  type="button"
+                                  onClick={() => setAuthModalRole(role.id)}
+                                  className={`w-full flex items-center justify-between px-4 py-2.5 rounded-2xl border text-xs font-semibold transition-all cursor-pointer ${
+                                    isActive
+                                      ? 'bg-[#7E8056]/10 border-[#7E8056] text-slate-900 dark:text-white shadow-xs'
+                                      : 'bg-slate-50 dark:bg-black/35 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-[#7E8056]/50'
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2.5">
+                                    <span
+                                      className={`w-7 h-7 rounded-full flex items-center justify-center ${
+                                        isActive
+                                          ? 'bg-[#7E8056] text-white'
+                                          : 'bg-slate-200/70 dark:bg-white/10 text-slate-500 dark:text-slate-300'
+                                      }`}
+                                    >
+                                      <Icon className="w-3.5 h-3.5" />
+                                    </span>
+                                    <span>{role.label}</span>
+                                  </span>
+                                  <span
+                                    className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                                      isActive
+                                        ? 'border-[#7E8056] bg-[#7E8056]'
+                                        : 'border-slate-300 dark:border-white/25'
+                                    }`}
+                                  >
+                                    {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {authModalError && (
+                            <div
+                              role="alert"
+                              className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-600 dark:text-red-200"
+                            >
+                              {authModalError}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="pt-1 space-y-3">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={authModalLoading}
+                              onClick={() => setAuthModalSignupStep(1)}
+                              className="h-9 rounded-full px-4 border border-slate-200 dark:border-white/15 text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+                            >
+                              <ArrowLeft className="w-3.5 h-3.5" />
+                              <span>Back</span>
+                            </button>
+
+                            <button
+                              type="submit"
+                              disabled={authModalLoading}
+                              className="flex-1 h-9 rounded-full bg-[#7E8056] hover:bg-[#8E9167] text-white font-semibold text-xs shadow-md cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-1.5 transition-colors"
+                            >
+                              <UserPlus className="w-3.5 h-3.5" />
+                              <span>{authModalLoading ? 'Creating Account...' : 'Create Account'}</span>
+                            </button>
+                          </div>
+
+                          <div className="flex items-center justify-center gap-1.5 text-xs whitespace-nowrap">
+                            <span className="text-slate-500 dark:text-slate-300">Already have an account?</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAuthModalTab('login');
+                                setAuthModalSignupStep(1);
+                                setAuthModalError('');
+                              }}
+                              className="inline-flex items-center gap-1 font-semibold text-[#7E8056] dark:text-[#C2B59B] underline hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                            >
+                              <span>Sign in</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </form>
+                </div>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <h3 className="text-lg font-bold font-serif text-slate-900 dark:text-white">
-                Customer Login Required
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                {!user
-                  ? 'Please log in or sign up as a Customer before proceeding to the $200 reservation payment.'
-                  : 'Only Customer accounts can complete a $200 unit reservation payment.'}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          ) : (
+            <div className="bg-white dark:bg-[#181A1D] border border-slate-200 dark:border-white/15 rounded-2xl max-w-md w-full p-6 text-slate-900 dark:text-slate-100 shadow-2xl relative text-center space-y-4">
               <button
                 type="button"
                 onClick={() => setAuthPromptOpen(false)}
-                className="px-4 py-2 rounded-lg border border-slate-200 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                className="absolute top-3.5 right-3.5 p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-500 dark:text-slate-300 cursor-pointer"
               >
-                Cancel
+                <X className="w-4 h-4" />
               </button>
-              {!user && (
-                <>
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7E8056] hover:bg-[#6c6e49] text-white text-xs font-semibold"
-                  >
-                    <LogIn className="w-3.5 h-3.5" />
-                    <span>Login</span>
-                  </Link>
-                  <Link
-                    to="/signup"
-                    className="inline-flex items-center px-4 py-2 rounded-lg border border-slate-300 dark:border-white/20 text-xs font-semibold"
-                  >
-                    Sign Up
-                  </Link>
-                </>
-              )}
+              <div className="w-11 h-11 rounded-2xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E] flex items-center justify-center mx-auto border border-[#7E8056]/25">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="text-lg font-bold font-serif text-slate-900 dark:text-white">
+                  Customer Account Required
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Only Customer accounts can complete a $200 unit reservation payment.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuthPromptOpen(false)}
+                className="px-5 py-2 rounded-full border border-slate-200 dark:border-white/15 text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </button>
             </div>
-          </div>
+          )}
         </div>
       )}
 

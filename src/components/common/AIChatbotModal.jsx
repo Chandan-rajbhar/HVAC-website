@@ -79,7 +79,7 @@ export default function AIChatbotModal() {
     <>
       {/* Floating Launcher Pill & Scroll to Top Buttons matching reference image */}
       {!isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
+        <div className="floating-ai-chatbot fixed bottom-6 right-6 z-50 flex items-center gap-3">
           {/* Floating AI Assistant Icon Button */}
           <button
             onClick={() => setIsOpen(true)}

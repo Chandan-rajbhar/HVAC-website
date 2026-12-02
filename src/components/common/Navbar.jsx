@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Sun,
@@ -12,28 +12,44 @@ import {
   HardHat,
   ShieldCheck,
   Headphones,
-  User
+  User,
+  Calendar,
+  Cpu,
+  LogOut
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth, ROLE_CONFIG } from '../../context/AuthContext';
-import ProfileDrawer from './ProfileDrawer';
 import { BRAND_ASSETS } from '../../config/assets';
 
 export default function Navbar() {
   const { isDark, toggleTheme } = useTheme();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const profileDrawerOpen = Boolean(user && location.pathname === '/profile');
 
-  const handleCloseProfileDrawer = () => {
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else {
-      navigate('/');
-    }
-  };
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setProfileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    setProfileMenuOpen(false);
+  }, [location.pathname]);
 
   const allNavItems = [
     { name: 'Home', path: '/', icon: Home },
@@ -106,27 +122,140 @@ export default function Navbar() {
               )}
             </button>
 
-            {/* Auth Button: Navigates to /profile and opens Side Profile Drawer when signed in */}
+            {/* Auth Button: Opens Profile Popup Menu when signed in */}
             {user ? (
-              <button
-                type="button"
-                onClick={() => navigate('/profile')}
-                className="w-9 h-9 rounded-full overflow-hidden border-2 border-[#7E8056]/60 hover:border-[#7E8056] flex items-center justify-center bg-[#7E8056] text-white transition-all hover:scale-105 shadow-sm flex-shrink-0 cursor-pointer"
-                title={`${user.name} (${ROLE_CONFIG[user.role]?.label || user.role}) — Open Profile`}
-                aria-label="Open Profile Drawer"
-              >
-                {user.avatar ? (
-                  <img
-                    src={user.avatar}
-                    alt={user.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="text-xs font-bold uppercase">
-                    {user.name?.charAt(0) || <User className="w-4 h-4" />}
-                  </span>
+              <div className="relative" ref={profileMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setProfileMenuOpen((prev) => !prev)}
+                  className="w-9 h-9 rounded-full overflow-hidden border border-[#7E8056]/40 hover:border-[#7E8056]/70 flex items-center justify-center bg-[#7E8056] text-white transition-all hover:scale-105 shadow-sm flex-shrink-0 cursor-pointer"
+                  title={`${user.name} (${ROLE_CONFIG[user.role]?.label || user.role})`}
+                  aria-label="Open Account Menu"
+                  aria-expanded={profileMenuOpen}
+                >
+                  {user.avatar ? (
+                    <img
+                      src={user.avatar}
+                      alt={user.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-xs font-bold uppercase">
+                      {user.name?.charAt(0) || <User className="w-4 h-4" />}
+                    </span>
+                  )}
+                </button>
+
+                {profileMenuOpen && (
+                  <div className="absolute right-0 mt-2.5 w-64 rounded-2xl bg-white dark:bg-[#1A1C20] border border-slate-200/90 dark:border-white/15 shadow-2xl overflow-hidden z-50">
+                    {/* User Header */}
+                    <div className="px-4 py-3 border-b border-slate-100 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.03]">
+                      <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        {user.name}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {user.email}
+                      </div>
+                    </div>
+
+                    {/* Menu Items */}
+                    <div className="py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          navigate('/account?tab=profile');
+                        }}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer text-left"
+                      >
+                        <User className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                        <span>My Profile</span>
+                      </button>
+
+                      {(user.role === 'customer' || user.role === 'contractor') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            navigate('/account?tab=reservations');
+                          }}
+                          className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer text-left"
+                        >
+                          <Calendar className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                          <span>My Reservations</span>
+                        </button>
+                      )}
+
+                      {user.role === 'customer' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              navigate('/account?tab=system');
+                            }}
+                            className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer text-left"
+                          >
+                            <Cpu className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                            <span>My System</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              navigate('/account?tab=configure');
+                            }}
+                            className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer text-left"
+                          >
+                            <ShoppingCart className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                            <span>Configure &amp; Reserve</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              navigate('/account?tab=contractor');
+                            }}
+                            className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer text-left"
+                          >
+                            <HardHat className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                            <span>Assigned Contractor</span>
+                          </button>
+                        </>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          navigate('/account?tab=support');
+                        }}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer text-left"
+                      >
+                        <Headphones className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                        <span>24x7 Customer Care</span>
+                      </button>
+
+                      <div className="my-1 border-t border-slate-100 dark:border-white/10" />
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setProfileMenuOpen(false);
+                          await logout();
+                          navigate('/');
+                        }}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-red-600 dark:text-red-400 hover:bg-red-50/70 dark:hover:bg-red-950/30 transition-colors cursor-pointer text-left"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
+                  </div>
                 )}
-              </button>
+              </div>
             ) : (
               <Link
                 to="/login"
@@ -195,11 +324,6 @@ export default function Navbar() {
           </div>
         </div>
       )}
-
-      <ProfileDrawer
-        open={profileDrawerOpen}
-        onClose={handleCloseProfileDrawer}
-      />
     </header>
   );
 }

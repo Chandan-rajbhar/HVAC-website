@@ -162,3 +162,7 @@
   backdrop-filter: blur(12px);
   border: 1px solid rgba(109, 110, 113, 0.15);
 }
+
+body.auth-modal-open .floating-ai-chatbot {
+  display: none !important;
+}
