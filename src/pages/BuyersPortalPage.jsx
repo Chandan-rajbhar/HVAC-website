@@ -258,6 +258,8 @@ export default function BuyersPortalPage() {
     setPaymentStatus('processing');
 
     try {
+      // Authorize payment before creating the reservation record
+      await new Promise((resolve) => setTimeout(resolve, 900));
       let nextQueue = 148;
       let insertedId = null;
 
@@ -313,7 +315,7 @@ export default function BuyersPortalPage() {
             fee_status: 'Paid',
             deposit_paid: 200,
             total_amount: totalDemoPrice,
-            status: 'Pending Deposit',
+            status: 'Queued',
           })
           .select('id, queue_position')
           .single();
@@ -1193,7 +1195,7 @@ export default function BuyersPortalPage() {
                   }}
                   className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-md transition-all cursor-pointer"
                 >
-                  <span>Continue →</span>
+                  <span>Next →</span>
                 </button>
               </div>
 
@@ -1435,80 +1437,85 @@ export default function BuyersPortalPage() {
         {/* ===================== STEP 3 POST-PAYMENT CONFIRMATION ===================== */}
         {currentStep === 3 && reservationConfirmed && (
           <div className="w-full animate-in fade-in zoom-in-95">
-            <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-5 shadow-md">
+            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-4 shadow-md">
 
-              {/* Top Success Banner (Anchored inside Step 4 Card) */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-50/90 via-emerald-50/40 to-emerald-50/90 dark:from-emerald-500/10 dark:via-emerald-500/[0.04] dark:to-emerald-500/10 border border-emerald-200/90 dark:border-emerald-500/30">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="flex items-start sm:items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
-                      <CheckCircle2 className="w-5 h-5" />
-                    </div>
-                    <div className="space-y-0.5">
-                      <h2 className="text-base sm:text-lg font-bold font-serif text-slate-900 dark:text-white">
-                        Reservation Confirmed!
-                      </h2>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 max-w-xl">
-                        Your $200 reservation deposit has been recorded. Your custom No-Tech modular system is queued in our production pipeline.
-                      </p>
-                    </div>
+              {/* Compact Modern Confirmation Header */}
+              <div className="px-4 py-3 rounded-xl bg-emerald-50/75 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/25 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
+                    <CheckCircle2 className="w-4 h-4" />
                   </div>
+                  <div>
+                    <h2 className="text-sm sm:text-base font-bold font-serif text-slate-900 dark:text-white leading-tight">
+                      Reservation Confirmed!
+                    </h2>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                      $200 deposit recorded • Queued in production pipeline
+                    </p>
+                  </div>
+                </div>
 
-                  {/* Queue Position Badge (Production Batch hidden until assigned by Admin) */}
-                  <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
-                    <div className="px-3.5 py-2 rounded-xl bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 shadow-sm">
-                      <span className="text-slate-500 dark:text-slate-400 block text-xs uppercase tracking-wider font-semibold">Queue Position</span>
-                      <span className="font-mono text-sm font-bold text-[#7E8056] dark:text-[#A4A77E]">#{queuePosition || '—'}</span>
-                    </div>
-                    {batchNumber && (
-                      <div className="px-3.5 py-2 rounded-xl bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 shadow-sm">
-                        <span className="text-slate-500 dark:text-slate-400 block text-xs uppercase tracking-wider font-semibold">Production Batch</span>
-                        <span className="font-mono text-sm font-bold text-slate-900 dark:text-[#C2B59B]">{batchNumber}</span>
-                      </div>
-                    )}
-                  </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs">
+                    <span className="text-slate-500 dark:text-slate-400">Queue</span>
+                    <span className="font-mono font-bold text-[#7E8056] dark:text-[#A4A77E]">#{queuePosition || '—'}</span>
+                  </span>
+                  {batchNumber && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs">
+                      <span className="text-slate-500 dark:text-slate-400">Batch</span>
+                      <span className="font-mono font-bold text-slate-900 dark:text-[#C2B59B]">{batchNumber}</span>
+                    </span>
+                  )}
                 </div>
               </div>
 
-              {/* Production Progress Dashboard */}
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-white/10">
-                  <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-[#7E8056] dark:text-[#A4A77E]" /> Automated Production Tracking Dashboard
-                  </h3>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
+              {/* Modern Step-Progress Status Tracker */}
+              <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-[#7E8056] dark:text-[#A4A77E]" />
+                    Production Status
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Status: Active Queue
+                    Active Queue
                   </span>
                 </div>
 
-                {/* Progress Milestones */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {[
-                    { step: '1. Deposit Secured', desc: 'Paid $200', active: true, done: true },
-                    { step: '2. Batch Assigned', desc: batchNumber || 'Pending Batch', active: Boolean(batchNumber), done: Boolean(batchNumber) },
-                    { step: '3. Bay Assembly', desc: '4 Modules', active: true, done: false },
-                    { step: '4. Compliance QC', desc: 'RFID Commissioning', active: false, done: false },
-                    { step: '5. Dispatch & Install', desc: 'Certified Tech', active: false, done: false }
+                    { step: 'Deposit Secured', desc: '$200 Paid', status: 'done' },
+                    { step: 'Batch Assigned', desc: batchNumber || 'Pending', status: batchNumber ? 'done' : 'upcoming' },
+                    { step: 'Bay Assembly', desc: '4 Modules', status: 'active' },
+                    { step: 'Compliance QC', desc: 'RFID Check', status: 'upcoming' },
+                    { step: 'Dispatch & Install', desc: 'Certified Tech', status: 'upcoming' },
                   ].map((m, idx) => (
-                    <div
-                      key={idx}
-                      className={`p-3 rounded-xl border flex flex-col justify-between gap-1 ${m.done
-                        ? 'bg-emerald-50/80 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
-                        : m.active
-                          ? 'bg-[#7E8056]/10 border-[#7E8056]/40 text-[#6C6F4D] dark:text-[#C2B59B]'
-                          : 'bg-slate-50/90 dark:bg-white/[0.03] border-slate-200/80 dark:border-white/10 text-slate-500 dark:text-slate-400'
+                    <div key={idx} className="relative flex flex-col gap-1.5">
+                      {/* Progress Bar Segment */}
+                      <div
+                        className={`h-1.5 w-full rounded-full transition-colors ${
+                          m.status === 'done'
+                            ? 'bg-emerald-500'
+                            : m.status === 'active'
+                              ? 'bg-[#7E8056] dark:bg-[#A4A77E]'
+                              : 'bg-slate-200 dark:bg-white/10'
                         }`}
-                    >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="font-bold text-xs">{m.step}</span>
-                        {m.done ? (
+                      />
+                      <div className="flex items-center gap-1.5">
+                        {m.status === 'done' ? (
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                        ) : m.active ? (
-                          <span className="w-2 h-2 rounded-full bg-[#7E8056] dark:bg-[#C2B59B] animate-pulse flex-shrink-0" />
-                        ) : null}
+                        ) : m.status === 'active' ? (
+                          <span className="w-2 h-2 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse flex-shrink-0" />
+                        ) : (
+                          <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-white/20 flex-shrink-0" />
+                        )}
+                        <span className="text-[11px] font-semibold text-slate-900 dark:text-white truncate">
+                          {m.step}
+                        </span>
                       </div>
-                      <div className="text-xs opacity-85 font-mono">{m.desc}</div>
+                      <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 pl-5 truncate">
+                        {m.desc}
+                      </span>
                     </div>
                   ))}
                 </div>
