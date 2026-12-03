@@ -12,6 +12,9 @@ import {
   CheckCircle2,
   ArrowRight,
   Save,
+  Pencil,
+  Camera,
+  X,
 } from 'lucide-react';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
@@ -32,11 +35,14 @@ export default function AccountDashboardPage() {
   const activeTab = searchParams.get('tab') || 'reservations';
 
   // Profile form state
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [profileName, setProfileName] = useState(user?.name || '');
   const [profilePhone, setProfilePhone] = useState(user?.phone || '');
   const [profileAddress, setProfileAddress] = useState(user?.address || '');
+  const [profileAvatar, setProfileAvatar] = useState(user?.avatar || '');
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
+  const photoInputRef = React.useRef(null);
 
   // Live Supabase reservations
   const [reservations, setReservations] = useState([]);
@@ -47,6 +53,7 @@ export default function AccountDashboardPage() {
     setProfileName(user?.name || '');
     setProfilePhone(user?.phone || '');
     setProfileAddress(user?.address || '');
+    setProfileAvatar(user?.avatar || '');
   }, [user]);
 
   useEffect(() => {
@@ -115,8 +122,53 @@ export default function AccountDashboardPage() {
 
   const visibleTabs = TABS.filter((t) => !t.roles || t.roles.includes(user.role));
 
+  const handlePhotoSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setProfileSavedMsg('Please select a valid image file.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          setProfileAvatar(canvas.toDataURL('image/jpeg', 0.85));
+        } else if (typeof reader.result === 'string') {
+          setProfileAvatar(reader.result);
+        }
+      };
+      if (typeof reader.result === 'string') {
+        img.src = reader.result;
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleCancelEdit = () => {
+    setProfileName(user?.name || '');
+    setProfilePhone(user?.phone || '');
+    setProfileAddress(user?.address || '');
+    setProfileAvatar(user?.avatar || '');
+    setProfileSavedMsg('');
+    setIsEditingProfile(false);
+  };
+
   const handleSaveProfile = async (e) => {
     e.preventDefault();
+    if (!isEditingProfile) return;
     setSavingProfile(true);
     setProfileSavedMsg('');
     try {
@@ -125,18 +177,24 @@ export default function AccountDashboardPage() {
           name: profileName.trim(),
           phone: profilePhone.trim(),
           address: profileAddress.trim(),
+          avatar: profileAvatar || null,
         });
       }
       if (isSupabaseConfigured && supabase && user?.id) {
         await supabase
           .from('users')
-          .update({ full_name: profileName.trim(), phone: profilePhone.trim() || null })
+          .update({
+            full_name: profileName.trim(),
+            phone: profilePhone.trim() || null,
+            avatar_url: profileAvatar || null,
+          })
           .eq('id', user.id);
         await supabase
           .from('customers')
           .update({ address: profileAddress.trim() || null })
           .eq('user_id', user.id);
       }
+      setIsEditingProfile(false);
       setProfileSavedMsg('Profile updated successfully.');
     } catch {
       setProfileSavedMsg('Unable to update profile right now.');
@@ -216,66 +274,162 @@ export default function AccountDashboardPage() {
         {/* Right Tab Content */}
         <section className="lg:col-span-9 rounded-2xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/15 shadow-sm p-6 sm:p-8 min-h-[460px]">
           {activeTab === 'profile' && (
-            <div className="space-y-6 max-w-xl">
-              <div className="pb-4 border-b border-slate-100 dark:border-white/10">
-                <h1 className="text-xl font-bold font-serif text-slate-900 dark:text-white">
-                  My Profile
-                </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Manage your account contact details and service address.
-                </p>
+            <div className="space-y-6">
+              <div className="pb-4 border-b border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-xl font-bold font-serif text-slate-900 dark:text-white">
+                    My Profile
+                  </h1>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Manage your account contact details and service address.
+                  </p>
+                </div>
+                {!isEditingProfile && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileSavedMsg('');
+                      setIsEditingProfile(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white hover:bg-slate-50 dark:bg-white/5 dark:hover:bg-white/10 text-slate-800 dark:text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>Edit Profile</span>
+                  </button>
+                )}
               </div>
 
-              <form onSubmit={handleSaveProfile} className="space-y-4 text-xs">
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={profileName}
-                    onChange={(e) => setProfileName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black/40 text-slate-900 dark:text-white focus:outline-none focus:border-[#7E8056]"
-                  />
+              <form onSubmit={handleSaveProfile} className="space-y-6 text-xs">
+                {/* Full-Width Profile Photo & Identity Banner */}
+                <div className="rounded-2xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/10 p-5 flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#7E8056]/40 bg-[#7E8056] text-white flex items-center justify-center font-bold text-lg uppercase flex-shrink-0 shadow-xs">
+                      {profileAvatar ? (
+                        <img
+                          src={profileAvatar}
+                          alt={profileName || user.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        (profileName || user.name)?.charAt(0) || <User className="w-6 h-6" />
+                      )}
+                    </div>
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                        {profileName || user.name}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                        {user.email}
+                      </p>
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500 pt-0.5">
+                        {isEditingProfile
+                          ? 'JPG or PNG image. Click Save Profile to apply.'
+                          : 'Click Edit Profile to update your photo or details.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={photoInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePhotoSelect}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={!isEditingProfile}
+                      onClick={() => photoInputRef.current?.click()}
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs font-semibold transition-colors ${
+                        isEditingProfile
+                          ? 'border-slate-300 dark:border-white/15 bg-white hover:bg-slate-100 dark:bg-white/10 dark:hover:bg-white/15 text-slate-800 dark:text-white shadow-2xs cursor-pointer'
+                          : 'border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-white/5 text-slate-400 dark:text-slate-500 cursor-not-allowed'
+                      }`}
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>{profileAvatar ? 'Change Photo' : 'Add Photo'}</span>
+                    </button>
+                    {isEditingProfile && profileAvatar && (
+                      <button
+                        type="button"
+                        onClick={() => setProfileAvatar('')}
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    disabled
-                    value={user.email || ''}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400"
-                  />
-                </div>
+                {/* Balanced 2-Column Fields Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      disabled={!isEditingProfile}
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                        isEditingProfile
+                          ? 'bg-slate-50 dark:bg-black/40 text-slate-900 dark:text-white'
+                          : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                      }`}
+                    />
+                  </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Phone Number
-                  </label>
-                  <input
-                    type="text"
-                    value={profilePhone}
-                    onChange={(e) => setProfilePhone(e.target.value)}
-                    placeholder="(555) 000-0000"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black/40 text-slate-900 dark:text-white focus:outline-none focus:border-[#7E8056]"
-                  />
-                </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      disabled
+                      value={user.email || ''}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-white/5 text-slate-500 dark:text-slate-400 cursor-not-allowed"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Service Property Address
-                  </label>
-                  <input
-                    type="text"
-                    value={profileAddress}
-                    onChange={(e) => setProfileAddress(e.target.value)}
-                    placeholder="Street, City, State, ZIP"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black/40 text-slate-900 dark:text-white focus:outline-none focus:border-[#7E8056]"
-                  />
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Phone Number
+                    </label>
+                    <input
+                      type="text"
+                      disabled={!isEditingProfile}
+                      value={profilePhone}
+                      onChange={(e) => setProfilePhone(e.target.value)}
+                      placeholder="(555) 000-0000"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                        isEditingProfile
+                          ? 'bg-slate-50 dark:bg-black/40 text-slate-900 dark:text-white'
+                          : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Service Property Address
+                    </label>
+                    <input
+                      type="text"
+                      disabled={!isEditingProfile}
+                      value={profileAddress}
+                      onChange={(e) => setProfileAddress(e.target.value)}
+                      placeholder="Street, City, State, ZIP"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                        isEditingProfile
+                          ? 'bg-slate-50 dark:bg-black/40 text-slate-900 dark:text-white'
+                          : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                      }`}
+                    />
+                  </div>
                 </div>
 
                 {profileSavedMsg && (
@@ -284,14 +438,26 @@ export default function AccountDashboardPage() {
                   </p>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={savingProfile}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] text-white font-semibold transition-all cursor-pointer"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
-                </button>
+                {isEditingProfile && (
+                  <div className="pt-2 border-t border-slate-100 dark:border-white/10 flex items-center justify-end gap-2.5">
+                    <button
+                      type="button"
+                      disabled={savingProfile}
+                      onClick={handleCancelEdit}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white hover:bg-slate-50 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingProfile}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] text-white font-semibold transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
+                    </button>
+                  </div>
+                )}
               </form>
             </div>
           )}
