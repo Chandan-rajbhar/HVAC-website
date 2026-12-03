@@ -391,27 +391,6 @@ export default function HvacModularVisualizer({
         </div>
       )}
 
-      {/* 4 Quick Bay Selector Pills */}
-      {isInteractive && (
-        <div className="grid grid-cols-2 gap-2 mt-2.5">
-          {COMPARTMENTS.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => handleSelect(c.id)}
-              className={`px-3 py-2 rounded-xl text-left border transition-all cursor-pointer min-w-0 flex items-center gap-2 ${
-                activeId === c.id
-                  ? 'bg-[#A4A77E]/20 border-[#A4A77E] text-white shadow-sm ring-1 ring-[#A4A77E]'
-                  : 'bg-white/5 border-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200'
-              }`}
-            >
-              <span className="text-[11px] font-bold text-[#A4A77E] flex-shrink-0">0{c.id}</span>
-              <span className="text-xs truncate font-medium text-slate-200">{c.shortName}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
       {/* Detailed Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">

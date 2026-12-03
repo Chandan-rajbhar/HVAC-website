@@ -28,6 +28,10 @@ import {
   Wrench,
   TrendingUp,
   Eye,
+  Fan,
+  Flame,
+  Snowflake,
+  Wind,
   EyeOff,
   X
 } from 'lucide-react';
@@ -69,8 +73,9 @@ export default function BuyersPortalPage() {
   const queryParams = new URLSearchParams(location.search);
   const initialColor = queryParams.get('color') || COLOR_SWATCHES[0].hex;
 
-  // Step state: 1: Selection, 2: Compatibility, 3: $200 Deposit, 4: Confirmation
+  // Step state: 1: Selection, 2: Compatibility, 3: $200 Deposit & Confirmation
   const [currentStep, setCurrentStep] = useState(1);
+  const [reservationConfirmed, setReservationConfirmed] = useState(false);
   const [maxStepReached, setMaxStepReached] = useState(1);
   const [stepNotice, setStepNotice] = useState(null);
 
@@ -333,7 +338,8 @@ export default function BuyersPortalPage() {
 
       setTimeout(() => {
         setPaymentStatus('idle');
-        setCurrentStep(4);
+        setReservationConfirmed(true);
+        setCurrentStep(3);
       }, 900);
     } catch (err) {
       setPaymentStatus('idle');
@@ -354,7 +360,6 @@ export default function BuyersPortalPage() {
     if (targetStep <= currentStep) return true;
     if (targetStep === 2) return isStep1Filled;
     if (targetStep === 3) return maxStepReached >= 2 && isStep1Filled && isStep2Filled;
-    if (targetStep === 4) return Boolean(queuePosition || batchNumber);
     return false;
   };
 
@@ -365,14 +370,6 @@ export default function BuyersPortalPage() {
           title: 'Compatibility Check Required',
           message:
             'Please complete Step 2 (Check Compatibility) to verify your home electrical, fuel, and line-set specifications before proceeding to Reservation Checkout.',
-        });
-      } else if (targetStep === 4) {
-        setStepNotice({
-          title: 'Reservation Deposit Required',
-          message:
-            maxStepReached < 3
-              ? 'Please complete Steps 1–3 and submit your $200 refundable reservation deposit before viewing your Confirmation & Production Queue.'
-              : 'Please complete your $200 refundable reservation payment in Step 3 to unlock your Confirmation, Production Batch Number, and Queue Number.',
         });
       } else if (targetStep === 2 && !isStep1Filled) {
         setStepNotice({
@@ -475,29 +472,29 @@ export default function BuyersPortalPage() {
               { num: 1, title: '1. Customize System' },
               { num: 2, title: '2. Check Compatibility' },
               { num: 3, title: '3. Reservation Checkout' },
-              { num: 4, title: '4. Get Confirmation' }
             ].map((s, idx) => {
               const isClickable = canNavigateToStep(s.num);
+              const isCompleted = currentStep > s.num || (s.num === 3 && reservationConfirmed);
               return (
                 <React.Fragment key={s.num}>
                   <div
                     onClick={() => handleStepClick(s.num)}
-                    className={`flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg border transition-all ${currentStep === s.num
+                    className={`flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg border transition-all ${currentStep === s.num && !isCompleted
                       ? 'bg-[#7E8056] text-white font-bold border-[#7E8056] shadow-sm cursor-pointer'
-                      : currentStep > s.num
+                      : isCompleted
                         ? 'bg-[#7E8056]/15 text-[#7E8056] dark:text-[#C2B59B] border-[#7E8056]/30 font-semibold hover:bg-[#7E8056]/25 cursor-pointer'
                         : isClickable
                           ? 'bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:border-[#7E8056]/60 hover:bg-[#7E8056]/10 cursor-pointer'
                           : 'bg-slate-50 dark:bg-white/5 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-white/10 cursor-not-allowed opacity-60'
                       }`}
                   >
-                    <span className={`w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${currentStep === s.num ? 'bg-white text-slate-900' : currentStep > s.num ? 'bg-[#7E8056] text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'
+                    <span className={`w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${currentStep === s.num && !isCompleted ? 'bg-white text-slate-900' : isCompleted ? 'bg-[#7E8056] text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'
                       }`}>
-                      {currentStep > s.num ? '✓' : s.num}
+                      {isCompleted ? '✓' : s.num}
                     </span>
                     <span className="whitespace-nowrap">{s.title}</span>
                   </div>
-                  {idx < 3 && (
+                  {idx < 2 && (
                     <div className="hidden sm:flex flex-1 items-center px-2" aria-hidden="true">
                       <div
                         className={`h-[2px] flex-1 rounded-full transition-colors ${currentStep > s.num
@@ -553,28 +550,36 @@ export default function BuyersPortalPage() {
         {currentStep === 1 && (
           <div className="space-y-6">
 
-            {/* Top Wide Card: System Selection Tool & Pricing Breakdown */}
-            <div className="p-6 sm:p-8 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 shadow-md">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-200 dark:border-white/10">
+            {/* Top Wide Card: System Selection Tool */}
+            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 shadow-md">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-200 dark:border-white/10">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E]">
-                    <Sliders className="w-5 h-5" />
+                  <div className="p-1.5 rounded-xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E]">
+                    <Sliders className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-base sm:text-lg font-bold font-serif text-slate-900 dark:text-white">System Selection Tool</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Select capacity, airflow orientation, and exterior finish</p>
+                    <h2 className="text-sm sm:text-base font-bold font-serif text-slate-900 dark:text-white">System Selection Tool</h2>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Configure your unit, finish, and modular bays</p>
                   </div>
                 </div>
-                <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#7E8056]/10 dark:bg-[#A4A77E]/15 border border-[#7E8056]/30 dark:border-[#A4A77E]/30 text-xs font-semibold text-[#6C6F4D] dark:text-[#C2B59B]">
-                  <span className="w-2 h-2 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse" />
-                  <span>Current Allocation Queue: <strong className="font-mono text-slate-900 dark:text-white">#142</strong> in your region</span>
+                <div className="hidden sm:flex items-center gap-2.5 py-1">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Live Queue
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-[#7E8056] text-white font-mono text-xs font-bold tracking-tight">
+                    #148
+                  </span>
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    Dallas Metro
+                  </span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
 
                 {/* Left Sticky Column: Live Interactive 3D Modular Visualizer */}
-                <div className="lg:col-span-6 lg:sticky lg:top-24 w-full flex flex-col gap-4 z-10">
+                <div className="lg:col-span-6 lg:sticky lg:top-24 w-full flex flex-col gap-3.5 z-10">
                   <HvacModularVisualizer
                     activeColor={selectedColor}
                     compartmentColors={compartmentColors}
@@ -589,7 +594,7 @@ export default function BuyersPortalPage() {
                     showLabels={true}
                   />
 
-                  <div className="p-3.5 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
                       <span
                         className="w-3 h-3 rounded-full border border-slate-300 dark:border-white/40 flex-shrink-0"
@@ -603,35 +608,20 @@ export default function BuyersPortalPage() {
                       Bay #{selectedCompartment} Selected
                     </span>
                   </div>
-
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                    <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse" />
-                      <span>Real-time Queue Position: <strong className="text-slate-700 dark:text-slate-200">#148 Dallas Metro</strong></span>
-                    </p>
-                    <button
-                      onClick={() => setCurrentStep(2)}
-                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-md transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <span>Next: Check Compatibility →</span>
-                    </button>
-                  </div>
                 </div>
 
-                {/* Right Scrolling Column: System Configuration & Personalization Controls */}
-                <div className="lg:col-span-6 flex flex-col justify-start gap-4">
+                {/* Right Column: Clean Modern Configuration & Personalization Form */}
+                <div className="lg:col-span-6 flex flex-col justify-start gap-2.5">
 
-                  {/* Configuration Controls */}
-                  <div className="space-y-4">
-                    {/* Information Source & Installation Environment */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {/* Information Source */}
-                      <div className="space-y-1.5">
-                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
-                          Information Source
+                  {/* 2x2 Configuration Selects */}
+                  <div className="space-y-1.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                          Information source
                         </label>
                         <Select value={informationSource} onValueChange={setInformationSource}>
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger className="w-full h-8 text-xs rounded-lg bg-white dark:bg-black/40 border-slate-200 dark:border-white/15">
                             <SelectValue placeholder="Who sized this system?" />
                           </SelectTrigger>
                           <SelectContent>
@@ -643,7 +633,7 @@ export default function BuyersPortalPage() {
                               'Property Manager',
                               'Other',
                             ].map((src) => (
-                              <SelectItem key={src} value={src}>
+                              <SelectItem key={src} value={src} className="text-xs">
                                 {src}
                               </SelectItem>
                             ))}
@@ -651,13 +641,12 @@ export default function BuyersPortalPage() {
                         </Select>
                       </div>
 
-                      {/* Installation Environment */}
-                      <div className="space-y-1.5">
-                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
-                          Installation Environment
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                          Installation environment
                         </label>
                         <Select value={installationEnvironment} onValueChange={setInstallationEnvironment}>
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger className="w-full h-8 text-xs rounded-lg bg-white dark:bg-black/40 border-slate-200 dark:border-white/15">
                             <SelectValue placeholder="Select environment" />
                           </SelectTrigger>
                           <SelectContent>
@@ -669,329 +658,311 @@ export default function BuyersPortalPage() {
                               'Mechanical Room',
                               'Crawlspace',
                             ].map((env) => (
-                              <SelectItem key={env} value={env}>
+                              <SelectItem key={env} value={env} className="text-xs">
                                 {env}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                       </div>
-                    </div>
 
-                    {/* Helpful Sizing Note for Homeowners */}
-                    {informationSource === 'Homeowner' && (
-                      <div className="p-3.5 rounded-xl bg-[#7E8056]/10 dark:bg-[#A4A77E]/10 border border-[#7E8056]/25 dark:border-[#A4A77E]/25 text-sm text-slate-700 dark:text-slate-200 flex items-start gap-2.5 leading-relaxed">
-                        <Info className="w-4 h-4 text-[#7E8056] dark:text-[#A4A77E] flex-shrink-0 mt-1" />
-                        <span>
-                          No worries if you are unsure of exact sizing — your Authorized No-Tech HVAC Contractor will verify ductwork and heat-load calculations during the site survey.
-                        </span>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {/* HVAC Tonnage */}
-                      <div className="space-y-1.5">
-                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
-                          HVAC Tonnage
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                          Capacity
                         </label>
                         <Select value={tonnage} onValueChange={setTonnage}>
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger className="w-full h-8 text-xs rounded-lg bg-white dark:bg-black/40 border-slate-200 dark:border-white/15">
                             <SelectValue placeholder="Select capacity" />
                           </SelectTrigger>
                           <SelectContent>
                             {['2.0 Ton', '2.5 Ton', '3.0 Ton', '3.5 Ton', '4.0 Ton', '5.0 Ton'].map((t) => (
-                              <SelectItem key={t} value={t}>
-                                {t} Capacity
+                              <SelectItem key={t} value={t} className="text-xs">
+                                {t}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                       </div>
 
-                      {/* Configuration */}
-                      <div className="space-y-1.5">
-                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
-                          Configuration
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                          Airflow configuration
                         </label>
                         <Select value={configuration} onValueChange={setConfiguration}>
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger className="w-full h-8 text-xs rounded-lg bg-white dark:bg-black/40 border-slate-200 dark:border-white/15">
                             <SelectValue placeholder="Select configuration" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="Upflow">Upflow (Basement / Closet)</SelectItem>
-                            <SelectItem value="Downflow">Downflow (Attic / Rooftop)</SelectItem>
-                            <SelectItem value="Horizontal">Horizontal (Crawlspace / Ceiling)</SelectItem>
+                            <SelectItem value="Upflow" className="text-xs">Upflow (basement / closet)</SelectItem>
+                            <SelectItem value="Downflow" className="text-xs">Downflow (attic / rooftop)</SelectItem>
+                            <SelectItem value="Horizontal" className="text-xs">Horizontal (crawlspace / ceiling)</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                          Color Personalization
-                        </label>
-                        <span className="text-sm font-mono text-[#7E8056] dark:text-[#C2B59B] font-semibold">
-                          {COLOR_SWATCHES.find(c => c.hex === activeTargetColor)?.name || activeTargetColor.toUpperCase()}
-                        </span>
-                      </div>
-
-                      {/* Target Selector: Exterior Frame vs Compartment Doors */}
-                      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-200/70 dark:bg-black/40 border border-slate-200/80 dark:border-white/10">
-                        <button
-                          type="button"
-                          onClick={() => setColorTarget('exterior')}
-                          className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all cursor-pointer ${colorTarget === 'exterior'
-                              ? 'bg-[#7E8056] text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                            }`}
-                        >
-                          Exterior Frame
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setColorTarget('compartment')}
-                          className={`py-2 px-3 rounded-lg text-sm font-semibold transition-all cursor-pointer ${colorTarget === 'compartment'
-                              ? 'bg-[#7E8056] text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                            }`}
-                        >
-                          Compartment Door
-                        </button>
-                      </div>
-
-                      {/* Bay Selector Pills when editing a compartment door */}
-                      {colorTarget === 'compartment' && (
-                        <div className="grid grid-cols-4 gap-1.5">
-                          {COMPARTMENTS.map((comp) => (
-                            <button
-                              key={comp.id}
-                              type="button"
-                              onClick={() => setSelectedCompartment(comp.id)}
-                              className={`py-2 px-2.5 rounded-lg text-xs font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${selectedCompartment === comp.id
-                                  ? 'bg-[#7E8056]/15 border-[#7E8056] text-[#555845] dark:text-[#C2B59B]'
-                                  : 'bg-white dark:bg-black/30 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400'
-                                }`}
-                            >
-                              <span
-                                className="w-2.5 h-2.5 rounded-full border border-black/20 flex-shrink-0"
-                                style={{ backgroundColor: compartmentColors[comp.id] }}
-                              />
-                              <span>Bay {comp.id}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Official Military Swatches */}
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
-                            Military &amp; Tactical Palette
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shadow-2xs">
-                            <span
-                              className="w-2.5 h-2.5 rounded-full border border-black/20 dark:border-white/20 flex-shrink-0"
-                              style={{ backgroundColor: activeTargetColor }}
-                            />
-                            <span className="truncate max-w-[140px]">
-                              {COLOR_SWATCHES.find((s) => s.hex.toLowerCase() === activeTargetColor.toLowerCase())?.name || activeTargetColor.toUpperCase()}
-                            </span>
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                          {COLOR_SWATCHES.map((swatch) => {
-                            const isSelected = activeTargetColor.toLowerCase() === swatch.hex.toLowerCase();
-                            return (
-                              <button
-                                key={swatch.id}
-                                type="button"
-                                onClick={() => handleApplyColor(swatch.hex)}
-                                className={`group relative w-9 h-9 rounded-full transition-all duration-200 cursor-pointer flex items-center justify-center ${isSelected
-                                    ? 'ring-2 ring-[#7E8056] dark:ring-[#C2B59B] ring-offset-2 ring-offset-[#FAF7F2] dark:ring-offset-[#121315] scale-105 shadow-md'
-                                    : 'hover:scale-105 hover:ring-2 hover:ring-slate-300 dark:hover:ring-white/30 shadow-xs'
-                                  }`}
-                                style={{
-                                  backgroundColor: swatch.hex,
-                                  boxShadow: isSelected
-                                    ? 'inset 0 2px 4px rgba(255,255,255,0.22), 0 4px 10px rgba(0,0,0,0.18)'
-                                    : 'inset 0 1px 2px rgba(255,255,255,0.2)',
-                                }}
-                                title={`${swatch.name} (${swatch.tag})`}
-                                aria-label={`Select ${swatch.name}`}
-                              >
-                                {isSelected && (
-                                  <Check
-                                    className="w-4 h-4 drop-shadow-xs"
-                                    style={{ color: swatch.textHex || '#ffffff' }}
-                                    strokeWidth={2.75}
-                                  />
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Architectural Grid + Custom Color Wheel */}
-                      <div className="p-3 rounded-xl bg-white/80 dark:bg-black/35 border border-slate-200/80 dark:border-white/10 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="space-y-2">
-                          <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 block">
-                            Architectural Grid
-                          </span>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            {['#1A2226', '#2E3A40', '#4A555C', '#8C969E', '#E2E4E6', '#CA481D', '#2F4858', '#5E503F'].map((hex) => {
-                              const isSelected = activeTargetColor.toLowerCase() === hex.toLowerCase();
-                              return (
-                                <button
-                                  key={hex}
-                                  type="button"
-                                  onClick={() => handleApplyColor(hex)}
-                                  className={`w-7 h-7 rounded-lg border border-black/15 dark:border-white/15 transition-all duration-150 cursor-pointer flex items-center justify-center ${isSelected
-                                      ? 'ring-2 ring-[#7E8056] dark:ring-[#C2B59B] ring-offset-1 ring-offset-white dark:ring-offset-[#121315] scale-105 shadow-sm'
-                                      : 'hover:scale-105 hover:border-slate-400 dark:hover:border-white/40'
-                                    }`}
-                                  style={{
-                                    backgroundColor: hex,
-                                    boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.18)',
-                                  }}
-                                  title={`Architectural ${hex}`}
-                                  aria-label={`Select color ${hex}`}
-                                >
-                                  {isSelected && (
-                                    <span className="w-1.5 h-1.5 rounded-full bg-white shadow-xs" />
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        <label className="group flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#1C1F24] border border-slate-200/90 dark:border-white/15 cursor-pointer hover:border-[#7E8056] dark:hover:border-[#A4A77E] hover:shadow-sm transition-all self-start sm:self-auto">
-                          <input
-                            type="color"
-                            value={activeTargetColor}
-                            onChange={(e) => handleApplyColor(e.target.value)}
-                            className="sr-only"
-                            aria-label="Custom Color Wheel"
-                          />
-                          <span
-                            className="w-5 h-5 rounded-full border border-black/15 dark:border-white/20 shadow-xs flex-shrink-0 group-hover:rotate-45 transition-transform duration-300"
-                            style={{
-                              background:
-                                'conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444)',
-                            }}
-                          />
-                          <div className="flex flex-col leading-tight">
-                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                              Color Wheel
-                            </span>
-                            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase">
-                              {activeTargetColor}
-                            </span>
-                          </div>
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* Finish & Texture Toggles */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
-                          Surface Finish
-                        </label>
-                        <div className="grid grid-cols-2 gap-2">
-                          {['Matte Powder-Coat', 'Textured Industrial', 'Satin', 'Weather-Shield Gloss'].map((f) => (
-                            <button
-                              key={f}
-                              type="button"
-                              onClick={() => setFinishType(f)}
-                              className={`px-2.5 py-2 rounded-lg text-xs font-semibold border text-left transition-all cursor-pointer truncate ${finishType === f
-                                  ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-xs'
-                                  : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#7E8056]/50'
-                                }`}
-                              title={f}
-                            >
-                              {f}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
-                          Panel Texture
-                        </label>
-                        <div className="grid grid-cols-2 gap-2">
-                          {['Smooth', 'Brushed Metal', 'Micro-Grain', 'Knurled'].map((tex) => (
-                            <button
-                              key={tex}
-                              type="button"
-                              onClick={() => setTextureType(tex)}
-                              className={`px-2.5 py-2 rounded-lg text-xs font-semibold border text-left transition-all cursor-pointer truncate ${textureType === tex
-                                  ? 'bg-[#7E8056] text-white border-[#7E8056] shadow-xs'
-                                  : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-[#7E8056]/50'
-                                }`}
-                              title={tex}
-                            >
-                              {tex}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Included 4 Modular Compartments */}
-                    <div className="space-y-2.5 pt-1">
-                      <label className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
-                        4 Hot-Swappable Modular Compartments
-                      </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {COMPARTMENTS.map((comp) => (
-                          <div
-                            key={comp.id}
-                            className="p-3 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-1"
-                          >
-                            <div className="flex items-center justify-between gap-1.5">
-                              <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                                Bay {comp.id}: {comp.shortName}
-                              </span>
-                              <span className="text-xs font-mono text-[#7E8056] dark:text-[#A4A77E] flex-shrink-0">
-                                {comp.swapTime}
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
-                              {customBays[comp.id]}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                    {informationSource === 'Homeowner' && (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        <Info className="w-3 h-3 text-slate-400 flex-shrink-0" />
+                        <span>Not sure about sizing? Your assigned contractor checks ductwork and heat load on site.</span>
+                      </p>
+                    )}
                   </div>
 
-                  {/* Real-Time Queue Position Card (Replaces early Pricing Breakdown) */}
-                  <div className="p-5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-3">
-                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80 dark:border-white/10">
-                      <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-                        Real-Time Queue Position
-                      </h3>
-                      <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-[#7E8056]/15 dark:bg-[#A4A77E]/20 border border-[#7E8056]/30 text-[#6C6F4D] dark:text-[#C2B59B] font-semibold">
-                        <span className="w-2 h-2 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse" />
-                        Live Allocation
+                  {/* Color Card */}
+                  <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                        Color
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/10 text-[11px] font-medium text-slate-700 dark:text-slate-200 shadow-2xs">
+                        <span
+                          className="w-2 h-2 rounded-full border border-black/20 dark:border-white/20 flex-shrink-0"
+                          style={{ backgroundColor: activeTargetColor }}
+                        />
+                        <span className="truncate max-w-[140px]">
+                          {COLOR_SWATCHES.find((s) => s.hex.toLowerCase() === activeTargetColor.toLowerCase())?.name || activeTargetColor.toUpperCase()}
+                        </span>
                       </span>
                     </div>
 
-                    <p className="text-base font-bold text-slate-900 dark:text-white leading-snug">
-                      You are <span className="font-mono text-[#7E8056] dark:text-[#A4A77E]">#148</span> in line for the Dallas Metro production allocation.
-                    </p>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
-                      Full pricing breakdown and refundable reservation deposit are presented at Step 3 checkout.
-                    </p>
+                    {/* Segmented Pill Toggle */}
+                    <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-slate-200/60 dark:bg-black/40">
+                      <button
+                        type="button"
+                        onClick={() => setColorTarget('exterior')}
+                        className={`py-1.5 px-2.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                          colorTarget === 'exterior'
+                            ? 'bg-white dark:bg-[#1E2024] text-slate-900 dark:text-white shadow-sm'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        Exterior frame
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setColorTarget('compartment')}
+                        className={`py-1.5 px-2.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                          colorTarget === 'compartment'
+                            ? 'bg-white dark:bg-[#1E2024] text-slate-900 dark:text-white shadow-sm'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        Compartment doors
+                      </button>
+                    </div>
+
+                    {/* Bay Selector Pills when editing compartment doors */}
+                    {colorTarget === 'compartment' && (
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {COMPARTMENTS.map((comp) => (
+                          <button
+                            key={comp.id}
+                            type="button"
+                            onClick={() => setSelectedCompartment(comp.id)}
+                            className={`py-1 px-2 rounded-lg text-[11px] font-semibold border transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                              selectedCompartment === comp.id
+                                ? 'bg-white dark:bg-[#1E2024] border-[#7E8056] dark:border-[#A4A77E] text-slate-900 dark:text-white shadow-2xs'
+                                : 'bg-white/60 dark:bg-black/20 border-slate-200/80 dark:border-white/10 text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            <span
+                              className="w-2 h-2 rounded-full border border-black/20 flex-shrink-0"
+                              style={{ backgroundColor: compartmentColors[comp.id] }}
+                            />
+                            <span>Bay {comp.id}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Tactical Palette */}
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                        Tactical palette
+                      </span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {COLOR_SWATCHES.map((swatch) => {
+                          const isSelected = activeTargetColor.toLowerCase() === swatch.hex.toLowerCase();
+                          return (
+                            <button
+                              key={swatch.id}
+                              type="button"
+                              onClick={() => handleApplyColor(swatch.hex)}
+                              className={`w-6 h-6 rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center ${
+                                isSelected
+                                  ? 'ring-2 ring-[#7E8056] dark:ring-[#C2B59B] ring-offset-2 ring-offset-slate-50 dark:ring-offset-[#121315] scale-105 shadow-sm'
+                                  : 'hover:scale-105 border border-black/10 dark:border-white/10'
+                              }`}
+                              style={{ backgroundColor: swatch.hex }}
+                              title={`${swatch.name} (${swatch.tag})`}
+                              aria-label={`Select ${swatch.name}`}
+                            >
+                              {isSelected && (
+                                <Check
+                                  className="w-3 h-3"
+                                  style={{ color: swatch.textHex || '#ffffff' }}
+                                  strokeWidth={2.75}
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Architectural Palette */}
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                        Architectural palette
+                      </span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {['#1A2226', '#2E3A40', '#4A555C', '#8C969E', '#E2E4E6', '#CA481D', '#2F4858', '#5E503F'].map((hex) => {
+                          const isSelected = activeTargetColor.toLowerCase() === hex.toLowerCase();
+                          const isLight = hex.toLowerCase() === '#e2e4e6';
+                          return (
+                            <button
+                              key={hex}
+                              type="button"
+                              onClick={() => handleApplyColor(hex)}
+                              className={`w-6 h-6 rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center ${
+                                isSelected
+                                  ? 'ring-2 ring-[#7E8056] dark:ring-[#C2B59B] ring-offset-2 ring-offset-slate-50 dark:ring-offset-[#121315] scale-105 shadow-sm'
+                                  : 'hover:scale-105 border border-black/10 dark:border-white/10'
+                              }`}
+                              style={{ backgroundColor: hex }}
+                              title={`Architectural ${hex}`}
+                              aria-label={`Select color ${hex}`}
+                            >
+                              {isSelected && (
+                                <Check
+                                  className="w-3 h-3"
+                                  style={{ color: isLight ? '#1a1c1e' : '#ffffff' }}
+                                  strokeWidth={2.75}
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Full-width Custom Color Row */}
+                    <label className="flex items-center justify-between gap-3 px-3 py-1.5 rounded-lg bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 cursor-pointer hover:border-[#7E8056] dark:hover:border-[#A4A77E] transition-colors">
+                      <input
+                        type="color"
+                        value={activeTargetColor}
+                        onChange={(e) => handleApplyColor(e.target.value)}
+                        className="sr-only"
+                        aria-label="Custom color"
+                      />
+                      <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-100">
+                        Custom color
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 uppercase">
+                          {activeTargetColor}
+                        </span>
+                        <span
+                          className="w-4 h-4 rounded border border-black/15 dark:border-white/20 flex-shrink-0"
+                          style={{ backgroundColor: activeTargetColor }}
+                        />
+                      </div>
+                    </label>
                   </div>
 
+                  {/* Surface finish & Panel texture */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                        Surface finish
+                      </label>
+                      <Select value={finishType} onValueChange={setFinishType}>
+                        <SelectTrigger className="w-full h-8 text-xs rounded-lg bg-white dark:bg-black/40 border-slate-200 dark:border-white/15">
+                          <SelectValue placeholder="Select finish" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {['Matte Powder-Coat', 'Textured Industrial', 'Satin', 'Weather-Shield Gloss'].map((f) => (
+                            <SelectItem key={f} value={f} className="text-xs">
+                              {f}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                        Panel texture
+                      </label>
+                      <Select value={textureType} onValueChange={setTextureType}>
+                        <SelectTrigger className="w-full h-8 text-xs rounded-lg bg-white dark:bg-black/40 border-slate-200 dark:border-white/15">
+                          <SelectValue placeholder="Select texture" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {['Smooth', 'Brushed Metal', 'Micro-Grain', 'Knurled'].map((tex) => (
+                            <SelectItem key={tex} value={tex} className="text-xs">
+                              {tex}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Swappable modules */}
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-semibold text-slate-900 dark:text-white block">
+                      Swappable modules
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        { id: 1, label: 'Blower', icon: Fan },
+                        { id: 2, label: 'Heating', icon: Flame },
+                        { id: 3, label: 'Evaporator coil', icon: Snowflake },
+                        { id: 4, label: 'Filtration', icon: Wind },
+                      ].map((mod) => {
+                        const ModIcon = mod.icon;
+                        const isSelected = selectedCompartment === mod.id;
+                        return (
+                          <button
+                            key={mod.id}
+                            type="button"
+                            onClick={() => setSelectedCompartment(mod.id)}
+                            className={`px-3 py-1.5 rounded-lg border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                              isSelected
+                                ? 'bg-[#7E8056]/10 dark:bg-[#A4A77E]/15 border-[#7E8056] dark:border-[#A4A77E] text-slate-900 dark:text-white font-semibold shadow-2xs'
+                                : 'bg-white dark:bg-black/30 border-slate-200/90 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/25'
+                            }`}
+                          >
+                            <ModIcon
+                              className={`w-3.5 h-3.5 flex-shrink-0 ${
+                                isSelected
+                                  ? 'text-[#7E8056] dark:text-[#A4A77E]'
+                                  : 'text-slate-400 dark:text-slate-500'
+                              }`}
+                            />
+                            <span className="text-[11px] truncate">{mod.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
 
+              </div>
+
+              {/* Card Bottom Footer: Note & Right-Aligned Next CTA */}
+              <div className="pt-3.5 mt-4 border-t border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Deposit &amp; pricing breakdown shown at Step 3 checkout.
+                </p>
+                <button
+                  onClick={() => setCurrentStep(2)}
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-md transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer sm:ml-auto"
+                >
+                  <span>Next: Check Compatibility →</span>
+                </button>
               </div>
             </div>
 
@@ -1231,7 +1202,7 @@ export default function BuyersPortalPage() {
         )}
 
         {/* ===================== STEP 3: DEPOSIT PROCESSING ($200 FEE) ===================== */}
-        {currentStep === 3 && (
+        {currentStep === 3 && !reservationConfirmed && (
           <div className="w-full">
             <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-5 shadow-md">
               {/* Top-left Back Button */}
@@ -1461,8 +1432,8 @@ export default function BuyersPortalPage() {
           </div>
         )}
 
-        {/* ===================== STEP 4: FINALIZATION & CONFIRMATION ===================== */}
-        {currentStep === 4 && (
+        {/* ===================== STEP 3 POST-PAYMENT CONFIRMATION ===================== */}
+        {currentStep === 3 && reservationConfirmed && (
           <div className="w-full animate-in fade-in zoom-in-95">
             <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-5 shadow-md">
 
@@ -1588,21 +1559,18 @@ export default function BuyersPortalPage() {
                 </div>
               </div>
 
-              {/* Action Buttons to Schedule */}
+              {/* Action Button */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-white/10">
                 <button
-                  onClick={() => setCurrentStep(1)}
+                  onClick={() => {
+                    setReservationConfirmed(false);
+                    setQueuePosition(null);
+                    setBatchNumber('');
+                    setCurrentStep(1);
+                  }}
                   className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 active:scale-95 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer"
                 >
                   Configure Another Unit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setScheduleModalOpen(true)}
-                  className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-md transition-all cursor-pointer"
-                >
-                  <Calendar className="w-3.5 h-3.5 text-white" />
-                  <span>Select Installation Date &amp; Time Slots →</span>
                 </button>
               </div>
 
