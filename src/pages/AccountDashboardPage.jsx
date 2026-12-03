@@ -398,6 +398,141 @@ export default function AccountDashboardPage() {
                           Service Address: {res.address}
                         </div>
                       )}
+
+                      {/* Status-Based Action Buttons */}
+                      <div className="pt-2.5 mt-1 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+                        <Link
+                          to={`/my-reservations/${res.id}`}
+                          state={{ reservation: res, assignedContractor }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-white/10 border border-slate-200 dark:border-white/15 hover:border-[#7E8056] text-slate-800 dark:text-white text-[11px] font-semibold transition-colors"
+                        >
+                          <span>View Details</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </Link>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          {(() => {
+                            const st = res.status || 'Queued';
+                            const prog = typeof res.production_progress === 'number' ? res.production_progress : 0;
+
+                            if (st === 'Queued') {
+                              return (
+                                <>
+                                  <Link
+                                    to={`/my-reservations/${res.id}`}
+                                    state={{ reservation: res, assignedContractor }}
+                                    className="px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 text-[11px] font-semibold transition-colors"
+                                  >
+                                    Cancel Reservation
+                                  </Link>
+                                  <Link
+                                    to="/help"
+                                    className="px-3 py-1.5 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] text-white text-[11px] font-semibold transition-colors"
+                                  >
+                                    Contact Support
+                                  </Link>
+                                </>
+                              );
+                            }
+
+                            if (st === 'In Production' && prog < 70) {
+                              return (
+                                <>
+                                  <Link
+                                    to={`/my-reservations/${res.id}`}
+                                    state={{ reservation: res, assignedContractor }}
+                                    className="px-3 py-1.5 rounded-lg bg-[#7E8056]/15 text-[#555845] dark:text-[#C2B59B] hover:bg-[#7E8056]/25 text-[11px] font-semibold transition-colors"
+                                  >
+                                    Track Live Build ({prog || 35}%)
+                                  </Link>
+                                  <Link
+                                    to="/help"
+                                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-[11px] font-semibold transition-colors"
+                                  >
+                                    Contact Support
+                                  </Link>
+                                </>
+                              );
+                            }
+
+                            if (st === 'In Production' && prog >= 70) {
+                              return (
+                                <Link
+                                  to={`/my-reservations/${res.id}`}
+                                  state={{ reservation: res, assignedContractor }}
+                                  className="px-3 py-1.5 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] text-white text-[11px] font-semibold transition-colors"
+                                >
+                                  Pay Balance &amp; Schedule →
+                                </Link>
+                              );
+                            }
+
+                            if (st === 'Scheduled') {
+                              return (
+                                <>
+                                  <Link
+                                    to={`/my-reservations/${res.id}`}
+                                    state={{ reservation: res, assignedContractor }}
+                                    className="px-3 py-1.5 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] text-white text-[11px] font-semibold transition-colors"
+                                  >
+                                    Reschedule / View Appointment
+                                  </Link>
+                                  <Link
+                                    to="/help"
+                                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-[11px] font-semibold transition-colors"
+                                  >
+                                    Contact Support
+                                  </Link>
+                                </>
+                              );
+                            }
+
+                            if (st === 'Completed') {
+                              return (
+                                <>
+                                  <Link
+                                    to={`/my-reservations/${res.id}`}
+                                    state={{ reservation: res, assignedContractor }}
+                                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-[11px] font-semibold transition-colors"
+                                  >
+                                    Receipt &amp; Warranty
+                                  </Link>
+                                  <Link
+                                    to="/reservations"
+                                    className="px-3 py-1.5 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] text-white text-[11px] font-semibold transition-colors"
+                                  >
+                                    Book Maintenance
+                                  </Link>
+                                </>
+                              );
+                            }
+
+                            if (st === 'On Hold') {
+                              return (
+                                <Link
+                                  to="/help"
+                                  className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold transition-colors"
+                                >
+                                  Contact Support to Resume
+                                </Link>
+                              );
+                            }
+
+                            if (st === 'Cancelled') {
+                              return (
+                                <Link
+                                  to="/buyers"
+                                  className="px-3 py-1.5 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] text-white text-[11px] font-semibold transition-colors"
+                                >
+                                  Start New Reservation
+                                </Link>
+                              );
+                            }
+
+                            return null;
+                          })()}
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>

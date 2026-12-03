@@ -359,6 +359,7 @@ export default function BuyersPortalPage() {
   );
 
   const canNavigateToStep = (targetStep) => {
+    if (reservationConfirmed && targetStep < 3) return false;
     if (targetStep <= currentStep) return true;
     if (targetStep === 2) return isStep1Filled;
     if (targetStep === 3) return maxStepReached >= 2 && isStep1Filled && isStep2Filled;
@@ -367,7 +368,12 @@ export default function BuyersPortalPage() {
 
   const handleStepClick = (targetStep) => {
     if (!canNavigateToStep(targetStep)) {
-      if (targetStep === 3) {
+      if (reservationConfirmed && targetStep < 3) {
+        setStepNotice({
+          title: 'Reservation Already Confirmed',
+          message: `Your $200 deposit for Queue #${queuePosition || '—'} is locked in. To start a new unit configuration, click "Configure Another Unit" below.`,
+        });
+      } else if (targetStep === 3) {
         setStepNotice({
           title: 'Compatibility Check Required',
           message:
@@ -471,9 +477,9 @@ export default function BuyersPortalPage() {
         <div className="mb-6 w-full">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 text-xs w-full">
             {[
-              { num: 1, title: '1. Customize System' },
-              { num: 2, title: '2. Check Compatibility' },
-              { num: 3, title: '3. Reservation Checkout' },
+              { num: 1, title: 'Customize System' },
+              { num: 2, title: 'Check Compatibility' },
+              { num: 3, title: 'Reservation Checkout' },
             ].map((s, idx) => {
               const isClickable = canNavigateToStep(s.num);
               const isCompleted = currentStep > s.num || (s.num === 3 && reservationConfirmed);
@@ -521,26 +527,22 @@ export default function BuyersPortalPage() {
           {stepNotice && (
             <div
               role="alert"
-              className="mt-4 p-3.5 sm:px-4 sm:py-3 rounded-xl border border-[#7E8056]/40 bg-[#FAF7F2] dark:bg-[#181A1D] flex items-start justify-between gap-3 shadow-sm animate-in fade-in slide-in-from-top-1 duration-200"
+              className="mt-3 px-1 py-1.5 flex items-start sm:items-center justify-between gap-3 animate-in fade-in slide-in-from-top-1 duration-200"
             >
-              <div className="flex items-start gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-[#7E8056]/15 text-[#7E8056] dark:text-[#C2B59B] flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Lock className="w-3.5 h-3.5" />
-                </div>
-                <div className="space-y-0.5">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">
-                    {stepNotice.title}
-                  </p>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {stepNotice.message}
-                  </p>
-                </div>
+              <div className="flex items-start sm:items-center gap-2 text-xs">
+                <Lock className="w-3.5 h-3.5 text-[#7E8056] dark:text-[#C2B59B] flex-shrink-0 mt-0.5 sm:mt-0" />
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {stepNotice.title}:
+                  </span>{' '}
+                  {stepNotice.message}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setStepNotice(null)}
                 aria-label="Dismiss notice"
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors cursor-pointer flex-shrink-0"
+                className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer flex-shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -961,9 +963,9 @@ export default function BuyersPortalPage() {
                 </p>
                 <button
                   onClick={() => setCurrentStep(2)}
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-md transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer sm:ml-auto"
+                  className="w-full sm:w-auto h-9 px-6 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-sm transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer sm:ml-auto"
                 >
-                  <span>Next: Check Compatibility →</span>
+                  <span>Next →</span>
                 </button>
               </div>
             </div>
@@ -974,67 +976,81 @@ export default function BuyersPortalPage() {
         {/* ===================== STEP 2: COMPATIBILITY CHECKER ===================== */}
         {currentStep === 2 && (
           <div className="w-full">
-            <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-4 shadow-md">
+            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-4 shadow-md">
               {/* Top-left Back Button */}
               <div className="flex items-center justify-between">
                 <button
                   type="button"
                   onClick={() => setCurrentStep(1)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 active:scale-95 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 active:scale-95 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer"
                 >
-                  ← Back to Customizer
+                  ← Back
                 </button>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-200 dark:border-white/10">
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-white/10">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E]">
-                    <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <div className="p-1.5 rounded-xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E]">
+                    <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div>
                     <h2 className="text-base sm:text-lg font-bold font-serif text-slate-900 dark:text-white">System Compatibility Checker</h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Verifying code clearance, electrical feed, and refrigerant piping rules</p>
                   </div>
                 </div>
-                <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-[#7E8056]/10 dark:bg-[#A4A77E]/15 border border-[#7E8056]/30 dark:border-[#A4A77E]/30 text-xs font-semibold text-[#6C6F4D] dark:text-[#C2B59B]">
-                  <span className="w-2 h-2 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse" />
-                  <span>Current Allocation Queue: <strong className="font-mono text-slate-900 dark:text-white">#142</strong> in your region</span>
+                <div className="hidden sm:flex items-center gap-2.5 py-1">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Live Queue
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-[#7E8056] text-white font-mono text-xs font-bold tracking-tight">
+                    #148
+                  </span>
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    Dallas Metro
+                  </span>
                 </div>
               </div>
 
-              {/* Compact Single-Panel Checklist (5 uniform horizontal rows) */}
-              <div className="rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 divide-y divide-slate-200/80 dark:divide-white/10">
+              {/* Clean Borderless Compatibility Checklist (No Nested Box) */}
+              <div className="divide-y divide-slate-200/70 dark:divide-white/10">
 
                 {/* 1. Confined Space Code Clearance */}
-                <div className="px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
                   <div className="space-y-0.5 flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                        1. Confined Space & Code Clearance:
+                      <span className="text-xs font-mono font-bold text-[#7E8056] dark:text-[#A4A77E]">01</span>
+                      <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
+                        Confined Space &amp; Code Clearance
                       </span>
-                      <span className="text-xs text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-semibold">
+                      <span className="text-[11px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-medium">
                         <CheckCircle2 className="w-3 h-3" /> Code Compliant
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
-                      Does the mechanical closet or attic have code clearance (minimum 30" service front clearance)?
+                    <p className="text-xs text-slate-500 dark:text-slate-400 pl-6">
+                      Does the mechanical closet or attic have code clearance (minimum 30&quot; service front clearance)?
                     </p>
                   </div>
-                  <div className="w-full lg:w-[410px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 flex-shrink-0">
+                  <div className="w-full lg:w-[440px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-black/40 flex-shrink-0">
                     <button
+                      type="button"
                       onClick={() => setClearanceConfirmed(true)}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${clearanceConfirmed
-                        ? 'bg-[#7E8056] text-white shadow-sm'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
+                      className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                        clearanceConfirmed
+                          ? 'bg-[#7E8056] text-white shadow-sm'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
                     >
                       Yes, Cleared for Code
                     </button>
                     <button
+                      type="button"
                       onClick={() => setClearanceConfirmed(false)}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${!clearanceConfirmed
-                        ? 'bg-[#7E8056] text-white shadow-sm'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
+                      className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                        !clearanceConfirmed
+                          ? 'bg-[#7E8056] text-white shadow-sm'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
                     >
                       Requires Site Survey
                     </button>
@@ -1042,19 +1058,24 @@ export default function BuyersPortalPage() {
                 </div>
 
                 {/* 2. Fuel & Auxiliary Heating */}
-                <div className="px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                    2. Fuel Source Specification:
-                  </span>
-                  <div className="w-full lg:w-[410px] grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 flex-shrink-0">
+                <div className="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono font-bold text-[#7E8056] dark:text-[#A4A77E]">02</span>
+                    <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
+                      Fuel Source Specification
+                    </span>
+                  </div>
+                  <div className="w-full lg:w-[440px] grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-black/40 flex-shrink-0">
                     {['Natural Gas', 'Propane', 'All-Electric Inverter'].map((fuel) => (
                       <button
+                        type="button"
                         key={fuel}
                         onClick={() => setFuelSource(fuel)}
-                        className={`px-2 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center truncate ${fuelSource === fuel
-                          ? 'bg-[#7E8056] text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                          }`}
+                        className={`h-8 px-2 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                          fuelSource === fuel
+                            ? 'bg-[#7E8056] text-white shadow-sm'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        }`}
                         title={fuel}
                       >
                         {fuel}
@@ -1064,19 +1085,24 @@ export default function BuyersPortalPage() {
                 </div>
 
                 {/* 3. Voltage Specifications */}
-                <div className="px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                    3. Voltage Feed Specification:
-                  </span>
-                  <div className="w-full lg:w-[410px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 flex-shrink-0">
+                <div className="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono font-bold text-[#7E8056] dark:text-[#A4A77E]">03</span>
+                    <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
+                      Voltage Feed Specification
+                    </span>
+                  </div>
+                  <div className="w-full lg:w-[440px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-black/40 flex-shrink-0">
                     {['208/230V Single-Phase', '208V 3-Phase Commercial'].map((v) => (
                       <button
+                        type="button"
                         key={v}
                         onClick={() => setVoltage(v)}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${voltage === v
-                          ? 'bg-[#7E8056] text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                          }`}
+                        className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                          voltage === v
+                            ? 'bg-[#7E8056] text-white shadow-sm'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        }`}
                       >
                         {v}
                       </button>
@@ -1085,25 +1111,30 @@ export default function BuyersPortalPage() {
                 </div>
 
                 {/* 4. Refrigerant Line Travel Length (PDF Page 4 Rules) */}
-                <div className="px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <div className="space-y-1 flex-1 min-w-0">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider block">
-                      4. Line Set Travel Distance (Condenser to Evaporator):
-                    </span>
-                    <div className="inline-flex items-center gap-1.5 text-xs text-[#555845] dark:text-[#C2B59B]">
+                <div className="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                  <div className="space-y-0.5 flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono font-bold text-[#7E8056] dark:text-[#A4A77E]">04</span>
+                      <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
+                        Line Set Travel Distance (Condenser to Evaporator)
+                      </span>
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 text-xs text-[#555845] dark:text-[#C2B59B] pl-6">
                       <Info className="w-3.5 h-3.5 flex-shrink-0 text-[#7E8056] dark:text-[#A4A77E]" />
                       <span><strong>Line Sizing Rule (PDF):</strong> {getLineSetNotice()}</span>
                     </div>
                   </div>
-                  <div className="w-full lg:w-[410px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 flex-shrink-0">
+                  <div className="w-full lg:w-[440px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-black/40 flex-shrink-0">
                     {['Under 80 ft', 'Over 80 ft'].map((len) => (
                       <button
+                        type="button"
                         key={len}
                         onClick={() => setLineLength(len)}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${lineLength === len
-                          ? 'bg-[#7E8056] text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                          }`}
+                        className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                          lineLength === len
+                            ? 'bg-[#7E8056] text-white shadow-sm'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        }`}
                       >
                         {len}
                       </button>
@@ -1112,36 +1143,41 @@ export default function BuyersPortalPage() {
                 </div>
 
                 {/* 5. Structural Foundation Requirement (PDF Page 3) */}
-                <div className="px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
                   <div className="space-y-0.5 flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                        5. Sub-Base Structural Support:
+                      <span className="text-xs font-mono font-bold text-[#7E8056] dark:text-[#A4A77E]">05</span>
+                      <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
+                        Sub-Base Structural Support
                       </span>
-                      <span className="text-xs text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-semibold">
+                      <span className="text-[11px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-medium">
                         <CheckCircle2 className="w-3 h-3" /> Verified
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
-                      Will the platform utilize <strong>2'x6' wood or equivalent to steel</strong> as required before installing a No-Tech HVAC system?
+                    <p className="text-xs text-slate-500 dark:text-slate-400 pl-6">
+                      Will the platform utilize <strong>2&apos;x6&apos; wood or equivalent to steel</strong> as required before installing a No-Tech HVAC system?
                     </p>
                   </div>
-                  <div className="w-full lg:w-[410px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-black/40 border border-slate-200/80 dark:border-white/10 flex-shrink-0">
+                  <div className="w-full lg:w-[440px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-black/40 flex-shrink-0">
                     <button
+                      type="button"
                       onClick={() => setStructuralCheck(true)}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${structuralCheck
-                        ? 'bg-[#7E8056] text-white shadow-sm'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
+                      className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                        structuralCheck
+                          ? 'bg-[#7E8056] text-white shadow-sm'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
                     >
-                      Yes (2'x6' wood or steel)
+                      Yes (2&apos;x6&apos; wood or steel)
                     </button>
                     <button
+                      type="button"
                       onClick={() => setStructuralCheck(false)}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${!structuralCheck
-                        ? 'bg-[#7E8056] text-white shadow-sm'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
+                      className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                        !structuralCheck
+                          ? 'bg-[#7E8056] text-white shadow-sm'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
                     >
                       Sub-Base Needs Reinforcement
                     </button>
@@ -1150,37 +1186,29 @@ export default function BuyersPortalPage() {
 
               </div>
 
-              {/* Status Outcome Banner */}
-              <div className="px-4 py-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold flex-shrink-0">
-                  <CheckCircle2 className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-                    System Match Confirmed
-                  </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 flex flex-wrap items-center gap-1.5">
-                    <span>Your</span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 font-bold border border-emerald-500/25">
-                      {tonnage}
-                    </span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 font-bold border border-emerald-500/25">
-                      {configuration}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 font-bold border border-emerald-500/25">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full border border-black/20 dark:border-white/40 flex-shrink-0"
-                        style={{ backgroundColor: selectedColor }}
-                      />
-                      {COLOR_SWATCHES.find(c => c.hex === selectedColor)?.name}
-                    </span>
-                    <span>system</span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 font-mono font-bold border border-emerald-500/25">
-                      ${totalDemoPrice.toLocaleString()} Est. Total
-                    </span>
-                    <span>is verified and ready for reservation.</span>
-                  </p>
-                </div>
+              {/* Clean Inline System Match Confirmation (No Card) */}
+              <div className="flex items-start sm:items-center gap-2.5 px-1 pt-1 text-xs text-slate-600 dark:text-slate-300">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5 sm:mt-0" />
+                <p className="leading-relaxed">
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">System Match Confirmed:</span>{' '}
+                  Your{' '}
+                  <span className="font-semibold text-slate-900 dark:text-white">{tonnage}</span>
+                  {' • '}
+                  <span className="font-semibold text-slate-900 dark:text-white">{configuration}</span>
+                  {' • '}
+                  <span className="inline-flex items-center gap-1 font-semibold text-slate-900 dark:text-white align-baseline">
+                    <span
+                      className="inline-block w-2 h-2 rounded-full border border-black/20 dark:border-white/40"
+                      style={{ backgroundColor: selectedColor }}
+                    />
+                    {COLOR_SWATCHES.find(c => c.hex === selectedColor)?.name}
+                  </span>
+                  {' • '}
+                  <span className="font-mono font-semibold text-[#7E8056] dark:text-[#A4A77E]">
+                    ${totalDemoPrice.toLocaleString()} Est. Total
+                  </span>{' '}
+                  system is verified and ready for reservation.
+                </p>
               </div>
 
               {/* Navigation Actions */}
@@ -1193,7 +1221,7 @@ export default function BuyersPortalPage() {
                     }
                     setCurrentStep(3);
                   }}
-                  className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-md transition-all cursor-pointer"
+                  className="w-full sm:w-auto h-9 px-6 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-sm transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>Next →</span>
                 </button>
@@ -1437,87 +1465,103 @@ export default function BuyersPortalPage() {
         {/* ===================== STEP 3 POST-PAYMENT CONFIRMATION ===================== */}
         {currentStep === 3 && reservationConfirmed && (
           <div className="w-full animate-in fade-in zoom-in-95">
-            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-4 shadow-md">
+            <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-6 shadow-md">
 
-              {/* Compact Modern Confirmation Header */}
-              <div className="px-4 py-3 rounded-xl bg-emerald-50/75 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/25 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
-                    <CheckCircle2 className="w-4 h-4" />
+              {/* Clean Flipkart-Style Open Confirmation Header (No Card) */}
+              <div className="pb-4 border-b border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+                    <Check className="w-5 h-5" strokeWidth={2.75} />
                   </div>
                   <div>
-                    <h2 className="text-sm sm:text-base font-bold font-serif text-slate-900 dark:text-white leading-tight">
+                    <h2 className="text-base sm:text-lg font-bold font-serif text-slate-900 dark:text-white leading-tight">
                       Reservation Confirmed!
                     </h2>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                       $200 deposit recorded • Queued in production pipeline
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs">
+                <div className="flex items-center gap-4 flex-shrink-0">
+                  <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     <span className="text-slate-500 dark:text-slate-400">Queue</span>
-                    <span className="font-mono font-bold text-[#7E8056] dark:text-[#A4A77E]">#{queuePosition || '—'}</span>
-                  </span>
+                    <span className="px-2 py-0.5 rounded-md bg-[#7E8056] text-white font-mono font-bold">
+                      #{queuePosition || '—'}
+                    </span>
+                  </div>
                   {batchNumber && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
                       <span className="text-slate-500 dark:text-slate-400">Batch</span>
                       <span className="font-mono font-bold text-slate-900 dark:text-[#C2B59B]">{batchNumber}</span>
-                    </span>
+                    </div>
                   )}
                 </div>
               </div>
 
-              {/* Modern Step-Progress Status Tracker */}
-              <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 space-y-3">
+              {/* Clean Flipkart-Style Open Circular Order Tracker (No Card) */}
+              <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-[#7E8056] dark:text-[#A4A77E]" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-[#7E8056] dark:text-[#A4A77E]" />
                     Production Status
                   </span>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Active Queue
+                    Stage 1: Reservation
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {[
-                    { step: 'Deposit Secured', desc: '$200 Paid', status: 'done' },
-                    { step: 'Batch Assigned', desc: batchNumber || 'Pending', status: batchNumber ? 'done' : 'upcoming' },
-                    { step: 'Bay Assembly', desc: '4 Modules', status: 'active' },
-                    { step: 'Compliance QC', desc: 'RFID Check', status: 'upcoming' },
-                    { step: 'Dispatch & Install', desc: 'Certified Tech', status: 'upcoming' },
-                  ].map((m, idx) => (
-                    <div key={idx} className="relative flex flex-col gap-1.5">
-                      {/* Progress Bar Segment */}
-                      <div
-                        className={`h-1.5 w-full rounded-full transition-colors ${
-                          m.status === 'done'
-                            ? 'bg-emerald-500'
-                            : m.status === 'active'
-                              ? 'bg-[#7E8056] dark:bg-[#A4A77E]'
-                              : 'bg-slate-200 dark:bg-white/10'
-                        }`}
-                      />
-                      <div className="flex items-center gap-1.5">
-                        {m.status === 'done' ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                        ) : m.status === 'active' ? (
-                          <span className="w-2 h-2 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse flex-shrink-0" />
-                        ) : (
-                          <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-white/20 flex-shrink-0" />
-                        )}
-                        <span className="text-[11px] font-semibold text-slate-900 dark:text-white truncate">
-                          {m.step}
-                        </span>
+                {/* 4-Stage Circular Stepper */}
+                <div className="relative pt-1">
+                  {/* Connecting Track (Desktop) */}
+                  <div className="hidden sm:block absolute top-[22px] left-[12.5%] right-[12.5%] h-0.5 bg-slate-200 dark:bg-white/10" aria-hidden="true">
+                    <div className="h-full w-1/3 bg-gradient-to-r from-emerald-500 to-[#7E8056] rounded-full" />
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 relative z-10">
+                    {[
+                      { num: 1, title: 'Reservation', sub: '$200 Paid', status: 'done' },
+                      { num: 2, title: 'Assembly & Pre-Calibration', sub: '4-Bay Build', status: 'active' },
+                      { num: 3, title: 'Quality Check', sub: 'Compliance & RFID', status: 'upcoming' },
+                      { num: 4, title: 'Ready', sub: 'Install Window', status: 'upcoming' },
+                    ].map((stage) => (
+                      <div key={stage.num} className="flex flex-col items-center text-center gap-2">
+                        <div
+                          className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                            stage.status === 'done'
+                              ? 'bg-emerald-500 text-white shadow-sm ring-4 ring-emerald-500/15'
+                              : stage.status === 'active'
+                                ? 'bg-white dark:bg-[#181A1D] text-[#7E8056] dark:text-[#A4A77E] border-2 border-[#7E8056] dark:border-[#A4A77E] ring-4 ring-[#7E8056]/15 shadow-xs'
+                                : 'bg-white dark:bg-[#181A1D] text-slate-400 dark:text-slate-500 border border-slate-300 dark:border-white/15'
+                          }`}
+                        >
+                          {stage.status === 'done' ? (
+                            <Check className="w-4 h-4" strokeWidth={2.75} />
+                          ) : stage.status === 'active' ? (
+                            <span className="w-2.5 h-2.5 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse" />
+                          ) : (
+                            <span>{stage.num}</span>
+                          )}
+                        </div>
+                        <div className="space-y-0.5">
+                          <p
+                            className={`text-xs font-semibold leading-snug ${
+                              stage.status === 'upcoming'
+                                ? 'text-slate-500 dark:text-slate-400'
+                                : 'text-slate-900 dark:text-white'
+                            }`}
+                          >
+                            {stage.title}
+                          </p>
+                          <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                            {stage.sub}
+                          </p>
+                        </div>
                       </div>
-                      <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 pl-5 truncate">
-                        {m.desc}
-                      </span>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -1573,6 +1617,8 @@ export default function BuyersPortalPage() {
                     setReservationConfirmed(false);
                     setQueuePosition(null);
                     setBatchNumber('');
+                    setMaxStepReached(1);
+                    setStepNotice(null);
                     setCurrentStep(1);
                   }}
                   className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 active:scale-95 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer"

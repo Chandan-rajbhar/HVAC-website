@@ -5,6 +5,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { HERO_BACKGROUNDS } from '../config/assets';
 
 export default function LoginPage() {
@@ -18,6 +19,38 @@ export default function LoginPage() {
   const [signedInRole, setSignedInRole] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [resetMessage, setResetMessage] = useState('');
+  const [isResetting, setIsResetting] = useState(false);
+
+  const handleForgotPassword = async () => {
+    setErrorMessage('');
+    setResetMessage('');
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setErrorMessage('Please enter your email address above to reset your password.');
+      return;
+    }
+    if (isResetting) return;
+    setIsResetting(true);
+    try {
+      if (isSupabaseConfigured && supabase) {
+        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: `${window.location.origin}/login`,
+        });
+        if (error) {
+          setErrorMessage(error.message || 'Unable to send password reset email.');
+        } else {
+          setResetMessage(`Password reset link sent to ${cleanEmail}. Please check your inbox.`);
+        }
+      } else {
+        setResetMessage(`If an account exists for ${cleanEmail}, a password reset link has been sent.`);
+      }
+    } catch {
+      setErrorMessage('Unable to send password reset email. Please try again.');
+    } finally {
+      setIsResetting(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -139,14 +172,28 @@ export default function LoginPage() {
                     </button>
                   </div>
                   <div className="flex justify-end pt-0.5">
-                    <Link
+                    {/* <Link
                       to="/help"
                       className="text-[11px] font-medium text-[#7E8056] dark:text-[#C2B59B] hover:underline"
                     >
                       Need help?
-                    </Link>
+                    </Link> */}
+                    <button
+                      type="button"
+                      onClick={handleForgotPassword}
+                      disabled={isResetting}
+                      className="text-[11px] font-medium text-[#7E8056] dark:text-[#C2B59B] hover:underline cursor-pointer disabled:opacity-60"
+                    >
+                      {isResetting ? 'Sending reset link...' : 'Forgot password?'}
+                    </button>
                   </div>
                 </div>
+
+                {resetMessage && (
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-200">
+                    {resetMessage}
+                  </div>
+                )}
 
                 {errorMessage && (
                   <div
