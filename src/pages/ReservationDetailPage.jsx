@@ -411,7 +411,7 @@ export default function ReservationDetailPage() {
   ];
 
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-[#F7F7F5] dark:bg-[#191B1F] py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-[calc(100vh-80px)] bg-[#F8FAFC] dark:bg-[#191B1F] py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-[1400px] mx-auto space-y-5">
 
         {/* Top Bar */}
