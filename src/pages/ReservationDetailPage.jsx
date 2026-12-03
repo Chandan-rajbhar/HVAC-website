@@ -20,12 +20,22 @@ import {
   UserCheck,
   Wind,
   Wrench,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { TIME_SLOTS } from '../data/mockData';
 import { Button } from '../components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select';
+import { Calendar as CalendarPicker } from '../components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
 
 function getProgressPercent(res) {
   if (!res) return 0;
@@ -88,8 +98,17 @@ export default function ReservationDetailPage() {
 
   // Scheduling / Rescheduling form state
   const [showScheduleForm, setShowScheduleForm] = useState(false);
+  const [datePopoverOpen, setDatePopoverOpen] = useState(false);
   const [schedDate, setSchedDate] = useState('2026-12-20');
   const [schedSlot, setSchedSlot] = useState(TIME_SLOTS[0]);
+
+  // Card Payment modal state
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [cardName, setCardName] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvc, setCardCvc] = useState('');
+  const [paymentError, setPaymentError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -237,9 +256,44 @@ export default function ReservationDetailPage() {
     }
   };
 
-  const handlePayRemainingBalance = async () => {
+  const handleOpenPaymentModal = () => {
+    setPaymentError('');
+    setCardName((prev) => prev || reservation.customer_name || user?.name || '');
+    setShowPaymentModal(true);
+  };
+
+  const handlePayRemainingBalance = async (e) => {
+    e.preventDefault();
+    setPaymentError('');
     setErrorMsg('');
     setFeedbackMsg('');
+
+    const cleanDigits = cardNumber.replace(/\D/g, '');
+    const cleanExpiry = cardExpiry.replace(/\D/g, '');
+    const cleanCvc = cardCvc.replace(/\D/g, '');
+
+    if (!cardName.trim()) {
+      setPaymentError('Please enter the cardholder name.');
+      return;
+    }
+    if (cleanDigits.length < 16) {
+      setPaymentError('Please enter a valid 16-digit card number.');
+      return;
+    }
+    if (cleanExpiry.length < 4) {
+      setPaymentError('Please enter a valid expiry date (MM/YY).');
+      return;
+    }
+    const expMonth = Number(cleanExpiry.slice(0, 2));
+    if (expMonth < 1 || expMonth > 12) {
+      setPaymentError('Expiry month must be between 01 and 12.');
+      return;
+    }
+    if (cleanCvc.length < 3) {
+      setPaymentError('Please enter a valid 3 or 4-digit CVC.');
+      return;
+    }
+
     setActionLoading(true);
     try {
       if (isSupabaseConfigured && supabase) {
@@ -250,10 +304,14 @@ export default function ReservationDetailPage() {
         if (error) throw error;
       }
       setReservation((prev) => ({ ...prev, fee_status: 'Fully Paid' }));
+      setShowPaymentModal(false);
+      setCardNumber('');
+      setCardExpiry('');
+      setCardCvc('');
       setShowScheduleForm(true);
-      setFeedbackMsg(`Remaining balance of $${remainingBalance.toLocaleString()} confirmed. Please select your installation date and time slot.`);
+      setFeedbackMsg(`Payment of $${remainingBalance.toLocaleString()} confirmed. Please select your installation date and time slot.`);
     } catch (err) {
-      setErrorMsg(err?.message || 'Unable to process remaining balance.');
+      setPaymentError(err?.message || 'Unable to process remaining balance.');
     } finally {
       setActionLoading(false);
     }
@@ -566,31 +624,56 @@ export default function ReservationDetailPage() {
                     <label className="text-xs font-medium text-slate-600 dark:text-slate-300 block">
                       Installation Date
                     </label>
-                    <input
-                      type="date"
-                      required
-                      value={schedDate}
-                      min="2026-11-25"
-                      max="2027-06-30"
-                      onChange={(e) => setSchedDate(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black/40 px-3 text-xs font-mono text-slate-900 dark:text-white"
-                    />
+                    <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          className="flex h-9 w-full items-center justify-between rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-black/60 px-3 py-1.5 text-xs font-medium text-slate-900 dark:text-white shadow-sm transition-all hover:bg-slate-100/80 dark:hover:bg-black/80 focus:outline-none focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/25 cursor-pointer"
+                        >
+                          <span>
+                            {schedDate
+                              ? formatFulfillmentDate(schedDate)
+                              : 'Pick installation date'}
+                          </span>
+                          <Calendar className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400 flex-shrink-0" />
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent align="start" className="p-0">
+                        <CalendarPicker
+                          selected={(() => {
+                            const m = String(schedDate || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+                            return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : undefined;
+                          })()}
+                          minDate={new Date(2026, 10, 25)}
+                          maxDate={new Date(2027, 5, 30)}
+                          onSelect={(dt) => {
+                            if (!dt) return;
+                            const yyyy = dt.getFullYear();
+                            const mm = String(dt.getMonth() + 1).padStart(2, '0');
+                            const dd = String(dt.getDate()).padStart(2, '0');
+                            setSchedDate(`${yyyy}-${mm}-${dd}`);
+                            setDatePopoverOpen(false);
+                          }}
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-slate-600 dark:text-slate-300 block">
                       3-Hour Arrival Window
                     </label>
-                    <select
-                      value={schedSlot}
-                      onChange={(e) => setSchedSlot(e.target.value)}
-                      className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black/40 px-3 text-xs text-slate-900 dark:text-white"
-                    >
-                      {TIME_SLOTS.map((slot) => (
-                        <option key={slot} value={slot}>
-                          {slot}
-                        </option>
-                      ))}
-                    </select>
+                    <Select value={schedSlot} onValueChange={setSchedSlot}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select arrival window" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TIME_SLOTS.map((slot) => (
+                          <SelectItem key={slot} value={slot}>
+                            {slot}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
                 <div className="flex justify-end">
@@ -772,13 +855,11 @@ export default function ReservationDetailPage() {
                     type="button"
                     size="sm"
                     disabled={actionLoading}
-                    onClick={handlePayRemainingBalance}
+                    onClick={handleOpenPaymentModal}
                     className="w-full h-10 rounded-xl text-xs bg-[#7E8056] hover:bg-[#6e7049] text-white cursor-pointer disabled:opacity-50"
                   >
                     <CreditCard className="w-3.5 h-3.5 mr-1.5" />
-                    {actionLoading
-                      ? 'Processing Payment...'
-                      : `Pay Balance ($${remainingBalance.toLocaleString()}) & Select Date`}
+                    {`Pay Balance ($${remainingBalance.toLocaleString()}) & Select Date`}
                   </Button>
                 ) : (
                   <Button
@@ -855,6 +936,145 @@ export default function ReservationDetailPage() {
 
         </div>
       </div>
+
+      {/* Card Payment Modal */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md bg-white dark:bg-[#141619] rounded-2xl border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 dark:border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#7E8056]/15 text-[#6e7049] dark:text-[#C2B59B] flex items-center justify-center">
+                  <CreditCard className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Pay Remaining Balance
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Queue #{reservation.queue_position || '—'} · Unlocks Installation Scheduling
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPaymentModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                aria-label="Close payment modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handlePayRemainingBalance} className="p-6 space-y-4">
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 px-4 py-3">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Amount Due Now
+                </span>
+                <span className="text-lg font-bold text-slate-900 dark:text-white">
+                  ${remainingBalance.toLocaleString()}
+                </span>
+              </div>
+
+              {paymentError && (
+                <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-xs text-red-600 dark:text-red-400 font-medium">
+                  {paymentError}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block">
+                  Cardholder Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Full name on card"
+                  value={cardName}
+                  onChange={(e) => setCardName(e.target.value)}
+                  className="w-full h-10 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-black/40 px-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#7E8056]/40"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block">
+                  Card Number
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  placeholder="4242 4242 4242 4242"
+                  value={cardNumber}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
+                    setCardNumber(digits.replace(/(\d{4})(?=\d)/g, '$1 '));
+                  }}
+                  className="w-full h-10 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-black/40 px-3 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#7E8056]/40"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block">
+                    Expiry (MM/YY)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    placeholder="MM/YY"
+                    value={cardExpiry}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+                      setCardExpiry(digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
+                    }}
+                    className="w-full h-10 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-black/40 px-3 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#7E8056]/40"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block">
+                    CVC
+                  </label>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    required
+                    placeholder="123"
+                    value={cardCvc}
+                    onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    className="w-full h-10 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-black/40 px-3 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#7E8056]/40"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 text-[11px] text-slate-400 dark:text-slate-500 pt-1">
+                <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>256-bit encrypted checkout • Scheduling unlocks immediately after payment.</span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowPaymentModal(false)}
+                  className="h-9 px-4 rounded-lg text-xs cursor-pointer"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={actionLoading}
+                  className="h-9 px-5 rounded-lg text-xs bg-[#7E8056] hover:bg-[#6e7049] text-white cursor-pointer disabled:opacity-50"
+                >
+                  {actionLoading ? 'Processing...' : `Pay $${remainingBalance.toLocaleString()} & Continue`}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
