@@ -72,7 +72,7 @@ export default function LoginPage() {
 
     const activeRole = res.user?.role || 'customer';
     setSignedInRole(activeRole);
-    const targetRoute = ROLE_CONFIG[activeRole]?.homeRoute || '/buyers';
+    const targetRoute = '/';
     setTimeout(() => {
       navigate(targetRoute);
     }, 700);
