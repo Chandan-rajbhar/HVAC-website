@@ -39,12 +39,21 @@ import {
   ChevronDown,
   ChevronUp,
   Pencil,
-  X
+  X,
+  Box
 } from 'lucide-react';
 import HvacModularVisualizer from '../components/hvac/HvacModularVisualizer';
 import NoTechLogo from '../components/common/NoTechLogo';
 import FloatingVideoPlayer from '../components/common/FloatingVideoPlayer';
 import { COLOR_SWATCHES, COMPARTMENTS, TIME_SLOTS } from '../data/mockData';
+import {
+  DEFAULT_PRICING_OPTIONS,
+  fetchPricingOptions,
+  subscribePricingOptions,
+  isActiveOption,
+  getAirflowValue,
+  findColorMeta,
+} from '../lib/pricingOptionsService';
 import { playSelectSound } from '../lib/soundEffects';
 import {
   getFuelOptions,
@@ -116,6 +125,40 @@ export default function BuyersPortalPage() {
   });
   const [finishType, setFinishType] = useState('');
   const [textureType, setTextureType] = useState('');
+  const [pricingOptions, setPricingOptions] = useState(DEFAULT_PRICING_OPTIONS);
+
+  useEffect(() => {
+    let active = true;
+    const syncOptions = async () => {
+      const latest = await fetchPricingOptions();
+      if (active) setPricingOptions(latest);
+    };
+    syncOptions();
+
+    const handleFocus = () => {
+      syncOptions();
+    };
+    window.addEventListener('focus', handleFocus);
+    const unsubscribe = subscribePricingOptions(syncOptions);
+
+    return () => {
+      active = false;
+      window.removeEventListener('focus', handleFocus);
+      unsubscribe();
+    };
+  }, []);
+
+  const activeTonnageTiers = (pricingOptions.tonnage_tiers || []).filter(isActiveOption);
+  const activeAirflowConfigs = (pricingOptions.airflow_configurations || []).filter(isActiveOption);
+  const activeColorSpectrum = (pricingOptions.color_spectrum || []).filter(isActiveOption);
+  const tacticalColors = activeColorSpectrum.filter((c) => c.palette === 'Tactical');
+  const architecturalColors = activeColorSpectrum.filter((c) => c.palette !== 'Tactical');
+  const activeSurfaceFinishes = (pricingOptions.surface_finishes || []).filter(isActiveOption);
+  const activePanelTextures = (pricingOptions.panel_textures || []).filter(isActiveOption);
+  const activeInfoSources = (pricingOptions.information_sources || []).filter(isActiveOption);
+  const activeEnvironments = (pricingOptions.installation_environments || []).filter(isActiveOption);
+  const activeSwappableModules = (pricingOptions.swappable_modules || []).filter(isActiveOption);
+  const activeFinancingPlans = (pricingOptions.financing_plans || []).filter(isActiveOption);
 
   const activeTargetColor =
     colorTarget === 'exterior'
@@ -270,20 +313,19 @@ export default function BuyersPortalPage() {
     });
   };
 
-  // Calculate Demo Pricing
-  const basePrices = {
-    '2.0 Ton': 3800,
-    '2.5 Ton': 4100,
-    '3.0 Ton': 4500,
-    '3.5 Ton': 4900,
-    '4.0 Ton': 5300,
-    '5.0 Ton': 5900,
-  };
-  const currentBasePrice = basePrices[tonnage] || 4500;
-  const modularCompPrice = 1400; // demo
-  const installationDemoEstimate = 850; // demo
-  const totalDemoPrice = currentBasePrice + modularCompPrice + installationDemoEstimate;
-  const monthlyDemo = Math.round(totalDemoPrice / 48);
+  // Calculate Pricing from Admin Dashboard options (with safe fallback)
+  const selectedTonnageTier = activeTonnageTiers.find((t) => t.label === tonnage);
+  const selectedAirflowObj = activeAirflowConfigs.find(
+    (a) => getAirflowValue(a).toLowerCase() === (configuration || '').toLowerCase()
+  );
+  const currentBasePrice = Number(selectedTonnageTier?.basePrice) || 6500;
+  const airflowSurchargePct = Number(selectedAirflowObj?.surcharge) || 0;
+  const airflowSurchargeAmount = airflowSurchargePct > 0
+    ? Math.round(currentBasePrice * (airflowSurchargePct / 100))
+    : 0;
+  const totalDemoPrice = currentBasePrice + airflowSurchargeAmount;
+  const primaryFinancingPlan = activeFinancingPlans[0];
+  const monthlyDemo = Number(selectedTonnageTier?.monthlyPrice) || Math.round(totalDemoPrice / (Number(primaryFinancingPlan?.durationMonths) || 24));
 
   const fuelOptions = getFuelOptions();
   const voltageOptions = [...getSupportedVoltages(tonnage), 'Not sure'];
@@ -335,7 +377,7 @@ export default function BuyersPortalPage() {
         }
 
         const colorName =
-          COLOR_SWATCHES.find((c) => c.hex.toLowerCase() === selectedColor.toLowerCase())?.name ||
+          findColorMeta(selectedColor, activeColorSpectrum)?.name ||
           'Custom Color';
 
         const preliminaryCompatibility = {
@@ -732,16 +774,9 @@ export default function BuyersPortalPage() {
                             <SelectValue placeholder="Who sized this system?" />
                           </SelectTrigger>
                           <SelectContent>
-                            {[
-                              'Homeowner',
-                              'Licensed HVAC Contractor',
-                              'Builder',
-                              'Architect / Engineer',
-                              'Property Manager',
-                              'Other',
-                            ].map((src) => (
-                              <SelectItem key={src} value={src} className="text-xs">
-                                {src}
+                            {activeInfoSources.map((src) => (
+                              <SelectItem key={src.id || src.label} value={src.label} className="text-xs">
+                                {src.label}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -757,16 +792,9 @@ export default function BuyersPortalPage() {
                             <SelectValue placeholder="Select environment" />
                           </SelectTrigger>
                           <SelectContent>
-                            {[
-                              'Closet',
-                              'Attic',
-                              'Basement',
-                              'Roof',
-                              'Mechanical Room',
-                              'Crawlspace',
-                            ].map((env) => (
-                              <SelectItem key={env} value={env} className="text-xs">
-                                {env}
+                            {activeEnvironments.map((env) => (
+                              <SelectItem key={env.id || env.label} value={env.label} className="text-xs">
+                                {env.label}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -797,9 +825,9 @@ export default function BuyersPortalPage() {
                             <SelectValue placeholder="Select capacity" />
                           </SelectTrigger>
                           <SelectContent>
-                            {['2.0 Ton', '2.5 Ton', '3.0 Ton', '3.5 Ton', '4.0 Ton', '5.0 Ton'].map((t) => (
-                              <SelectItem key={t} value={t} className="text-xs">
-                                {t}
+                            {activeTonnageTiers.map((tier) => (
+                              <SelectItem key={tier.id || tier.label} value={tier.label} className="text-xs">
+                                {tier.label}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -815,9 +843,15 @@ export default function BuyersPortalPage() {
                             <SelectValue placeholder="Select configuration" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="Upflow" className="text-xs">Upflow (basement / closet)</SelectItem>
-                            <SelectItem value="Downflow" className="text-xs">Downflow (attic / rooftop)</SelectItem>
-                            <SelectItem value="Horizontal" className="text-xs">Horizontal (crawlspace / ceiling)</SelectItem>
+                            {activeAirflowConfigs.map((cfg) => {
+                              const val = getAirflowValue(cfg);
+                              const surchargeText = Number(cfg.surcharge) > 0 ? ` (+${cfg.surcharge}%)` : '';
+                              return (
+                                <SelectItem key={cfg.id || val} value={val} className="text-xs">
+                                  {cfg.label}{surchargeText}
+                                </SelectItem>
+                              );
+                            })}
                           </SelectContent>
                         </Select>
                       </div>
@@ -843,7 +877,7 @@ export default function BuyersPortalPage() {
                           style={{ backgroundColor: activeTargetColor }}
                         />
                         <span className="truncate max-w-[140px]">
-                          {COLOR_SWATCHES.find((s) => s.hex.toLowerCase() === activeTargetColor.toLowerCase())?.name || activeTargetColor.toUpperCase()}
+                          {findColorMeta(activeTargetColor, activeColorSpectrum)?.name || activeTargetColor.toUpperCase()}
                         </span>
                       </span>
                     </div>
@@ -904,11 +938,11 @@ export default function BuyersPortalPage() {
                         Tactical palette
                       </span>
                       <div className="flex items-center gap-2 flex-wrap">
-                        {COLOR_SWATCHES.map((swatch) => {
+                        {tacticalColors.map((swatch) => {
                           const isSelected = activeTargetColor.toLowerCase() === swatch.hex.toLowerCase();
                           return (
                             <button
-                              key={swatch.id}
+                              key={swatch.id || swatch.hex}
                               type="button"
                               onClick={() => handleApplyColor(swatch.hex)}
                               className={`w-6 h-6 rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center ${
@@ -917,13 +951,13 @@ export default function BuyersPortalPage() {
                                   : 'hover:scale-105 border border-black/10 dark:border-white/10'
                               }`}
                               style={{ backgroundColor: swatch.hex }}
-                              title={`${swatch.name} (${swatch.tag})`}
+                              title={`${swatch.name}${swatch.code ? ` (${swatch.code})` : ''}`}
                               aria-label={`Select ${swatch.name}`}
                             >
                               {isSelected && (
                                 <Check
                                   className="w-3 h-3"
-                                  style={{ color: swatch.textHex || '#ffffff' }}
+                                  style={{ color: swatch.text || '#ffffff' }}
                                   strokeWidth={2.75}
                                 />
                               )}
@@ -939,27 +973,27 @@ export default function BuyersPortalPage() {
                         Architectural palette
                       </span>
                       <div className="flex items-center gap-2 flex-wrap">
-                        {['#1A2226', '#2E3A40', '#4A555C', '#8C969E', '#E2E4E6', '#CA481D', '#2F4858', '#5E503F'].map((hex) => {
-                          const isSelected = activeTargetColor.toLowerCase() === hex.toLowerCase();
-                          const isLight = hex.toLowerCase() === '#e2e4e6';
+                        {architecturalColors.map((swatch) => {
+                          const isSelected = activeTargetColor.toLowerCase() === swatch.hex.toLowerCase();
+                          const isLight = swatch.text?.toLowerCase() === '#121417' || swatch.hex?.toLowerCase() === '#e8e9e7';
                           return (
                             <button
-                              key={hex}
+                              key={swatch.id || swatch.hex}
                               type="button"
-                              onClick={() => handleApplyColor(hex)}
+                              onClick={() => handleApplyColor(swatch.hex)}
                               className={`w-6 h-6 rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center ${
                                 isSelected
                                   ? 'ring-2 ring-[#7E8056] dark:ring-[#C2B59B] ring-offset-2 ring-offset-slate-50 dark:ring-offset-[#121315] scale-105 shadow-sm'
                                   : 'hover:scale-105 border border-black/10 dark:border-white/10'
                               }`}
-                              style={{ backgroundColor: hex }}
-                              title={`Architectural ${hex}`}
-                              aria-label={`Select color ${hex}`}
+                              style={{ backgroundColor: swatch.hex }}
+                              title={`${swatch.name}${swatch.code ? ` (${swatch.code})` : ''}`}
+                              aria-label={`Select ${swatch.name || swatch.hex}`}
                             >
                               {isSelected && (
                                 <Check
                                   className="w-3 h-3"
-                                  style={{ color: isLight ? '#1a1c1e' : '#ffffff' }}
+                                  style={{ color: swatch.text || (isLight ? '#1a1c1e' : '#ffffff') }}
                                   strokeWidth={2.75}
                                 />
                               )}
@@ -1004,9 +1038,9 @@ export default function BuyersPortalPage() {
                           <SelectValue placeholder="Select finish" />
                         </SelectTrigger>
                         <SelectContent>
-                          {['Matte Powder-Coat', 'Textured Industrial', 'Satin', 'Weather-Shield Gloss'].map((f) => (
-                            <SelectItem key={f} value={f} className="text-xs">
-                              {f}
+                          {activeSurfaceFinishes.map((f) => (
+                            <SelectItem key={f.id || f.label} value={f.label} className="text-xs">
+                              {f.label}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -1022,9 +1056,9 @@ export default function BuyersPortalPage() {
                           <SelectValue placeholder="Select texture" />
                         </SelectTrigger>
                         <SelectContent>
-                          {['Smooth', 'Brushed Metal', 'Micro-Grain', 'Knurled'].map((tex) => (
-                            <SelectItem key={tex} value={tex} className="text-xs">
-                              {tex}
+                          {activePanelTextures.map((tex) => (
+                            <SelectItem key={tex.id || tex.label} value={tex.label} className="text-xs">
+                              {tex.label}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -1038,13 +1072,10 @@ export default function BuyersPortalPage() {
                       Swappable modules
                     </span>
                     <div className="grid grid-cols-2 gap-2">
-                      {[
-                        { id: 1, label: 'Blower', icon: Fan },
-                        { id: 2, label: 'Heating', icon: Flame },
-                        { id: 3, label: 'Evaporator coil', icon: Snowflake },
-                        { id: 4, label: 'Filtration', icon: Wind },
-                      ].map((mod) => {
-                        const ModIcon = mod.icon;
+                      {activeSwappableModules.map((mod) => {
+                        const iconMap = { Fan, Flame, Snowflake, Wind, Box };
+                        const ModIcon = iconMap[mod.iconName] || Box;
+                        const label = (mod.shortName || mod.name || '').replace(/\s*Compartment$/i, '');
                         const isSelected = selectedCompartment === mod.id;
                         return (
                           <button
@@ -1064,7 +1095,7 @@ export default function BuyersPortalPage() {
                                   : 'text-slate-400 dark:text-slate-500'
                               }`}
                             />
-                            <span className="text-[11px] truncate">{mod.label}</span>
+                            <span className="text-[11px] truncate">{label}</span>
                           </button>
                         );
                       })}
@@ -1227,7 +1258,7 @@ export default function BuyersPortalPage() {
                           style={{ backgroundColor: selectedColor }}
                         />
                         <span className="truncate">
-                          {COLOR_SWATCHES.find((c) => c.hex.toLowerCase() === selectedColor.toLowerCase())?.name || 'Custom'}
+                          {findColorMeta(selectedColor, activeColorSpectrum)?.name || 'Custom'}
                         </span>
                       </span>
                     </div>
@@ -1807,7 +1838,7 @@ export default function BuyersPortalPage() {
                           <span>Architectural Finish:</span>
                           <span className="font-semibold text-[#7E8056] dark:text-[#C2B59B] flex items-center gap-1.5">
                             <span className="w-2.5 h-2.5 rounded-full border border-slate-300 dark:border-white/30 inline-block" style={{ backgroundColor: selectedColor }} />
-                            {COLOR_SWATCHES.find(c => c.hex === selectedColor)?.name}
+                            {findColorMeta(selectedColor, activeColorSpectrum)?.name || selectedColor.toUpperCase()}
                           </span>
                         </div>
                         <div className="flex justify-between gap-2 text-slate-600 dark:text-slate-300">
@@ -1818,6 +1849,14 @@ export default function BuyersPortalPage() {
                           <span>Estimated Total:</span>
                           <span className="font-mono font-bold text-slate-900 dark:text-white">${totalDemoPrice.toLocaleString()}</span>
                         </div>
+                        {activeFinancingPlans.length > 0 && (
+                          <div className="flex justify-between gap-2 text-slate-600 dark:text-slate-300">
+                            <span>Financing Available:</span>
+                            <span className="font-semibold text-slate-800 dark:text-slate-200 text-right">
+                              From ${monthlyDemo}/mo ({primaryFinancingPlan?.name || `${primaryFinancingPlan?.durationMonths || 24}-Mo`})
+                            </span>
+                          </div>
+                        )}
                         <div className="flex justify-between gap-2 text-slate-600 dark:text-slate-300 pt-2.5 border-t border-slate-200/80 dark:border-white/10">
                           <span>Deposit Status:</span>
                           <span className="font-bold text-emerald-600 dark:text-emerald-400 text-right">100% Refundable prior to dispatch</span>
@@ -1986,7 +2025,7 @@ export default function BuyersPortalPage() {
                   </p>
                   <div className="p-3.5 bg-white dark:bg-black/35 border border-slate-200/80 dark:border-white/10 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs font-mono">
                     <div>• Unit Configuration: {tonnage} - {configuration}</div>
-                    <div>• Front-Panel Finish: {COLOR_SWATCHES.find(c => c.hex === selectedColor)?.name}</div>
+                    <div>• Front-Panel Finish: {findColorMeta(selectedColor, activeColorSpectrum)?.name || selectedColor.toUpperCase()}</div>
                     <div>• Information Source: {resolvedInformationSource}</div>
                     <div>• Installation Environment: {installationEnvironment}</div>
                     <div>• Service Address: {customerAddress}</div>
