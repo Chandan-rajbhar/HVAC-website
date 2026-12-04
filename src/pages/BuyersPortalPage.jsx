@@ -98,11 +98,19 @@ export default function BuyersPortalPage() {
   const [reservationConfirmed, setReservationConfirmed] = useState(false);
   const [maxStepReached, setMaxStepReached] = useState(1);
   const [stepNotice, setStepNotice] = useState(null);
+  const [toastNotice, setToastNotice] = useState(null);
 
   useEffect(() => {
     setMaxStepReached((prev) => Math.max(prev, currentStep));
     setStepNotice(null);
+    setToastNotice(null);
   }, [currentStep]);
+
+  useEffect(() => {
+    if (!toastNotice) return undefined;
+    const timer = setTimeout(() => setToastNotice(null), 4500);
+    return () => clearTimeout(timer);
+  }, [toastNotice]);
 
   // Configuration State (empty by default so user chooses their own options)
   const [informationSource, setInformationSource] = useState('');
@@ -614,6 +622,35 @@ export default function BuyersPortalPage() {
         className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12"
       >
 
+        {/* Professional Validation Toaster */}
+        {toastNotice && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="fixed top-20 right-4 z-[60] max-w-sm w-[calc(100vw-2rem)] rounded-2xl border border-amber-300/80 dark:border-amber-500/35 bg-white/95 dark:bg-[#181A1E]/95 backdrop-blur-md shadow-[0_18px_40px_-12px_rgba(15,23,42,0.28)] p-3.5 flex items-start gap-3 animate-in fade-in slide-in-from-top-2 duration-200"
+          >
+            <div className="w-8 h-8 rounded-xl bg-amber-100/90 dark:bg-amber-500/15 border border-amber-200/80 dark:border-amber-500/30 flex items-center justify-center flex-shrink-0">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-bold text-slate-900 dark:text-white">
+                {toastNotice.title}
+              </p>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                {toastNotice.message}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToastNotice(null)}
+              aria-label="Dismiss notification"
+              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer flex-shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Stepper Progress Badges (Moved out of Hero Section) */}
         <div className="mb-6 w-full">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 text-xs w-full">
@@ -769,9 +806,9 @@ export default function BuyersPortalPage() {
                         <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
                           Information source
                         </label>
-                        <Select value={informationSource} onValueChange={setInformationSource}>
+                        <Select value={informationSource || undefined} onValueChange={setInformationSource}>
                           <SelectTrigger className="w-full h-8 text-xs rounded-lg bg-white dark:bg-black/40 border-slate-200 dark:border-white/15">
-                            <SelectValue placeholder="Who sized this system?" />
+                            <SelectValue placeholder="Select information source" />
                           </SelectTrigger>
                           <SelectContent>
                             {activeInfoSources.map((src) => (
@@ -787,9 +824,9 @@ export default function BuyersPortalPage() {
                         <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
                           Installation environment
                         </label>
-                        <Select value={installationEnvironment} onValueChange={setInstallationEnvironment}>
+                        <Select value={installationEnvironment || undefined} onValueChange={setInstallationEnvironment}>
                           <SelectTrigger className="w-full h-8 text-xs rounded-lg bg-white dark:bg-black/40 border-slate-200 dark:border-white/15">
-                            <SelectValue placeholder="Select environment" />
+                            <SelectValue placeholder="Select installation environment" />
                           </SelectTrigger>
                           <SelectContent>
                             {activeEnvironments.map((env) => (
@@ -820,7 +857,7 @@ export default function BuyersPortalPage() {
                         <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
                           Capacity
                         </label>
-                        <Select value={tonnage} onValueChange={setTonnage}>
+                        <Select value={tonnage || undefined} onValueChange={setTonnage}>
                           <SelectTrigger className="w-full h-8 text-xs rounded-lg bg-white dark:bg-black/40 border-slate-200 dark:border-white/15">
                             <SelectValue placeholder="Select capacity" />
                           </SelectTrigger>
@@ -838,9 +875,9 @@ export default function BuyersPortalPage() {
                         <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
                           Airflow configuration
                         </label>
-                        <Select value={configuration} onValueChange={setConfiguration}>
+                        <Select value={configuration || undefined} onValueChange={setConfiguration}>
                           <SelectTrigger className="w-full h-8 text-xs rounded-lg bg-white dark:bg-black/40 border-slate-200 dark:border-white/15">
-                            <SelectValue placeholder="Select configuration" />
+                            <SelectValue placeholder="Select airflow configuration" />
                           </SelectTrigger>
                           <SelectContent>
                             {activeAirflowConfigs.map((cfg) => {
@@ -1033,9 +1070,9 @@ export default function BuyersPortalPage() {
                       <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
                         Surface finish
                       </label>
-                      <Select value={finishType} onValueChange={setFinishType}>
+                      <Select value={finishType || undefined} onValueChange={setFinishType}>
                         <SelectTrigger className="w-full h-8 text-xs rounded-lg bg-white dark:bg-black/40 border-slate-200 dark:border-white/15">
-                          <SelectValue placeholder="Select finish" />
+                          <SelectValue placeholder="Select surface finish" />
                         </SelectTrigger>
                         <SelectContent>
                           {activeSurfaceFinishes.map((f) => (
@@ -1051,9 +1088,9 @@ export default function BuyersPortalPage() {
                       <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
                         Panel texture
                       </label>
-                      <Select value={textureType} onValueChange={setTextureType}>
+                      <Select value={textureType || undefined} onValueChange={setTextureType}>
                         <SelectTrigger className="w-full h-8 text-xs rounded-lg bg-white dark:bg-black/40 border-slate-200 dark:border-white/15">
-                          <SelectValue placeholder="Select texture" />
+                          <SelectValue placeholder="Select panel texture" />
                         </SelectTrigger>
                         <SelectContent>
                           {activePanelTextures.map((tex) => (
@@ -1112,23 +1149,27 @@ export default function BuyersPortalPage() {
                 </p>
                 <button
                   onClick={() => {
-                    if (
-                      !informationSource ||
-                      (informationSource === 'Other' && !customInformationSource.trim()) ||
-                      !installationEnvironment ||
-                      !tonnage ||
-                      !configuration ||
-                      !finishType ||
-                      !textureType
-                    ) {
-                      setStepNotice({
-                        type: 'warning',
-                        title: 'Selection Required',
-                        message: 'Please select all system configuration options before continuing.',
+                    const missing = [];
+                    if (!informationSource) missing.push('Information source');
+                    if (informationSource === 'Other' && !customInformationSource.trim()) {
+                      missing.push('Role / source specification');
+                    }
+                    if (!installationEnvironment) missing.push('Installation environment');
+                    if (!tonnage) missing.push('Capacity');
+                    if (!configuration) missing.push('Airflow configuration');
+                    if (!finishType) missing.push('Surface finish');
+                    if (!textureType) missing.push('Panel texture');
+
+                    if (missing.length > 0) {
+                      setToastNotice({
+                        id: Date.now(),
+                        title: 'Complete Required Selections',
+                        message: `Please select ${missing.join(', ')} before continuing.`,
                       });
                       return;
                     }
                     setStepNotice(null);
+                    setToastNotice(null);
                     setCurrentStep(2);
                   }}
                   className="w-full sm:w-auto h-9 px-6 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-[0_6px_18px_-6px_rgba(126,128,86,0.6),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer sm:ml-auto"
