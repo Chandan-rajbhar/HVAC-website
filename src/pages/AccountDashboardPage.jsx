@@ -15,6 +15,7 @@ import {
   Pencil,
   Camera,
   X,
+  MapPin,
 } from 'lucide-react';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
@@ -39,6 +40,10 @@ export default function AccountDashboardPage() {
   const [profileName, setProfileName] = useState(user?.name || '');
   const [profilePhone, setProfilePhone] = useState(user?.phone || '');
   const [profileAddress, setProfileAddress] = useState(user?.address || '');
+  const [profileStreet, setProfileStreet] = useState('');
+  const [profileCity, setProfileCity] = useState('');
+  const [profileState, setProfileState] = useState('');
+  const [profileZip, setProfileZip] = useState('');
   const [profileAvatar, setProfileAvatar] = useState(user?.avatar || '');
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -49,10 +54,48 @@ export default function AccountDashboardPage() {
   const [loadingReservations, setLoadingReservations] = useState(false);
   const [assignedContractor, setAssignedContractor] = useState('');
 
+  const parseAddressParts = (raw) => {
+    const clean = (raw || '').trim();
+    if (!clean) return { street: '', city: '', state: '', zip: '' };
+    const parts = clean.split(',').map((p) => p.trim()).filter(Boolean);
+    if (parts.length >= 4) {
+      return {
+        street: parts.slice(0, parts.length - 3).join(', '),
+        city: parts[parts.length - 3],
+        state: parts[parts.length - 2],
+        zip: parts[parts.length - 1],
+      };
+    }
+    if (parts.length === 3) {
+      const stateZip = parts[2].split(/\s+/);
+      return {
+        street: parts[0],
+        city: parts[1],
+        state: stateZip[0] || '',
+        zip: stateZip.slice(1).join(' ') || '',
+      };
+    }
+    if (parts.length === 2) {
+      return { street: parts[0], city: parts[1], state: '', zip: '' };
+    }
+    return { street: clean, city: '', state: '', zip: '' };
+  };
+
+  const formatCombinedAddress = (street, city, state, zip) => {
+    return [street.trim(), city.trim(), state.trim(), zip.trim()]
+      .filter(Boolean)
+      .join(', ');
+  };
+
   useEffect(() => {
     setProfileName(user?.name || '');
     setProfilePhone(user?.phone || '');
     setProfileAddress(user?.address || '');
+    const parsed = parseAddressParts(user?.address || '');
+    setProfileStreet(parsed.street);
+    setProfileCity(parsed.city);
+    setProfileState(parsed.state);
+    setProfileZip(parsed.zip);
     setProfileAvatar(user?.avatar || '');
   }, [user]);
 
@@ -70,7 +113,14 @@ export default function AccountDashboardPage() {
 
         if (active && custRow) {
           if (custRow.phone) setProfilePhone((p) => p || custRow.phone);
-          if (custRow.address) setProfileAddress((a) => a || custRow.address);
+          if (custRow.address) {
+            setProfileAddress((a) => a || custRow.address);
+            const parsed = parseAddressParts(custRow.address);
+            setProfileStreet((s) => s || parsed.street);
+            setProfileCity((c) => c || parsed.city);
+            setProfileState((st) => st || parsed.state);
+            setProfileZip((z) => z || parsed.zip);
+          }
           if (custRow.assigned_contractor_name) setAssignedContractor(custRow.assigned_contractor_name);
         }
 
@@ -160,7 +210,12 @@ export default function AccountDashboardPage() {
   const handleCancelEdit = () => {
     setProfileName(user?.name || '');
     setProfilePhone(user?.phone || '');
-    setProfileAddress(user?.address || '');
+    const fallbackAddr = profileAddress || user?.address || '';
+    const parsed = parseAddressParts(fallbackAddr);
+    setProfileStreet(parsed.street);
+    setProfileCity(parsed.city);
+    setProfileState(parsed.state);
+    setProfileZip(parsed.zip);
     setProfileAvatar(user?.avatar || '');
     setProfileSavedMsg('');
     setIsEditingProfile(false);
@@ -171,12 +226,19 @@ export default function AccountDashboardPage() {
     if (!isEditingProfile) return;
     setSavingProfile(true);
     setProfileSavedMsg('');
+    const combinedAddress = formatCombinedAddress(
+      profileStreet,
+      profileCity,
+      profileState,
+      profileZip
+    );
     try {
+      setProfileAddress(combinedAddress);
       if (updateProfile) {
         await updateProfile({
           name: profileName.trim(),
           phone: profilePhone.trim(),
-          address: profileAddress.trim(),
+          address: combinedAddress,
           avatar: profileAvatar || null,
         });
       }
@@ -191,7 +253,7 @@ export default function AccountDashboardPage() {
           .eq('id', user.id);
         await supabase
           .from('customers')
-          .update({ address: profileAddress.trim() || null })
+          .update({ address: combinedAddress || null })
           .eq('user_id', user.id);
       }
       setIsEditingProfile(false);
@@ -363,8 +425,8 @@ export default function AccountDashboardPage() {
                   </div>
                 </div>
 
-                {/* Balanced 2-Column Fields Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {/* Balanced Contact Fields Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                   <div>
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Full Name
@@ -412,23 +474,91 @@ export default function AccountDashboardPage() {
                       }`}
                     />
                   </div>
+                </div>
+
+                {/* Jobsite Address Section (matching Dashboard) */}
+                <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] p-5 space-y-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] flex items-center justify-center flex-shrink-0">
+                      <MapPin className="w-3.5 h-3.5" />
+                    </div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                      Jobsite Address
+                    </span>
+                  </div>
 
                   <div>
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Service Property Address
+                      Street Address
                     </label>
                     <input
                       type="text"
                       disabled={!isEditingProfile}
-                      value={profileAddress}
-                      onChange={(e) => setProfileAddress(e.target.value)}
-                      placeholder="Street, City, State, ZIP"
+                      value={profileStreet}
+                      onChange={(e) => setProfileStreet(e.target.value)}
+                      placeholder="123 Main Street"
                       className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
                         isEditingProfile
-                          ? 'bg-slate-50 dark:bg-black/40 text-slate-900 dark:text-white'
+                          ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
                           : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
                       }`}
                     />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                        City
+                      </label>
+                      <input
+                        type="text"
+                        disabled={!isEditingProfile}
+                        value={profileCity}
+                        onChange={(e) => setProfileCity(e.target.value)}
+                        placeholder="City"
+                        className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                          isEditingProfile
+                            ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                        }`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                        State
+                      </label>
+                      <input
+                        type="text"
+                        disabled={!isEditingProfile}
+                        value={profileState}
+                        onChange={(e) => setProfileState(e.target.value)}
+                        placeholder="State"
+                        className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                          isEditingProfile
+                            ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                        }`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                        ZIP
+                      </label>
+                      <input
+                        type="text"
+                        disabled={!isEditingProfile}
+                        value={profileZip}
+                        onChange={(e) => setProfileZip(e.target.value)}
+                        placeholder="ZIP Code"
+                        className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                          isEditingProfile
+                            ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                        }`}
+                      />
+                    </div>
                   </div>
                 </div>
 

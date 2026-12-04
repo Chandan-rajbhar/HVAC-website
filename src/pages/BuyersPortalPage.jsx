@@ -86,6 +86,11 @@ export default function BuyersPortalPage() {
 
   // Configuration State
   const [informationSource, setInformationSource] = useState('Homeowner');
+  const [customInformationSource, setCustomInformationSource] = useState('');
+  const resolvedInformationSource =
+    informationSource === 'Other'
+      ? customInformationSource.trim() || 'Other'
+      : informationSource;
   const [installationEnvironment, setInstallationEnvironment] = useState('Closet');
   const [tonnage, setTonnage] = useState('3.0 Ton');
   const [configuration, setConfiguration] = useState('Upflow'); // Upflow, Downflow, Horizontal
@@ -278,7 +283,7 @@ export default function BuyersPortalPage() {
                 user_id: user.id,
                 customer_code: `CUST-${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`,
                 address: customerAddress.trim() || null,
-                information_source: informationSource || 'Homeowner',
+                information_source: resolvedInformationSource || 'Homeowner',
                 installation_environment: installationEnvironment || 'Closet',
               },
               { onConflict: 'user_id' }
@@ -308,7 +313,7 @@ export default function BuyersPortalPage() {
               : `${configuration} Configuration`,
             color_code: selectedColor,
             color_name: colorName,
-            information_source: informationSource || 'Homeowner',
+            information_source: resolvedInformationSource || 'Homeowner',
             installation_environment: installationEnvironment || 'Closet',
             production_stage: 'Reservation',
             production_progress: 0,
@@ -669,6 +674,21 @@ export default function BuyersPortalPage() {
                           </SelectContent>
                         </Select>
                       </div>
+
+                      {informationSource === 'Other' && (
+                        <div className="sm:col-span-2 space-y-1 rounded-xl border border-[#7E8056]/30 bg-[#7E8056]/[0.04] dark:bg-white/[0.03] p-2.5">
+                          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block">
+                            Specify your role or source
+                          </label>
+                          <input
+                            type="text"
+                            value={customInformationSource}
+                            onChange={(e) => setCustomInformationSource(e.target.value)}
+                            placeholder="e.g., Facility Director, General Contractor, Developer"
+                            className="w-full h-8 px-3 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-black/40 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 transition-all"
+                          />
+                        </div>
+                      )}
 
                       <div className="space-y-1">
                         <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
@@ -1598,7 +1618,7 @@ export default function BuyersPortalPage() {
                   <div className="p-3.5 bg-white dark:bg-black/35 border border-slate-200/80 dark:border-white/10 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs font-mono">
                     <div>• Unit Configuration: {tonnage} - {configuration}</div>
                     <div>• Front-Panel Finish: {COLOR_SWATCHES.find(c => c.hex === selectedColor)?.name}</div>
-                    <div>• Information Source: {informationSource}</div>
+                    <div>• Information Source: {resolvedInformationSource}</div>
                     <div>• Installation Environment: {installationEnvironment}</div>
                     <div>• Service Address: {customerAddress}</div>
                     <div>• Installation Scheduling: Scheduled Later (Post-Production)</div>
