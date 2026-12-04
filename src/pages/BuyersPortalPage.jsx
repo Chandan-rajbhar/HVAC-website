@@ -33,6 +33,7 @@ import {
   Snowflake,
   Wind,
   EyeOff,
+  MapPin,
   X
 } from 'lucide-react';
 import HvacModularVisualizer from '../components/hvac/HvacModularVisualizer';
@@ -84,16 +85,16 @@ export default function BuyersPortalPage() {
     setStepNotice(null);
   }, [currentStep]);
 
-  // Configuration State
-  const [informationSource, setInformationSource] = useState('Homeowner');
+  // Configuration State (empty by default so user chooses their own options)
+  const [informationSource, setInformationSource] = useState('');
   const [customInformationSource, setCustomInformationSource] = useState('');
   const resolvedInformationSource =
     informationSource === 'Other'
       ? customInformationSource.trim() || 'Other'
       : informationSource;
-  const [installationEnvironment, setInstallationEnvironment] = useState('Closet');
-  const [tonnage, setTonnage] = useState('3.0 Ton');
-  const [configuration, setConfiguration] = useState('Upflow'); // Upflow, Downflow, Horizontal
+  const [installationEnvironment, setInstallationEnvironment] = useState('');
+  const [tonnage, setTonnage] = useState('');
+  const [configuration, setConfiguration] = useState(''); // Upflow, Downflow, Horizontal
   const [selectedColor, setSelectedColor] = useState(initialColor);
   const [selectedCompartment, setSelectedCompartment] = useState(1);
   const [colorTarget, setColorTarget] = useState('exterior'); // 'exterior' | 'compartment'
@@ -103,8 +104,8 @@ export default function BuyersPortalPage() {
     3: initialColor,
     4: initialColor,
   });
-  const [finishType, setFinishType] = useState('Matte Powder-Coat');
-  const [textureType, setTextureType] = useState('Smooth');
+  const [finishType, setFinishType] = useState('');
+  const [textureType, setTextureType] = useState('');
 
   const activeTargetColor =
     colorTarget === 'exterior'
@@ -128,27 +129,35 @@ export default function BuyersPortalPage() {
     4: '4-Season Continuous Roll MERV 13/16 Filter (Standard)'
   });
 
-  // Compatibility State
-  const [fuelSource, setFuelSource] = useState('Natural Gas');
-  const [voltage, setVoltage] = useState('208/230V Single-Phase');
-  const [lineLength, setLineLength] = useState('Under 80 ft');
-  const [clearanceConfirmed, setClearanceConfirmed] = useState(true);
-  const [structuralCheck, setStructuralCheck] = useState(true);
+  // Compatibility State (unselected by default)
+  const [fuelSource, setFuelSource] = useState('');
+  const [voltage, setVoltage] = useState('');
+  const [lineLength, setLineLength] = useState('');
+  const [clearanceConfirmed, setClearanceConfirmed] = useState(null);
+  const [structuralCheck, setStructuralCheck] = useState(null);
 
   // Customer Contact for Reservation (Full Name & Email prefilled from logged-in account)
   const [customerName, setCustomerName] = useState(user?.name || '');
   const [customerEmail, setCustomerEmail] = useState(user?.email || '');
   const [customerPhone, setCustomerPhone] = useState('');
-  const [customerAddress, setCustomerAddress] = useState('');
+  const [addrStreet, setAddrStreet] = useState('');
+  const [addrLandmark, setAddrLandmark] = useState('');
+  const [addrCity, setAddrCity] = useState('');
+  const [addrState, setAddrState] = useState('');
+  const [addrZip, setAddrZip] = useState('');
+  const customerAddress = [addrStreet, addrLandmark, addrCity, addrState, addrZip]
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .join(', ');
 
   useEffect(() => {
     if (!user) return;
     if (user.name) setCustomerName((prev) => prev || user.name);
     if (user.email) setCustomerEmail((prev) => prev || user.email);
   }, [user]);
-  const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242');
-  const [cardExpiry, setCardExpiry] = useState('12/28');
-  const [cardCvc, setCardCvc] = useState('882');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvc, setCardCvc] = useState('');
   const [queuePosition, setQueuePosition] = useState(null);
   const [createdReservationId, setCreatedReservationId] = useState(null);
   const [checkoutError, setCheckoutError] = useState('');
@@ -360,7 +369,10 @@ export default function BuyersPortalPage() {
     customerName.trim() &&
     customerEmail.trim() &&
     customerPhone.trim() &&
-    customerAddress.trim()
+    addrStreet.trim() &&
+    addrCity.trim() &&
+    addrState.trim() &&
+    addrZip.trim()
   );
 
   const canNavigateToStep = (targetStep) => {
@@ -560,15 +572,15 @@ export default function BuyersPortalPage() {
           <div className="space-y-6">
 
             {/* Top Wide Card: System Selection Tool */}
-            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 shadow-md">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-200 dark:border-white/10">
+            <div className="relative p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white/90 dark:bg-[#121315]/90 backdrop-blur-xl border border-slate-200/80 dark:border-white/20 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.9)] antialiased">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-200/80 dark:border-white/10">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-1.5 rounded-xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E]">
+                  <div className="p-1.5 rounded-xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E] border border-[#7E8056]/20 shadow-2xs">
                     <Sliders className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm sm:text-base font-bold font-serif text-slate-900 dark:text-white">System Selection Tool</h2>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Configure your unit, finish, and modular bays</p>
+                    <h2 className="text-sm sm:text-base font-bold font-serif text-slate-900 dark:text-white tracking-tight">System Selection Tool</h2>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">Configure your unit, finish, and modular bays</p>
                   </div>
                 </div>
                 <div className="hidden sm:flex items-center gap-2.5 py-1">
@@ -603,17 +615,21 @@ export default function BuyersPortalPage() {
                     showLabels={true}
                   />
 
-                  <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                  <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-white/[0.04] backdrop-blur-md border border-slate-200/80 dark:border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
                       <span
-                        className="w-3 h-3 rounded-full border border-slate-300 dark:border-white/40 flex-shrink-0"
+                        className="w-3 h-3 rounded-full border border-slate-300 dark:border-white/40 flex-shrink-0 shadow-2xs"
                         style={{ backgroundColor: selectedColor }}
                       />
-                      <span className="font-semibold text-slate-900 dark:text-white">{tonnage} • {configuration}</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">
+                        {tonnage || 'Select Capacity'} • {configuration || 'Select Airflow'}
+                      </span>
                       <span className="text-slate-400">•</span>
-                      <span>{finishType}</span>
+                      <span className="font-medium text-slate-700 dark:text-slate-300">
+                        {finishType || 'Select Finish'}
+                      </span>
                     </div>
-                    <span className="font-mono text-xs font-semibold text-[#7E8056] dark:text-[#A4A77E]">
+                    <span className="font-mono text-xs font-semibold text-[#6C6F4D] dark:text-[#A4A77E]">
                       Bay #{selectedCompartment} Selected
                     </span>
                   </div>
@@ -626,7 +642,7 @@ export default function BuyersPortalPage() {
                   <div className="space-y-1.5">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div className="space-y-1">
-                        <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
                           Information source
                         </label>
                         <Select value={informationSource} onValueChange={setInformationSource}>
@@ -651,7 +667,7 @@ export default function BuyersPortalPage() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
                           Installation environment
                         </label>
                         <Select value={installationEnvironment} onValueChange={setInstallationEnvironment}>
@@ -691,7 +707,7 @@ export default function BuyersPortalPage() {
                       )}
 
                       <div className="space-y-1">
-                        <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
                           Capacity
                         </label>
                         <Select value={tonnage} onValueChange={setTonnage}>
@@ -709,7 +725,7 @@ export default function BuyersPortalPage() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
                           Airflow configuration
                         </label>
                         <Select value={configuration} onValueChange={setConfiguration}>
@@ -898,7 +914,7 @@ export default function BuyersPortalPage() {
                   {/* Surface finish & Panel texture */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div className="space-y-1">
-                      <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
                         Surface finish
                       </label>
                       <Select value={finishType} onValueChange={setFinishType}>
@@ -916,7 +932,7 @@ export default function BuyersPortalPage() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
                         Panel texture
                       </label>
                       <Select value={textureType} onValueChange={setTextureType}>
@@ -982,8 +998,27 @@ export default function BuyersPortalPage() {
                   Deposit &amp; pricing breakdown shown at Step 3 checkout.
                 </p>
                 <button
-                  onClick={() => setCurrentStep(2)}
-                  className="w-full sm:w-auto h-9 px-6 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-sm transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer sm:ml-auto"
+                  onClick={() => {
+                    if (
+                      !informationSource ||
+                      (informationSource === 'Other' && !customInformationSource.trim()) ||
+                      !installationEnvironment ||
+                      !tonnage ||
+                      !configuration ||
+                      !finishType ||
+                      !textureType
+                    ) {
+                      setStepNotice({
+                        type: 'warning',
+                        title: 'Selection Required',
+                        message: 'Please select all system configuration options before continuing.',
+                      });
+                      return;
+                    }
+                    setStepNotice(null);
+                    setCurrentStep(2);
+                  }}
+                  className="w-full sm:w-auto h-9 px-6 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-[0_6px_18px_-6px_rgba(126,128,86,0.6),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer sm:ml-auto"
                 >
                   <span>Next →</span>
                 </button>
@@ -1056,7 +1091,7 @@ export default function BuyersPortalPage() {
                       type="button"
                       onClick={() => setClearanceConfirmed(true)}
                       className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
-                        clearanceConfirmed
+                        clearanceConfirmed === true
                           ? 'bg-[#7E8056] text-white shadow-sm'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
@@ -1067,7 +1102,7 @@ export default function BuyersPortalPage() {
                       type="button"
                       onClick={() => setClearanceConfirmed(false)}
                       className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
-                        !clearanceConfirmed
+                        clearanceConfirmed === false
                           ? 'bg-[#7E8056] text-white shadow-sm'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
@@ -1178,12 +1213,12 @@ export default function BuyersPortalPage() {
                       Will the platform utilize <strong>2&apos;x6&apos; wood or equivalent to steel</strong> as required before installing a No-Tech HVAC system?
                     </p>
                   </div>
-                  <div className="w-full lg:w-[440px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-black/40 flex-shrink-0">
+                  <div className="w-full lg:w-[500px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-black/40 flex-shrink-0">
                     <button
                       type="button"
                       onClick={() => setStructuralCheck(true)}
-                      className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
-                        structuralCheck
+                      className={`h-8 px-4 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                        structuralCheck === true
                           ? 'bg-[#7E8056] text-white shadow-sm'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
@@ -1193,8 +1228,8 @@ export default function BuyersPortalPage() {
                     <button
                       type="button"
                       onClick={() => setStructuralCheck(false)}
-                      className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
-                        !structuralCheck
+                      className={`h-8 px-4 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
+                        structuralCheck === false
                           ? 'bg-[#7E8056] text-white shadow-sm'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
@@ -1206,39 +1241,29 @@ export default function BuyersPortalPage() {
 
               </div>
 
-              {/* Clean Inline System Match Confirmation (No Card) */}
-              <div className="flex items-start sm:items-center gap-2.5 px-1 pt-1 text-xs text-slate-600 dark:text-slate-300">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5 sm:mt-0" />
-                <p className="leading-relaxed">
-                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">System Match Confirmed:</span>{' '}
-                  Your{' '}
-                  <span className="font-semibold text-slate-900 dark:text-white">{tonnage}</span>
-                  {' • '}
-                  <span className="font-semibold text-slate-900 dark:text-white">{configuration}</span>
-                  {' • '}
-                  <span className="inline-flex items-center gap-1 font-semibold text-slate-900 dark:text-white align-baseline">
-                    <span
-                      className="inline-block w-2 h-2 rounded-full border border-black/20 dark:border-white/40"
-                      style={{ backgroundColor: selectedColor }}
-                    />
-                    {COLOR_SWATCHES.find(c => c.hex === selectedColor)?.name}
-                  </span>
-                  {' • '}
-                  <span className="font-mono font-semibold text-[#7E8056] dark:text-[#A4A77E]">
-                    ${totalDemoPrice.toLocaleString()} Est. Total
-                  </span>{' '}
-                  system is verified and ready for reservation.
-                </p>
-              </div>
-
               {/* Navigation Actions */}
               <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-white/10">
                 <button
                   onClick={() => {
+                    if (
+                      clearanceConfirmed === null ||
+                      !fuelSource ||
+                      !voltage ||
+                      !lineLength ||
+                      structuralCheck === null
+                    ) {
+                      setStepNotice({
+                        type: 'warning',
+                        title: 'Compatibility Required',
+                        message: 'Please answer all compatibility checks before continuing to checkout.',
+                      });
+                      return;
+                    }
                     if (!isCustomer) {
                       setAuthPromptOpen(true);
                       return;
                     }
+                    setStepNotice(null);
                     setCurrentStep(3);
                   }}
                   className="w-full sm:w-auto h-9 px-6 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-sm transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
@@ -1326,16 +1351,86 @@ export default function BuyersPortalPage() {
                           className="w-full bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
                         />
                       </div>
-                      <div className="space-y-1">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">Installation Property Address:</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="Street, City, State, ZIP"
-                          value={customerAddress}
-                          onChange={(e) => setCustomerAddress(e.target.value)}
-                          className="w-full bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
-                        />
+                      <div className="sm:col-span-2 rounded-2xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-[#7E8056] dark:text-[#C2B59B]" />
+                            <span>Installation Property Address</span>
+                          </label>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Site Dispatch &amp; Delivery
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
+                              House No. / Building / Street *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="e.g., 420 Oakwood Ave, Apt 4B"
+                              value={addrStreet}
+                              onChange={(e) => setAddrStreet(e.target.value)}
+                              className="w-full bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
+                              Area / Landmark (Optional)
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="e.g., Near Central Park"
+                              value={addrLandmark}
+                              onChange={(e) => setAddrLandmark(e.target.value)}
+                              className="w-full bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
+                              City *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="City"
+                              value={addrCity}
+                              onChange={(e) => setAddrCity(e.target.value)}
+                              className="w-full bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
+                              State *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="State"
+                              value={addrState}
+                              onChange={(e) => setAddrState(e.target.value)}
+                              className="w-full bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
+                              ZIP / Pincode *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="ZIP / Pincode"
+                              value={addrZip}
+                              onChange={(e) => setAddrZip(e.target.value)}
+                              className="w-full bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
 

@@ -16,6 +16,7 @@ import {
   Camera,
   X,
   MapPin,
+  Search,
 } from 'lucide-react';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
@@ -28,6 +29,18 @@ const TABS = [
   { id: 'contractor', label: 'Assigned Contractor', icon: HardHat, roles: ['customer'] },
   { id: 'support', label: '24x7 Customer Care', icon: Headphones },
 ];
+
+const isInstalledSystem = (r) => {
+  const st = (r?.status || '').toLowerCase();
+  const stage = (r?.production_stage || '').toLowerCase();
+  return (
+    st === 'completed' ||
+    st === 'installed' ||
+    stage.includes('installed') ||
+    stage.includes('completed') ||
+    r?.production_progress === 100
+  );
+};
 
 export default function AccountDashboardPage() {
   const { user, updateProfile, logout } = useAuth();
@@ -46,11 +59,13 @@ export default function AccountDashboardPage() {
   const [profileZip, setProfileZip] = useState('');
   const [profileAvatar, setProfileAvatar] = useState(user?.avatar || '');
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
+  const [profileErrorMsg, setProfileErrorMsg] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
   const photoInputRef = React.useRef(null);
 
   // Live Supabase reservations
   const [reservations, setReservations] = useState([]);
+  const [reservationSearch, setReservationSearch] = useState('');
   const [loadingReservations, setLoadingReservations] = useState(false);
   const [assignedContractor, setAssignedContractor] = useState('');
 
@@ -88,15 +103,37 @@ export default function AccountDashboardPage() {
   };
 
   useEffect(() => {
-    setProfileName(user?.name || '');
-    setProfilePhone(user?.phone || '');
-    setProfileAddress(user?.address || '');
-    const parsed = parseAddressParts(user?.address || '');
-    setProfileStreet(parsed.street);
-    setProfileCity(parsed.city);
-    setProfileState(parsed.state);
-    setProfileZip(parsed.zip);
-    setProfileAvatar(user?.avatar || '');
+    if (!user) return;
+    if (user.name) setProfileName(user.name);
+    if (user.phone) setProfilePhone(user.phone);
+    if (user.avatar) setProfileAvatar(user.avatar);
+    if (
+      user.street !== undefined ||
+      user.city !== undefined ||
+      user.state !== undefined ||
+      user.zip !== undefined
+    ) {
+      setProfileStreet(user.street || '');
+      setProfileCity(user.city || '');
+      setProfileState(user.state || '');
+      setProfileZip(user.zip || '');
+      setProfileAddress(
+        user.address ||
+          formatCombinedAddress(
+            user.street || '',
+            user.city || '',
+            user.state || '',
+            user.zip || ''
+          )
+      );
+    } else if (user.address) {
+      setProfileAddress(user.address);
+      const parsed = parseAddressParts(user.address);
+      setProfileStreet(parsed.street);
+      setProfileCity(parsed.city);
+      setProfileState(parsed.state);
+      setProfileZip(parsed.zip);
+    }
   }, [user]);
 
   useEffect(() => {
@@ -105,15 +142,41 @@ export default function AccountDashboardPage() {
       if (!isSupabaseConfigured || !supabase || !user?.id) return;
       setLoadingReservations(true);
       try {
+        const { data: userRow } = await supabase
+          .from('users')
+          .select('full_name, phone, avatar_url')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (active && userRow) {
+          if (userRow.full_name) setProfileName(userRow.full_name);
+          if (userRow.phone) setProfilePhone(userRow.phone);
+          if (userRow.avatar_url) setProfileAvatar(userRow.avatar_url);
+        }
+
         const { data: custRow } = await supabase
           .from('customers')
-          .select('id, phone, address, assigned_contractor_name')
+          .select('*')
           .eq('user_id', user.id)
           .maybeSingle();
 
         if (active && custRow) {
           if (custRow.phone) setProfilePhone((p) => p || custRow.phone);
-          if (custRow.address) {
+          const hasSplitFields = Boolean(custRow.city || custRow.state || custRow.zip);
+          if (hasSplitFields) {
+            setProfileStreet(custRow.address || '');
+            setProfileCity(custRow.city || '');
+            setProfileState(custRow.state || '');
+            setProfileZip(custRow.zip || '');
+            setProfileAddress(
+              formatCombinedAddress(
+                custRow.address || '',
+                custRow.city || '',
+                custRow.state || '',
+                custRow.zip || ''
+              )
+            );
+          } else if (custRow.address) {
             setProfileAddress((a) => a || custRow.address);
             const parsed = parseAddressParts(custRow.address);
             setProfileStreet((s) => s || parsed.street);
@@ -218,6 +281,7 @@ export default function AccountDashboardPage() {
     setProfileZip(parsed.zip);
     setProfileAvatar(user?.avatar || '');
     setProfileSavedMsg('');
+    setProfileErrorMsg('');
     setIsEditingProfile(false);
   };
 
@@ -226,6 +290,7 @@ export default function AccountDashboardPage() {
     if (!isEditingProfile) return;
     setSavingProfile(true);
     setProfileSavedMsg('');
+    setProfileErrorMsg('');
     const combinedAddress = formatCombinedAddress(
       profileStreet,
       profileCity,
@@ -239,27 +304,68 @@ export default function AccountDashboardPage() {
           name: profileName.trim(),
           phone: profilePhone.trim(),
           address: combinedAddress,
+          street: profileStreet.trim(),
+          city: profileCity.trim(),
+          state: profileState.trim(),
+          zip: profileZip.trim(),
           avatar: profileAvatar || null,
         });
       }
       if (isSupabaseConfigured && supabase && user?.id) {
-        await supabase
+        const cleanName = profileName.trim();
+        const cleanPhone = profilePhone.trim() || null;
+        const cleanStreet = profileStreet.trim() || null;
+        const cleanCity = profileCity.trim() || null;
+        const cleanState = profileState.trim() || null;
+        const cleanZip = profileZip.trim() || null;
+
+        const { error: userErr } = await supabase
           .from('users')
           .update({
-            full_name: profileName.trim(),
-            phone: profilePhone.trim() || null,
+            full_name: cleanName,
+            phone: cleanPhone,
             avatar_url: profileAvatar || null,
+            updated_at: new Date().toISOString(),
           })
           .eq('id', user.id);
-        await supabase
+        if (userErr) throw userErr;
+
+        // Ensure customer row exists, then update exact columns: address (street), city, state, zip, phone
+        const { data: existingCust, error: custLookupErr } = await supabase
           .from('customers')
-          .update({ address: combinedAddress || null })
-          .eq('user_id', user.id);
+          .select('id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (custLookupErr) throw custLookupErr;
+
+        if (!existingCust?.id) {
+          const custCode = `CUST-${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+          const { error: custInsertErr } = await supabase.from('customers').insert({
+            user_id: user.id,
+            customer_code: custCode,
+            address: cleanStreet,
+            city: cleanCity,
+            state: cleanState,
+            zip: cleanZip,
+          });
+          if (custInsertErr) throw custInsertErr;
+        } else {
+          const { error: custUpdateErr } = await supabase
+            .from('customers')
+            .update({
+              address: cleanStreet,
+              city: cleanCity,
+              state: cleanState,
+              zip: cleanZip,
+            })
+            .eq('user_id', user.id);
+          if (custUpdateErr) throw custUpdateErr;
+        }
       }
       setIsEditingProfile(false);
       setProfileSavedMsg('Profile updated successfully.');
-    } catch {
-      setProfileSavedMsg('Unable to update profile right now.');
+    } catch (err) {
+      setProfileErrorMsg(err?.message || 'Unable to update profile right now.');
     } finally {
       setSavingProfile(false);
     }
@@ -440,7 +546,7 @@ export default function AccountDashboardPage() {
                       className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
                         isEditingProfile
                           ? 'bg-slate-50 dark:bg-black/40 text-slate-900 dark:text-white'
-                          : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                          : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
                       }`}
                     />
                   </div>
@@ -453,7 +559,7 @@ export default function AccountDashboardPage() {
                       type="email"
                       disabled
                       value={user.email || ''}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-white/5 text-slate-500 dark:text-slate-400 cursor-not-allowed"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-medium cursor-not-allowed"
                     />
                   </div>
 
@@ -470,20 +576,26 @@ export default function AccountDashboardPage() {
                       className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
                         isEditingProfile
                           ? 'bg-slate-50 dark:bg-black/40 text-slate-900 dark:text-white'
-                          : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                          : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
                       }`}
                     />
                   </div>
                 </div>
 
-                {/* Jobsite Address Section (matching Dashboard) */}
+                {/* Address Section */}
                 <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] p-5 space-y-4">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] flex items-center justify-center flex-shrink-0">
-                      <MapPin className="w-3.5 h-3.5" />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] flex items-center justify-center flex-shrink-0">
+                        <MapPin className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        Address
+                      </span>
                     </div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                      Jobsite Address
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                      {formatCombinedAddress(profileStreet, profileCity, profileState, profileZip) ||
+                        'No address saved yet'}
                     </span>
                   </div>
 
@@ -500,7 +612,7 @@ export default function AccountDashboardPage() {
                       className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
                         isEditingProfile
                           ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
-                          : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                          : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
                       }`}
                     />
                   </div>
@@ -519,7 +631,7 @@ export default function AccountDashboardPage() {
                         className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
                           isEditingProfile
                             ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
-                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
                         }`}
                       />
                     </div>
@@ -537,7 +649,7 @@ export default function AccountDashboardPage() {
                         className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
                           isEditingProfile
                             ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
-                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
                         }`}
                       />
                     </div>
@@ -555,7 +667,7 @@ export default function AccountDashboardPage() {
                         className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
                           isEditingProfile
                             ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
-                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-600 dark:text-slate-400 cursor-not-allowed'
+                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
                         }`}
                       />
                     </div>
@@ -565,6 +677,11 @@ export default function AccountDashboardPage() {
                 {profileSavedMsg && (
                   <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                     {profileSavedMsg}
+                  </p>
+                )}
+                {profileErrorMsg && (
+                  <p className="text-xs font-semibold text-red-600 dark:text-red-400">
+                    {profileErrorMsg}
                   </p>
                 )}
 
@@ -592,34 +709,72 @@ export default function AccountDashboardPage() {
             </div>
           )}
 
-          {activeTab === 'reservations' && (
+          {activeTab === 'reservations' && (() => {
+            const activeReservations = reservations.filter((r) => !isInstalledSystem(r));
+            const searchTerm = reservationSearch.trim().toLowerCase();
+            const filteredReservations = searchTerm
+              ? activeReservations.filter((r) =>
+                  [
+                    r.queue_position != null ? `#${r.queue_position}` : '',
+                    r.queue_position != null ? String(r.queue_position) : '',
+                    r.batch_code,
+                    r.tonnage,
+                    r.configuration,
+                    r.color_name,
+                    r.status,
+                    r.production_stage,
+                    r.address,
+                    r.scheduled_date,
+                  ]
+                    .filter(Boolean)
+                    .some((val) => String(val).toLowerCase().includes(searchTerm))
+                )
+              : activeReservations;
+
+            return (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-white/10">
                 <div>
                   <h1 className="text-xl font-bold font-serif text-slate-900 dark:text-white flex items-center gap-2">
                     <Layers className="w-5 h-5 text-[#7E8056] dark:text-[#C2B59B]" />
-                    My Reservations ({reservations.length})
+                    My Reservations ({activeReservations.length})
                   </h1>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                     Live queue positions, production stages, and installation schedules.
                   </p>
                 </div>
-                <Link
-                  to="/buyers"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] text-white text-xs font-semibold"
-                >
-                  + New Reservation
-                </Link>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={reservationSearch}
+                      onChange={(e) => setReservationSearch(e.target.value)}
+                      placeholder="Search queue, batch, status, address..."
+                      className="h-9 w-56 sm:w-64 pl-8 pr-7 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black/40 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#7E8056] focus:bg-white dark:focus:bg-black/60 transition-colors"
+                    />
+                    {reservationSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setReservationSearch('')}
+                        aria-label="Clear search"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
 
               {loadingReservations ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400 py-8">
                   Loading your reservations...
                 </p>
-              ) : reservations.length === 0 ? (
+              ) : activeReservations.length === 0 ? (
                 <div className="py-10 text-center space-y-3">
                   <p className="text-sm text-slate-600 dark:text-slate-400">
-                    You haven&apos;t placed any reservations yet.
+                    You haven&apos;t placed any active reservations yet.
                   </p>
                   <Link
                     to="/buyers"
@@ -628,9 +783,22 @@ export default function AccountDashboardPage() {
                     Configure &amp; Reserve <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
+              ) : filteredReservations.length === 0 ? (
+                <div className="py-10 text-center space-y-2">
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                    No reservations match &ldquo;{reservationSearch}&rdquo;.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setReservationSearch('')}
+                    className="text-xs font-semibold text-[#7E8056] hover:underline cursor-pointer"
+                  >
+                    Clear search
+                  </button>
+                </div>
               ) : (
                 <div className="space-y-3">
-                  {reservations.map((res) => (
+                  {filteredReservations.map((res) => (
                     <div
                       key={res.id}
                       className="p-4 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 space-y-2.5 text-xs"
@@ -834,39 +1002,143 @@ export default function AccountDashboardPage() {
                 </div>
               )}
             </div>
-          )}
+            );
+          })()}
 
-          {activeTab === 'system' && (
-            <div className="space-y-5">
-              <div className="pb-4 border-b border-slate-100 dark:border-white/10">
-                <h1 className="text-xl font-bold font-serif text-slate-900 dark:text-white">
-                  My System
-                </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Monitor your modular HVAC unit, bay status, and companion controls.
-                </p>
-              </div>
-              {reservations[0] ? (
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 space-y-2 text-xs">
-                  <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>
-                      Latest Reserved System: {reservations[0].tonnage} · {reservations[0].configuration}
-                    </span>
-                  </div>
-                  <p className="text-slate-600 dark:text-slate-400">
-                    Stage: {reservations[0].production_stage} · Finish: {reservations[0].color_name || 'Standard'}
+          {activeTab === 'system' && (() => {
+            const installedSystems = reservations.filter(isInstalledSystem);
+
+            return (
+              <div className="space-y-5">
+                <div className="pb-4 border-b border-slate-100 dark:border-white/10">
+                  <h1 className="text-xl font-bold font-serif text-slate-900 dark:text-white">
+                    My System ({installedSystems.length})
+                  </h1>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Your successfully installed modular HVAC units.
                   </p>
                 </div>
-              ) : null}
-              <Link
-                to="/my-system"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] text-white text-xs font-semibold"
-              >
-                Open Live System Telemetry <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          )}
+
+                {loadingReservations ? (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 py-8">
+                    Loading your installed systems...
+                  </p>
+                ) : installedSystems.length === 0 ? (
+                  <div className="p-8 rounded-2xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 text-center space-y-3">
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      No installed systems yet
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                      Once your HVAC unit completes installation, it will appear here.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSearchParams({ tab: 'reservations' })}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white hover:bg-slate-100 dark:bg-white/10 dark:hover:bg-white/15 text-slate-800 dark:text-white text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                      View My Reservations <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {installedSystems.map((sys) => (
+                      <div
+                        key={sys.id}
+                        className="p-4 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 space-y-2.5 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] font-mono font-bold text-[11px]">
+                              Queue #{sys.queue_position || '—'}
+                            </span>
+                            {sys.batch_code ? (
+                              <span className="px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-mono font-semibold text-[11px]">
+                                Batch: {sys.batch_code}
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 font-mono text-[10.5px]">
+                                Pending Batch
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold text-[10.5px]">
+                              {sys.fee_status === 'Paid' ? `Paid $${sys.deposit_paid || 200}` : sys.fee_status || 'Fully Paid'}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-slate-900/10 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-semibold text-[10.5px]">
+                              {sys.status || 'Completed'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11.5px] text-slate-700 dark:text-slate-300">
+                          <div>
+                            <span className="text-slate-500 dark:text-slate-400">System: </span>
+                            <span className="font-semibold text-slate-900 dark:text-white">
+                              {sys.tonnage} · {sys.configuration}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-500 dark:text-slate-400">Finish: </span>
+                            <span className="font-semibold text-slate-900 dark:text-white">
+                              {sys.color_name || 'Standard'}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-500 dark:text-slate-400">Stage: </span>
+                            <span className="font-semibold text-slate-900 dark:text-white">
+                              {sys.production_stage || 'Installed'}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-500 dark:text-slate-400">Install Window: </span>
+                            <span className="font-semibold text-slate-900 dark:text-white">
+                              {sys.scheduled_date
+                                ? `${sys.scheduled_date}${sys.installation_time_slot ? ` (${sys.installation_time_slot})` : ''}`
+                                : 'Installed'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {sys.address && (
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Service Address: {sys.address}
+                          </div>
+                        )}
+
+                        <div className="pt-2.5 mt-1 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+                          <Link
+                            to={`/my-reservations/${sys.id}`}
+                            state={{ reservation: sys, assignedContractor }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-white/10 border border-slate-200 dark:border-white/15 hover:border-[#7E8056] text-slate-800 dark:text-white text-[11px] font-semibold transition-colors"
+                          >
+                            <span>View Details</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </Link>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to={`/my-reservations/${sys.id}`}
+                              state={{ reservation: sys, assignedContractor }}
+                              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-[11px] font-semibold transition-colors"
+                            >
+                              Receipt &amp; Warranty
+                            </Link>
+                            <Link
+                              to="/reservations"
+                              className="px-3 py-1.5 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] text-white text-[11px] font-semibold transition-colors"
+                            >
+                              Book Maintenance
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {activeTab === 'configure' && (
             <div className="space-y-5">

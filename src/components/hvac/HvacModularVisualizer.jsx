@@ -42,9 +42,11 @@ export default function HvacModularVisualizer({
   };
 
   return (
-    <div className="relative w-full rounded-2xl overflow-hidden bg-gradient-to-b from-[#1E2125] to-[#141618] border border-white/10 p-4 md:p-6 shadow-2xl">
+    <div className="relative w-full rounded-2xl overflow-hidden bg-gradient-to-br from-[#21252B] via-[#17191D] to-[#111316] border border-white/15 p-4 md:p-6 shadow-[0_22px_50px_-18px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.16)] antialiased">
+      {/* Subtle Glass Specular Shine */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.07] via-transparent to-black/20" />
       {/* Top visualizer status bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-white/10">
+      <div className="relative flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-white/10">
         <div className="flex items-center gap-2">
           <span className="relative flex h-2.5 w-2.5">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#A4A77E] opacity-75"></span>
@@ -55,13 +57,17 @@ export default function HvacModularVisualizer({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-300">
-          <span className="px-2.5 py-0.5 rounded bg-black/40 border border-white/10 text-[11px]">
-            Finish: <span className="font-semibold text-[#A4A77E]">{finishType}</span>
+        <div className="flex items-center gap-2 text-xs text-slate-200">
+          <span className="px-2.5 py-0.5 rounded-md bg-white/[0.06] backdrop-blur-md border border-white/15 text-[11px] font-medium">
+            Finish:{' '}
+            <span className="font-semibold text-[#C2C69B]">
+              {finishType || 'Select Finish'}
+            </span>
           </span>
-          {textureType !== 'Smooth' && (
-            <span className="px-2.5 py-0.5 rounded bg-black/40 border border-white/10 text-[11px]">
-              Texture: <span className="font-semibold text-[#C2B59B]">{textureType}</span>
+          {textureType && textureType !== 'Smooth' && (
+            <span className="px-2.5 py-0.5 rounded-md bg-white/[0.06] backdrop-blur-md border border-white/15 text-[11px] font-medium">
+              Texture:{' '}
+              <span className="font-semibold text-[#C2B59B]">{textureType}</span>
             </span>
           )}
         </div>
