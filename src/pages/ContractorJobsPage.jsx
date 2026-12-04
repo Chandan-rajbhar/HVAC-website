@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -48,7 +49,8 @@ const INITIAL_CONTRACTOR_JOBS = [
 
 export default function ContractorJobsPage() {
   const { user } = useAuth();
-  const [jobs, setJobs] = useState(INITIAL_CONTRACTOR_JOBS);
+  const [jobs, setJobs] = useState(isSupabaseConfigured ? [] : INITIAL_CONTRACTOR_JOBS);
+  const [contractorId, setContractorId] = useState(null);
   const [selectedJob, setSelectedJob] = useState(null);
   const [reportJob, setReportJob] = useState(null);
   const [reportNote, setReportNote] = useState('');
@@ -60,6 +62,59 @@ export default function ContractorJobsPage() {
       return [];
     }
   });
+
+  useEffect(() => {
+    let active = true;
+    const loadAssignedJobs = async () => {
+      if (!isSupabaseConfigured || !supabase || !user?.id) return;
+      try {
+        const { data: contractorRow } = await supabase
+          .from('contractors')
+          .select('id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (!contractorRow?.id || !active) return;
+        setContractorId(contractorRow.id);
+
+        const { data: resRows, error } = await supabase
+          .from('reservations')
+          .select('*')
+          .eq('assigned_contractor_id', contractorRow.id)
+          .neq('status', 'Cancelled')
+          .order('scheduled_date', { ascending: true });
+
+        if (!error && Array.isArray(resRows) && active) {
+          setJobs(
+            resRows.map((r) => ({
+              id: r.id,
+              reservationId: r.id,
+              customer: r.customer_name || 'Customer',
+              title: `${r.capacity_tonnage || '3.0 Ton'} ${r.orientation || 'Upflow'} • ${r.production_stage || 'Scheduled'}`,
+              address: [r.address, r.region].filter(Boolean).join(', ') || 'Address pending',
+              date: r.scheduled_date || 'TBD',
+              timeSlot: r.installation_time_slot || 'TBD',
+              status:
+                r.status === 'Completed' || (r.production_stage || '').toLowerCase() === 'installed'
+                  ? 'Completed'
+                  : r.status || 'Scheduled',
+              clearance: 'Cleared',
+              system: `NO-TECH • ${r.capacity_tonnage || '3.0 Ton'} ${r.orientation || 'Upflow'}`,
+              notes:
+                r.notes ||
+                'Verify site specs, install unit, scan RFID tags (1-4), and submit QC.',
+            }))
+          );
+        }
+      } catch {
+        // non-fatal
+      }
+    };
+    loadAssignedJobs();
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   const getCustomerPreliminary = (job) => {
     if (job?.preliminary_compatibility) return job.preliminary_compatibility;
@@ -96,13 +151,32 @@ export default function ContractorJobsPage() {
     );
   };
 
-  const handleSubmitReport = (e) => {
+  const handleSubmitReport = async (e) => {
     e.preventDefault();
     if (!reportJob) return;
+    const finalNote = reportNote.trim() || reportJob.notes;
+    if (isSupabaseConfigured && supabase && reportJob.reservationId) {
+      try {
+        await supabase.from('installations_qc').insert({
+          job_code: `QC-${Date.now().toString().slice(-6)}`,
+          reservation_id: reportJob.reservationId,
+          contractor_id: contractorId,
+          contractor_name: user?.name || 'Contractor',
+          customer_name: reportJob.customer,
+          location: reportJob.address,
+          scheduled_date: reportJob.date && reportJob.date !== 'TBD' ? reportJob.date : null,
+          time_slot: reportJob.timeSlot !== 'TBD' ? reportJob.timeSlot : null,
+          qc_status: 'Pending Review',
+          notes: finalNote,
+        });
+      } catch {
+        // non-fatal
+      }
+    }
     setJobs((prev) =>
       prev.map((j) =>
         j.id === reportJob.id
-          ? { ...j, status: 'Completed', notes: reportNote.trim() || j.notes }
+          ? { ...j, status: 'Completed', notes: finalNote }
           : j
       )
     );

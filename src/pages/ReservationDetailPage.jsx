@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
-import { TIME_SLOTS } from '../data/mockData';
 import { Button } from '../components/ui/button';
 import {
   Select,
@@ -100,7 +99,9 @@ export default function ReservationDetailPage() {
   const [showScheduleForm, setShowScheduleForm] = useState(false);
   const [datePopoverOpen, setDatePopoverOpen] = useState(false);
   const [schedDate, setSchedDate] = useState('2026-12-20');
-  const [schedSlot, setSchedSlot] = useState(TIME_SLOTS[0]);
+  const [schedSlot, setSchedSlot] = useState('');
+  const [availableSlots, setAvailableSlots] = useState([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
 
   // Card Payment modal state
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -128,9 +129,35 @@ export default function ReservationDetailPage() {
           setReservation(data);
           if (data.scheduled_date) setSchedDate(data.scheduled_date);
           if (data.installation_time_slot) setSchedSlot(data.installation_time_slot);
+          if (data.assigned_contractor_name) {
+            setAssignedContractor(data.assigned_contractor_name);
+          }
         }
 
-        if (user?.id) {
+        const resRegion = (data?.region || reservation?.region || '').trim().toLowerCase();
+        setLoadingSlots(true);
+        const { data: slotsData, error: slotsErr } = await supabase
+          .from('scheduling_slots')
+          .select('*')
+          .neq('status', 'Disabled')
+          .order('start_time', { ascending: true });
+        if (!slotsErr && Array.isArray(slotsData) && active) {
+          const filtered = slotsData.filter((s) => {
+            const slotRegion = (s.region || 'All Regions').trim().toLowerCase();
+            const regionMatch = !resRegion || slotRegion === 'all regions' || slotRegion === resRegion;
+            const hasCapacity = Number(s.booked_jobs || 0) < Number(s.capacity || 0) && s.status !== 'Full';
+            const isCurrentSlot =
+              (data?.installation_time_slot || reservation?.installation_time_slot) === s.time_window;
+            return regionMatch && (hasCapacity || isCurrentSlot);
+          });
+          setAvailableSlots(filtered);
+          if (!data?.installation_time_slot && filtered.length > 0) {
+            setSchedSlot((prev) => prev || filtered[0].time_window);
+          }
+        }
+        if (active) setLoadingSlots(false);
+
+        if (user?.id && !data?.assigned_contractor_name) {
           const { data: custRow } = await supabase
             .from('customers')
             .select('assigned_contractor_name')
@@ -235,6 +262,46 @@ export default function ReservationDetailPage() {
   const isOnHold = status === 'On Hold';
   const isCancelled = status === 'Cancelled';
 
+  const syncSlotBookingCount = async (timeWindow, delta) => {
+    if (!isSupabaseConfigured || !supabase || !timeWindow || !delta) return;
+    const resRegion = (reservation?.region || '').trim().toLowerCase();
+    const { data: slotRows } = await supabase
+      .from('scheduling_slots')
+      .select('*')
+      .eq('time_window', timeWindow);
+    if (!Array.isArray(slotRows) || slotRows.length === 0) return;
+
+    const targetSlot =
+      slotRows.find((s) => (s.region || '').trim().toLowerCase() === resRegion) ||
+      slotRows.find((s) => (s.region || '').trim().toLowerCase() === 'all regions') ||
+      slotRows[0];
+    if (!targetSlot) return;
+
+    const capacity = Number(targetSlot.capacity || 0);
+    const nextBooked = Math.max(0, Number(targetSlot.booked_jobs || 0) + delta);
+    let nextStatus = targetSlot.status || 'Open';
+    if (nextStatus !== 'Disabled') {
+      if (capacity > 0 && nextBooked >= capacity) {
+        nextStatus = 'Full';
+      } else if (capacity > 0 && nextBooked / capacity >= 0.8) {
+        nextStatus = 'Almost Full';
+      } else {
+        nextStatus = 'Open';
+      }
+    }
+
+    await supabase
+      .from('scheduling_slots')
+      .update({ booked_jobs: nextBooked, status: nextStatus })
+      .eq('id', targetSlot.id);
+
+    setAvailableSlots((prev) =>
+      prev.map((s) =>
+        s.id === targetSlot.id ? { ...s, booked_jobs: nextBooked, status: nextStatus } : s
+      )
+    );
+  };
+
   const handleCancelReservation = async () => {
     setErrorMsg('');
     setFeedbackMsg('');
@@ -246,6 +313,9 @@ export default function ReservationDetailPage() {
           .update({ status: 'Cancelled' })
           .eq('id', reservation.id);
         if (error) throw error;
+        if (reservation.status === 'Scheduled' && reservation.installation_time_slot) {
+          await syncSlotBookingCount(reservation.installation_time_slot, -1);
+        }
       }
       setReservation((prev) => ({ ...prev, status: 'Cancelled' }));
       setFeedbackMsg('Reservation cancelled. Your $200 refundable deposit will be returned to your original payment method.');
@@ -321,8 +391,14 @@ export default function ReservationDetailPage() {
     e.preventDefault();
     setErrorMsg('');
     setFeedbackMsg('');
+    if (!schedSlot || schedSlot === '__none') {
+      setErrorMsg('Please select an available 3-hour arrival window.');
+      return;
+    }
     setActionLoading(true);
     try {
+      const previousSlot =
+        reservation.status === 'Scheduled' ? reservation.installation_time_slot : null;
       if (isSupabaseConfigured && supabase) {
         const { error } = await supabase
           .from('reservations')
@@ -335,6 +411,13 @@ export default function ReservationDetailPage() {
           })
           .eq('id', reservation.id);
         if (error) throw error;
+
+        if (previousSlot && previousSlot !== schedSlot) {
+          await syncSlotBookingCount(previousSlot, -1);
+          await syncSlotBookingCount(schedSlot, 1);
+        } else if (!previousSlot) {
+          await syncSlotBookingCount(schedSlot, 1);
+        }
       }
       setReservation((prev) => ({
         ...prev,
@@ -667,11 +750,27 @@ export default function ReservationDetailPage() {
                         <SelectValue placeholder="Select arrival window" />
                       </SelectTrigger>
                       <SelectContent>
-                        {TIME_SLOTS.map((slot) => (
-                          <SelectItem key={slot} value={slot}>
-                            {slot}
+                        {loadingSlots ? (
+                          <SelectItem value="__loading" disabled>
+                            Loading available windows...
                           </SelectItem>
-                        ))}
+                        ) : availableSlots.length === 0 ? (
+                          <SelectItem value="__none" disabled>
+                            No open time slots available for your region
+                          </SelectItem>
+                        ) : (
+                          availableSlots.map((slot) => {
+                            const remaining = Math.max(
+                              0,
+                              Number(slot.capacity || 0) - Number(slot.booked_jobs || 0)
+                            );
+                            return (
+                              <SelectItem key={slot.id} value={slot.time_window}>
+                                {slot.time_window} ({remaining} left)
+                              </SelectItem>
+                            );
+                          })
+                        )}
                       </SelectContent>
                     </Select>
                   </div>

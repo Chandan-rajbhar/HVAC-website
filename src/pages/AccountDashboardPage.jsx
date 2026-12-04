@@ -17,16 +17,19 @@ import {
   X,
   MapPin,
   Search,
+  Briefcase,
+  Radio,
 } from 'lucide-react';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 const TABS = [
   { id: 'profile', label: 'My Profile', icon: User },
-  { id: 'reservations', label: 'My Reservations', icon: Calendar, roles: ['customer', 'contractor'] },
+  { id: 'reservations', label: 'My Reservations', icon: Calendar, roles: ['customer'] },
+  { id: 'contractor-jobs', label: 'My Jobs', icon: Briefcase, roles: ['contractor'] },
   { id: 'system', label: 'My System', icon: Cpu, roles: ['customer'] },
   { id: 'contractor', label: 'Assigned Contractor', icon: HardHat, roles: ['customer'] },
-  { id: 'support', label: '24x7 Customer Care', icon: Headphones },
+  { id: 'support', label: '24x7 Customer Care', icon: Headphones, roles: ['customer', 'investor'] },
 ];
 
 const isInstalledSystem = (r) => {
@@ -45,7 +48,8 @@ export default function AccountDashboardPage() {
   const { user, updateProfile, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'reservations';
+  const defaultTab = user?.role === 'contractor' ? 'profile' : 'reservations';
+  const activeTab = searchParams.get('tab') || defaultTab;
 
   // Profile form state
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -66,6 +70,24 @@ export default function AccountDashboardPage() {
   const [reservations, setReservations] = useState([]);
   const [reservationSearch, setReservationSearch] = useState('');
   const [loadingReservations, setLoadingReservations] = useState(false);
+  const [contractorJobs, setContractorJobs] = useState([]);
+  const [loadingContractorJobs, setLoadingContractorJobs] = useState(false);
+  const [contractorRecordId, setContractorRecordId] = useState(null);
+  const [rfidJobId, setRfidJobId] = useState('');
+  const [rfidMode, setRfidMode] = useState('all4'); // 'all4' | 'single'
+  const [rfidSingleBay, setRfidSingleBay] = useState('Bay 01: Blower Compartment');
+  const [rfidSingleTag, setRfidSingleTag] = useState('');
+  const [rfidBayTags, setRfidBayTags] = useState({
+    bay1: '',
+    bay2: '',
+    bay3: '',
+    bay4: '',
+  });
+  const [rfidAirflow, setRfidAirflow] = useState('1200');
+  const [rfidReturnTemp, setRfidReturnTemp] = useState('74');
+  const [rfidSupplyTemp, setRfidSupplyTemp] = useState('55');
+  const [rfidSubmitting, setRfidSubmitting] = useState(false);
+  const [rfidMsg, setRfidMsg] = useState('');
   const [assignedContractor, setAssignedContractor] = useState('');
 
   const parseAddressParts = (raw) => {
@@ -200,6 +222,31 @@ export default function AccountDashboardPage() {
         const { data, error } = await query;
         if (!error && active) {
           setReservations(data || []);
+        }
+
+        if (user?.role === 'contractor' && user?.id) {
+          if (active) setLoadingContractorJobs(true);
+          const { data: contractorRow } = await supabase
+            .from('contractors')
+            .select('id')
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+          if (contractorRow?.id) {
+            if (active) setContractorRecordId(contractorRow.id);
+            const { data: assignedData, error: assignedErr } = await supabase
+              .from('reservations')
+              .select('*')
+              .eq('assigned_contractor_id', contractorRow.id)
+              .neq('status', 'Cancelled')
+              .order('scheduled_date', { ascending: true });
+            if (!assignedErr && active) {
+              const list = assignedData || [];
+              setContractorJobs(list);
+              if (list.length > 0) setRfidJobId((prev) => prev || list[0].id);
+            }
+          }
+          if (active) setLoadingContractorJobs(false);
         }
       } catch {
         // non-fatal
@@ -409,7 +456,7 @@ export default function AccountDashboardPage() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setSearchParams({ tab: tab.id })}
+                  onClick={() => (tab.to ? navigate(tab.to) : setSearchParams({ tab: tab.id }))}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
                     isActive
                       ? 'bg-[#7E8056] text-white shadow-sm'
@@ -1092,6 +1139,358 @@ export default function AccountDashboardPage() {
               >
                 View Contractor Details <ArrowRight className="w-3.5 h-3.5" />
               </Link>
+            </div>
+          )}
+
+          {activeTab === 'contractor-jobs' && (
+            <div className="space-y-5">
+              <div className="pb-4 border-b border-slate-100 dark:border-white/10">
+                <h1 className="text-xl font-bold font-serif text-slate-900 dark:text-white">
+                  My Jobs ({contractorJobs.length})
+                </h1>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Assigned installation orders, scheduled 3-hour windows, and on-site RFID / QC submission.
+                </p>
+              </div>
+
+              {rfidMsg && (
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+                  {rfidMsg}
+                </div>
+              )}
+
+              {loadingContractorJobs ? (
+                <p className="text-xs text-slate-500 dark:text-slate-400 py-8">
+                  Loading assigned jobs...
+                </p>
+              ) : contractorJobs.length === 0 ? (
+                <div className="p-8 rounded-2xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 text-center space-y-2">
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    No jobs assigned yet
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                    Once an admin assigns you to a customer&apos;s scheduled installation, it will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {contractorJobs.map((job) => {
+                    const isOpenForQc = rfidJobId === job.id;
+                    return (
+                      <div
+                        key={job.id}
+                        className="p-4 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 space-y-3 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-sm text-slate-900 dark:text-white">
+                              {job.customer_name || 'Customer'}
+                            </span>
+                            {job.batch_code && (
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] font-mono font-bold text-[11px]">
+                                {job.batch_code}
+                              </span>
+                            )}
+                            <span className="px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-semibold text-[11px]">
+                              {job.status || 'Scheduled'}
+                            </span>
+                          </div>
+                          <span className="text-[11px] font-semibold text-[#7E8056] dark:text-[#C2B59B]">
+                            Stage: {job.production_stage || 'Ready'}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                          <div className="flex items-start gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-[#7E8056] flex-shrink-0 mt-0.5" />
+                            <span>{[job.address, job.region].filter(Boolean).join(', ') || 'Address pending'}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 font-mono">
+                            <Calendar className="w-3.5 h-3.5 text-[#7E8056] flex-shrink-0" />
+                            <span>
+                              {job.scheduled_date || 'Date TBD'}
+                              {job.installation_time_slot ? ` (${job.installation_time_slot})` : ''}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Layers className="w-3.5 h-3.5 text-[#7E8056] flex-shrink-0" />
+                            <span>
+                              {job.tonnage || '3.0 Ton'} • {job.configuration || 'Upflow'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRfidMsg('');
+                              setRfidJobId(isOpenForQc ? '' : job.id);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] text-white font-semibold text-[11px] cursor-pointer transition-colors"
+                          >
+                            <Radio className="w-3.5 h-3.5" />
+                            <span>{isOpenForQc ? 'Close RFID & QC Form' : 'Submit RFID & QC'}</span>
+                          </button>
+                          <Link
+                            to={`/contractor/rfid?customer=${encodeURIComponent(job.id)}`}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 font-semibold text-[11px] hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                          >
+                            <Camera className="w-3.5 h-3.5" />
+                            <span>Open Camera Scanner</span>
+                          </Link>
+                        </div>
+
+                        {isOpenForQc && (
+                          <form
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              setRfidMsg('');
+                              if (!isSupabaseConfigured || !supabase) return;
+                              setRfidSubmitting(true);
+                              try {
+                                const nowIso = new Date().toISOString();
+                                const bays = [
+                                  { key: 'bay1', label: 'Bay 01: Blower Compartment', prefix: 'C1' },
+                                  { key: 'bay2', label: 'Bay 02: Heating Compartment', prefix: 'C2' },
+                                  { key: 'bay3', label: 'Bay 03: Evaporator Coil', prefix: 'C3' },
+                                  { key: 'bay4', label: 'Bay 04: Filtration & Diagnostics', prefix: 'C4' },
+                                ];
+                                const rfidLogs =
+                                  rfidMode === 'single'
+                                    ? [
+                                        {
+                                          bay: rfidSingleBay,
+                                          newTag:
+                                            rfidSingleTag.trim() ||
+                                            `RFID-NT-${Math.floor(1000 + Math.random() * 9000)}`,
+                                          scannedAt: nowIso,
+                                        },
+                                      ]
+                                    : bays.map((b) => ({
+                                        bay: b.label,
+                                        newTag:
+                                          (rfidBayTags[b.key] || '').trim() ||
+                                          `RFID-NT-${Math.floor(1000 + Math.random() * 9000)}-${b.prefix}`,
+                                        scannedAt: nowIso,
+                                      }));
+
+                                const cfmVal = Number(rfidAirflow) || 1200;
+                                const retVal = Number(rfidReturnTemp) || 74;
+                                const supVal = Number(rfidSupplyTemp) || 55;
+                                const deltaVal = Number((retVal - supVal).toFixed(2));
+                                const { error } = await supabase.from('installations_qc').insert({
+                                  job_code: `QC-${Date.now().toString().slice(-6)}`,
+                                  reservation_id: job.id,
+                                  contractor_id: contractorRecordId,
+                                  contractor_name: user?.name || 'Contractor',
+                                  customer_name: job.customer_name || 'Customer',
+                                  location: [job.address, job.region].filter(Boolean).join(', ') || null,
+                                  scheduled_date: job.scheduled_date || null,
+                                  time_slot: job.installation_time_slot || null,
+                                  airflow_cfm: cfmVal,
+                                  return_temp: retVal,
+                                  supply_temp: supVal,
+                                  delta_t: deltaVal,
+                                  rfid_logs: rfidLogs,
+                                  completion_photos: ['rfid-bay-verified.jpg'],
+                                  qc_status: 'Pending Review',
+                                  notes:
+                                    rfidMode === 'single'
+                                      ? `Single bay verified: ${rfidLogs[0].bay} (${rfidLogs[0].newTag})`
+                                      : `All 4 bays verified (${rfidLogs.map((l) => l.newTag).join(', ')})`,
+                                });
+                                if (error) throw error;
+                                setRfidBayTags({ bay1: '', bay2: '', bay3: '', bay4: '' });
+                                setRfidSingleTag('');
+                                setRfidJobId('');
+                                setRfidMsg(
+                                  rfidMode === 'single'
+                                    ? `Submitted ${rfidLogs[0].bay} (${rfidLogs[0].newTag}) for ${job.customer_name || 'Customer'}. Pending Compliance QC review.`
+                                    : `Submitted all 4 bays & QC telemetry for ${job.customer_name || 'Customer'}. Pending Compliance QC review.`
+                                );
+                              } catch (err) {
+                                setRfidMsg(err?.message || 'Unable to submit RFID QC log.');
+                              } finally {
+                                setRfidSubmitting(false);
+                              }
+                            }}
+                            className="mt-2 pt-3 border-t border-slate-200/80 dark:border-white/10 space-y-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/70 dark:bg-white/10">
+                                <button
+                                  type="button"
+                                  onClick={() => setRfidMode('all4')}
+                                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
+                                    rfidMode === 'all4'
+                                      ? 'bg-[#7E8056] text-white'
+                                      : 'text-slate-600 dark:text-slate-300'
+                                  }`}
+                                >
+                                  New Unit (All 4 Bays)
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setRfidMode('single')}
+                                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
+                                    rfidMode === 'single'
+                                      ? 'bg-[#7E8056] text-white'
+                                      : 'text-slate-600 dark:text-slate-300'
+                                  }`}
+                                >
+                                  Single Bay Swap
+                                </button>
+                              </div>
+
+                              {rfidMode === 'all4' && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setRfidBayTags({
+                                      bay1: `RFID-NT-${Math.floor(1000 + Math.random() * 9000)}-C1`,
+                                      bay2: `RFID-NT-${Math.floor(1000 + Math.random() * 9000)}-C2`,
+                                      bay3: `RFID-NT-${Math.floor(1000 + Math.random() * 9000)}-C3`,
+                                      bay4: `RFID-NT-${Math.floor(1000 + Math.random() * 9000)}-C4`,
+                                    })
+                                  }
+                                  className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold text-[10.5px] hover:bg-slate-100 dark:hover:bg-white/15 cursor-pointer"
+                                >
+                                  Scan All 4 Bays
+                                </button>
+                              )}
+                            </div>
+
+                            {rfidMode === 'single' ? (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                  <label className="font-semibold text-slate-700 dark:text-slate-300 block text-[11px]">
+                                    Compartment Bay
+                                  </label>
+                                  <select
+                                    value={rfidSingleBay}
+                                    onChange={(e) => setRfidSingleBay(e.target.value)}
+                                    className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-black/60 text-slate-900 dark:text-white text-xs"
+                                  >
+                                    <option value="Bay 01: Blower Compartment">Bay 01: Blower Compartment</option>
+                                    <option value="Bay 02: Heating Compartment">Bay 02: Heating Compartment</option>
+                                    <option value="Bay 03: Evaporator Coil">Bay 03: Evaporator Coil</option>
+                                    <option value="Bay 04: Filtration & Diagnostics">Bay 04: Filtration &amp; Diagnostics</option>
+                                  </select>
+                                </div>
+                                <div className="space-y-1">
+                                  <label className="font-semibold text-slate-700 dark:text-slate-300 block text-[11px]">
+                                    RFID Tag ID
+                                  </label>
+                                  <div className="flex items-center gap-1.5">
+                                    <input
+                                      type="text"
+                                      placeholder="Scan or enter RFID Tag ID"
+                                      value={rfidSingleTag}
+                                      onChange={(e) => setRfidSingleTag(e.target.value)}
+                                      className="flex-1 h-9 px-3 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-black/60 text-slate-900 dark:text-white font-mono text-xs"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setRfidSingleTag(`RFID-NT-${Math.floor(1000 + Math.random() * 9000)}`)
+                                      }
+                                      className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold text-[11px] hover:bg-slate-100 dark:hover:bg-white/15 cursor-pointer flex-shrink-0"
+                                    >
+                                      Scan
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {[
+                                  { key: 'bay1', label: 'Bay 01: Blower Compartment', prefix: 'C1' },
+                                  { key: 'bay2', label: 'Bay 02: Heating Compartment', prefix: 'C2' },
+                                  { key: 'bay3', label: 'Bay 03: Evaporator Coil', prefix: 'C3' },
+                                  { key: 'bay4', label: 'Bay 04: Filtration & Diagnostics', prefix: 'C4' },
+                                ].map((b) => (
+                                  <div key={b.key} className="space-y-1">
+                                    <label className="font-semibold text-slate-700 dark:text-slate-300 block text-[11px]">
+                                      {b.label}
+                                    </label>
+                                    <div className="flex items-center gap-1.5">
+                                      <input
+                                        type="text"
+                                        placeholder={`Scan or enter ${b.prefix} tag`}
+                                        value={rfidBayTags[b.key]}
+                                        onChange={(e) =>
+                                          setRfidBayTags((prev) => ({ ...prev, [b.key]: e.target.value }))
+                                        }
+                                        className="flex-1 h-9 px-3 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-black/60 text-slate-900 dark:text-white font-mono text-xs"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setRfidBayTags((prev) => ({
+                                            ...prev,
+                                            [b.key]: `RFID-NT-${Math.floor(1000 + Math.random() * 9000)}-${b.prefix}`,
+                                          }))
+                                        }
+                                        className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold text-[11px] hover:bg-slate-100 dark:hover:bg-white/15 cursor-pointer flex-shrink-0"
+                                      >
+                                        Scan
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 items-end">
+                              <div className="space-y-1">
+                                <label className="font-semibold text-slate-700 dark:text-slate-300 block text-[11px]">
+                                  Airflow (CFM)
+                                </label>
+                                <input
+                                  type="number"
+                                  value={rfidAirflow}
+                                  onChange={(e) => setRfidAirflow(e.target.value)}
+                                  className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-black/60 text-slate-900 dark:text-white font-mono text-xs"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="font-semibold text-slate-700 dark:text-slate-300 block text-[11px]">
+                                  Return (°F)
+                                </label>
+                                <input
+                                  type="number"
+                                  value={rfidReturnTemp}
+                                  onChange={(e) => setRfidReturnTemp(e.target.value)}
+                                  className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-black/60 text-slate-900 dark:text-white font-mono text-xs"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="font-semibold text-slate-700 dark:text-slate-300 block text-[11px]">
+                                  Supply (°F)
+                                </label>
+                                <input
+                                  type="number"
+                                  value={rfidSupplyTemp}
+                                  onChange={(e) => setRfidSupplyTemp(e.target.value)}
+                                  className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-black/60 text-slate-900 dark:text-white font-mono text-xs"
+                                />
+                              </div>
+                              <button
+                                type="submit"
+                                disabled={rfidSubmitting}
+                                className="col-span-3 sm:col-span-1 h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 disabled:opacity-50 text-white font-semibold text-xs cursor-pointer transition-colors"
+                              >
+                                {rfidSubmitting ? 'Submitting...' : 'Confirm & Submit QC'}
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { CONTRACTOR_QUESTIONNAIRE } from '../data/mockData';
 import { useAuth } from '../context/AuthContext';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { Card, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 
@@ -34,7 +35,7 @@ export default function ContractorQuizPage() {
     }));
   };
 
-  const handleQuizSubmit = () => {
+  const handleQuizSubmit = async () => {
     let score = 0;
     CONTRACTOR_QUESTIONNAIRE.forEach((q) => {
       const selectedOptIdx = userAnswers[q.id];
@@ -45,6 +46,17 @@ export default function ContractorQuizPage() {
     setQuizScore(score);
     setQuizSubmitted(true);
     setShowResultsSummary(true);
+
+    if (isSupabaseConfigured && supabase && user?.id) {
+      try {
+        await supabase
+          .from('contractors')
+          .update({ questionnaire_score: score })
+          .eq('user_id', user.id);
+      } catch {
+        // non-fatal
+      }
+    }
   };
 
   const handleRetake = () => {

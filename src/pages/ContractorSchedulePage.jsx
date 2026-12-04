@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Calendar,
@@ -16,10 +16,17 @@ import {
   ShieldAlert
 } from 'lucide-react';
 import { TIME_SLOTS } from '../data/mockData';
+import { useAuth } from '../context/AuthContext';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 
 export default function ContractorSchedulePage() {
-  const [appointments, setAppointments] = useState([
+  const { user } = useAuth();
+  const [slotOptions, setSlotOptions] = useState(TIME_SLOTS);
+  const [appointments, setAppointments] = useState(
+    isSupabaseConfigured
+      ? []
+      : [
     {
       id: 'inst-101',
       customer: 'Robert Chen',
@@ -55,6 +62,61 @@ export default function ContractorSchedulePage() {
     }
   ]);
 
+  useEffect(() => {
+    let active = true;
+    const loadSchedule = async () => {
+      if (!isSupabaseConfigured || !supabase) return;
+      try {
+        const { data: slotsData } = await supabase
+          .from('scheduling_slots')
+          .select('time_window')
+          .neq('status', 'Disabled')
+          .order('start_time', { ascending: true });
+        if (active && Array.isArray(slotsData) && slotsData.length > 0) {
+          setSlotOptions(slotsData.map((s) => s.time_window));
+          setNewSlot((prev) => prev || slotsData[0].time_window);
+        }
+
+        if (!user?.id) return;
+        const { data: contractorRow } = await supabase
+          .from('contractors')
+          .select('id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (!contractorRow?.id || !active) return;
+
+        const { data: resRows, error } = await supabase
+          .from('reservations')
+          .select('*')
+          .eq('assigned_contractor_id', contractorRow.id)
+          .neq('status', 'Cancelled')
+          .order('scheduled_date', { ascending: true });
+
+        if (!error && Array.isArray(resRows) && active) {
+          setAppointments(
+            resRows.map((r) => ({
+              id: r.id,
+              customer: r.customer_name || 'Customer',
+              phone: r.customer_phone || 'On file',
+              address: [r.address, r.region].filter(Boolean).join(', ') || 'Address pending',
+              system: `${r.capacity_tonnage || '3.0 Ton'} ${r.orientation || 'Upflow'} (${r.color || 'Standard'})`,
+              date: r.scheduled_date || 'TBD',
+              timeSlot: r.installation_time_slot || 'TBD',
+              status: r.status || 'Scheduled',
+              bayWork: `${r.production_stage || 'Ready'} • Full Modular Install`,
+            }))
+          );
+        }
+      } catch {
+        // non-fatal
+      }
+    };
+    loadSchedule();
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
   // Shift calendar dates & selected day filter
   const shiftDates = [
     { day: 'TUE', num: '15', date: '2026-12-15' },
@@ -77,8 +139,21 @@ export default function ContractorSchedulePage() {
     setRescheduleModalOpen(true);
   };
 
-  const handleConfirmReschedule = () => {
+  const handleConfirmReschedule = async () => {
     if (!selectedAppt) return;
+    if (isSupabaseConfigured && supabase) {
+      try {
+        await supabase
+          .from('reservations')
+          .update({
+            scheduled_date: newDate,
+            installation_time_slot: newSlot,
+          })
+          .eq('id', selectedAppt.id);
+      } catch {
+        // non-fatal
+      }
+    }
     setAppointments(prev =>
       prev.map(a =>
         a.id === selectedAppt.id
@@ -180,7 +255,7 @@ export default function ContractorSchedulePage() {
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">24/7 Dispatch</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {TIME_SLOTS.map((slot) => {
+              {slotOptions.map((slot) => {
                 const assigned = appointments.find(
                   (a) =>
                     a.timeSlot === slot &&

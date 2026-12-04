@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import {
   Radio,
@@ -14,12 +14,18 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { COMPARTMENTS } from '../data/mockData';
+import { useAuth } from '../context/AuthContext';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 
 export default function ContractorRfidPage() {
+  const { user } = useAuth();
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
   const initialCustomer = searchParams.get('customer') || 'Robert Chen (Dallas, TX)';
+
+  const [assignedReservations, setAssignedReservations] = useState([]);
+  const [contractorInfo, setContractorInfo] = useState({ id: null, name: '' });
 
   // 9-Step interactive RFID scanning workflow (PDF Section 9)
   const [selectedCustomer, setSelectedCustomer] = useState(initialCustomer);
@@ -38,6 +44,41 @@ export default function ContractorRfidPage() {
     }
   ]);
 
+  useEffect(() => {
+    let active = true;
+    const loadAssigned = async () => {
+      if (!isSupabaseConfigured || !supabase || !user?.id) return;
+      try {
+        const { data: cRow } = await supabase
+          .from('contractors')
+          .select('id, contact_name, company_name')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (!cRow?.id || !active) return;
+        setContractorInfo({ id: cRow.id, name: cRow.contact_name || cRow.company_name || user.name || '' });
+
+        const { data: resRows } = await supabase
+          .from('reservations')
+          .select('*')
+          .eq('assigned_contractor_id', cRow.id)
+          .neq('status', 'Cancelled')
+          .order('scheduled_date', { ascending: true });
+        if (active && Array.isArray(resRows) && resRows.length > 0) {
+          setAssignedReservations(resRows);
+          if (!searchParams.get('customer')) {
+            setSelectedCustomer(resRows[0].id);
+          }
+        }
+      } catch {
+        // non-fatal
+      }
+    };
+    loadAssigned();
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
   const currentComp = COMPARTMENTS.find(c => c.id === selectedCompartment) || COMPARTMENTS[0];
 
   const handleStartScanning = () => {
@@ -51,20 +92,57 @@ export default function ContractorRfidPage() {
   const handleScanNew = () => {
     setScanStep('scanning_new');
     // Simulate camera scanning new compartment
-    setTimeout(() => {
+    setTimeout(async () => {
       setScanStep('validated');
+      const oldTag = `${currentComp.rfidTag}-OLD`;
+      const newTag = `${currentComp.rfidTag}-NEW-${Math.floor(Math.random() * 899 + 100)}`;
       // Add to swap history
       const newSwap = {
         id: `swp-0${swapHistory.length + 2}`,
         date: new Date().toISOString().split('T')[0],
         compartment: currentComp.shortName,
-        oldTag: `${currentComp.rfidTag}-OLD`,
-        newTag: `${currentComp.rfidTag}-NEW-${Math.floor(Math.random() * 899 + 100)}`,
-        tech: 'Certified Technician',
+        oldTag,
+        newTag,
+        tech: contractorInfo.name || 'Certified Technician',
         status: 'Validated & Verified',
         newCycle: currentComp.estimatedSwapCycle
       };
       setSwapHistory(prev => [newSwap, ...prev]);
+
+      if (isSupabaseConfigured && supabase && (assignedReservations.length > 0 || contractorInfo.id)) {
+        try {
+          const matched = assignedReservations.find((r) => r.id === selectedCustomer) || null;
+          await supabase.from('installations_qc').insert({
+            job_code: `QC-${Date.now().toString().slice(-6)}`,
+            reservation_id: matched?.id || null,
+            contractor_id: contractorInfo.id || null,
+            contractor_name: contractorInfo.name || user?.name || 'Certified Technician',
+            customer_name: matched?.customer_name || selectedCustomer,
+            location: matched
+              ? [matched.address, matched.region].filter(Boolean).join(', ')
+              : selectedCustomer,
+            scheduled_date: matched?.scheduled_date || null,
+            time_slot: matched?.installation_time_slot || null,
+            airflow_cfm: 1200,
+            return_temp: 74,
+            supply_temp: 55,
+            delta_t: 19,
+            rfid_logs: [
+              {
+                bay: currentComp.shortName,
+                oldTag,
+                newTag,
+                scannedAt: new Date().toISOString(),
+              },
+            ],
+            completion_photos: ['rfid-bay-verified.jpg'],
+            qc_status: 'Pending Review',
+            notes: `RFID verified for ${currentComp.shortName} (${newTag})`,
+          });
+        } catch {
+          // non-fatal
+        }
+      }
     }, 1500);
   };
 
@@ -127,9 +205,19 @@ export default function ContractorRfidPage() {
                 onChange={(e) => setSelectedCustomer(e.target.value)}
                 className="w-full bg-black/60 border border-white/15 focus:border-[#A4A77E] rounded-xl px-3.5 py-2.5 text-white outline-none"
               >
-                <option value="Robert Chen (Dallas, TX)">Robert Chen (7721 Preston Hollow Way, Dallas, TX)</option>
-                <option value="Sarah Montgomery (Fort Worth, TX)">Sarah Montgomery (4105 River Crest Dr, Fort Worth, TX)</option>
-                <option value="Michael Lawson (Plano, TX)">Michael Lawson (1903 Legacy Dr, Plano, TX)</option>
+                {assignedReservations.length > 0 ? (
+                  assignedReservations.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.customer_name || 'Customer'} ({[r.address, r.region].filter(Boolean).join(', ') || 'Scheduled'})
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="Robert Chen (Dallas, TX)">Robert Chen (7721 Preston Hollow Way, Dallas, TX)</option>
+                    <option value="Sarah Montgomery (Fort Worth, TX)">Sarah Montgomery (4105 River Crest Dr, Fort Worth, TX)</option>
+                    <option value="Michael Lawson (Plano, TX)">Michael Lawson (1903 Legacy Dr, Plano, TX)</option>
+                  </>
+                )}
               </select>
             </div>
 

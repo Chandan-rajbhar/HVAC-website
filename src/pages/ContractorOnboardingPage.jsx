@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import { useAuth } from '../context/AuthContext';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { CONTRACTOR_QUESTIONNAIRE } from '../data/mockData';
 import { HERO_BACKGROUNDS, VIDEO_ASSETS } from '../config/assets';
 import { Card, CardContent } from '../components/ui/card';
@@ -59,6 +60,32 @@ export default function ContractorOnboardingPage() {
   const [quizSubmitted, setQuizSubmitted] = useState(Boolean(navState.quizSubmitted));
   const [quizScore, setQuizScore] = useState(navState.quizScore || 0);
 
+  useEffect(() => {
+    let active = true;
+    if (!isSupabaseConfigured || !supabase || !user?.id || !isContractor) return;
+    supabase
+      .from('contractors')
+      .select('contact_name, email, phone, business_address, shipping_address, state_license, questionnaire_score, documents')
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!active || !data) return;
+        if (data.contact_name) setFullName((p) => p || data.contact_name);
+        if (data.email) setEmail((p) => p || data.email);
+        if (data.phone) setPhone((p) => p || data.phone);
+        if (data.business_address) setBusinessAddress((p) => p || data.business_address);
+        if (data.shipping_address) setShippingAddress((p) => p || data.shipping_address);
+        if (data.state_license) setUploadedFileName((p) => p || data.state_license);
+        if (!navState.quizSubmitted && Number(data.questionnaire_score) > 0) {
+          setQuizScore(Number(data.questionnaire_score));
+          setQuizSubmitted(true);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, isContractor, navState.quizSubmitted]);
+
   const handleDocUpload = (type) => {
     // Demo document upload simulation
     if (type === 'epa') setEpaDoc('EPA_608_Universal_Uploaded.pdf');
@@ -71,13 +98,43 @@ export default function ContractorOnboardingPage() {
       ? `Please log in or sign up as a Contractor before ${actionText}.`
       : `Only Contractor accounts can ${actionText}. Please sign in with a Contractor account.`;
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!isContractor) {
       setAuthError(getRoleError('submitting the contractor registration form'));
       return;
     }
     setAuthError('');
+
+    if (isSupabaseConfigured && supabase && user?.id) {
+      try {
+        const licenseRef = uploadedFileName || licenseDoc || 'Uploaded';
+        const docsPayload = [
+          { id: 'doc-1', name: 'EPA Section 608 Certification', file: 'Submitted via Onboarding', verified: false },
+          { id: 'doc-2', name: 'State Mechanical Contractor License', file: licenseRef, verified: false },
+          { id: 'doc-3', name: 'Verified Business Address', file: businessAddress || 'Submitted', verified: false },
+          { id: 'doc-4', name: 'Shipping Address for Replacement Parts', file: shippingAddress || 'Submitted', verified: false },
+          { id: 'doc-5', name: 'General Liability Insurance ($2M)', file: 'Submitted via Onboarding', verified: false },
+        ];
+        await supabase
+          .from('contractors')
+          .update({
+            contact_name: fullName.trim() || user.name || undefined,
+            email: email.trim() || user.email || undefined,
+            phone: phone.trim() || undefined,
+            business_address: businessAddress.trim() || undefined,
+            shipping_address: shippingAddress.trim() || undefined,
+            state_license: licenseRef,
+            documents: docsPayload,
+            questionnaire_score: Number(quizScore) || 0,
+            approval_status: 'Pending',
+          })
+          .eq('user_id', user.id);
+      } catch {
+        // non-fatal
+      }
+    }
+
     setFormSubmitted(true);
   };
 
