@@ -25,7 +25,6 @@ const TABS = [
   { id: 'profile', label: 'My Profile', icon: User },
   { id: 'reservations', label: 'My Reservations', icon: Calendar, roles: ['customer', 'contractor'] },
   { id: 'system', label: 'My System', icon: Cpu, roles: ['customer'] },
-  { id: 'configure', label: 'Configure & Reserve', icon: ShoppingCart, roles: ['customer'] },
   { id: 'contractor', label: 'Assigned Contractor', icon: HardHat, roles: ['customer'] },
   { id: 'support', label: '24x7 Customer Care', icon: Headphones },
 ];
@@ -808,13 +807,9 @@ export default function AccountDashboardPage() {
                           <span className="px-2.5 py-0.5 rounded-full bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] font-mono font-bold text-[11px]">
                             Queue #{res.queue_position || '—'}
                           </span>
-                          {res.batch_code ? (
-                            <span className="px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-mono font-semibold text-[11px]">
-                              Batch: {res.batch_code}
-                            </span>
-                          ) : (
-                            <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 font-mono text-[10.5px]">
-                              Pending Batch
+                          {res.scheduled_date && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-semibold text-[11px]">
+                              {res.scheduled_date}{res.installation_time_slot ? ` (${res.installation_time_slot})` : ''}
                             </span>
                           )}
                         </div>
@@ -828,40 +823,12 @@ export default function AccountDashboardPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11.5px] text-slate-700 dark:text-slate-300">
-                        <div>
-                          <span className="text-slate-500 dark:text-slate-400">System: </span>
-                          <span className="font-semibold text-slate-900 dark:text-white">
-                            {res.tonnage} · {res.configuration}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-slate-500 dark:text-slate-400">Finish: </span>
-                          <span className="font-semibold text-slate-900 dark:text-white">
-                            {res.color_name || 'Standard'}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-slate-500 dark:text-slate-400">Stage: </span>
-                          <span className="font-semibold text-slate-900 dark:text-white">
-                            {res.production_stage || 'Reservation'}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-slate-500 dark:text-slate-400">Install Window: </span>
-                          <span className="font-semibold text-slate-900 dark:text-white">
-                            {res.scheduled_date
-                              ? `${res.scheduled_date}${res.installation_time_slot ? ` (${res.installation_time_slot})` : ''}`
-                              : 'Scheduled Later (Post-Production)'}
-                          </span>
-                        </div>
+                      <div className="text-[11.5px] text-slate-700 dark:text-slate-300">
+                        <span className="text-slate-500 dark:text-slate-400">System: </span>
+                        <span className="font-semibold text-slate-900 dark:text-white">
+                          {res.tonnage} · {res.configuration}
+                        </span>
                       </div>
-
-                      {res.address && (
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Service Address: {res.address}
-                        </div>
-                      )}
 
                       {/* Status-Based Action Buttons */}
                       <div className="pt-2.5 mt-1 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
@@ -1041,70 +1008,33 @@ export default function AccountDashboardPage() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {installedSystems.map((sys) => (
+                    {installedSystems.map((sys, idx) => (
                       <div
                         key={sys.id}
                         className="p-4 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 space-y-2.5 text-xs"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="px-2.5 py-0.5 rounded-full bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] font-mono font-bold text-[11px]">
-                              Queue #{sys.queue_position || '—'}
+                              Unit #{idx + 1}
                             </span>
-                            {sys.batch_code ? (
-                              <span className="px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-mono font-semibold text-[11px]">
-                                Batch: {sys.batch_code}
-                              </span>
-                            ) : (
-                              <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 font-mono text-[10.5px]">
-                                Pending Batch
-                              </span>
-                            )}
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold text-[10.5px]">
-                              {sys.fee_status === 'Paid' ? `Paid $${sys.deposit_paid || 200}` : sys.fee_status || 'Fully Paid'}
+                              Installed
                             </span>
                             <span className="px-2.5 py-0.5 rounded-full bg-slate-900/10 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-semibold text-[10.5px]">
-                              {sys.status || 'Completed'}
+                              Warranty Active
                             </span>
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11.5px] text-slate-700 dark:text-slate-300">
-                          <div>
-                            <span className="text-slate-500 dark:text-slate-400">System: </span>
-                            <span className="font-semibold text-slate-900 dark:text-white">
-                              {sys.tonnage} · {sys.configuration}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-slate-500 dark:text-slate-400">Finish: </span>
-                            <span className="font-semibold text-slate-900 dark:text-white">
-                              {sys.color_name || 'Standard'}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-slate-500 dark:text-slate-400">Stage: </span>
-                            <span className="font-semibold text-slate-900 dark:text-white">
-                              {sys.production_stage || 'Installed'}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-slate-500 dark:text-slate-400">Install Window: </span>
-                            <span className="font-semibold text-slate-900 dark:text-white">
-                              {sys.scheduled_date
-                                ? `${sys.scheduled_date}${sys.installation_time_slot ? ` (${sys.installation_time_slot})` : ''}`
-                                : 'Installed'}
-                            </span>
-                          </div>
+                        <div className="text-[11.5px] text-slate-700 dark:text-slate-300">
+                          <span className="text-slate-500 dark:text-slate-400">System: </span>
+                          <span className="font-semibold text-slate-900 dark:text-white">
+                            {sys.tonnage} · {sys.configuration}
+                          </span>
                         </div>
-
-                        {sys.address && (
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                            Service Address: {sys.address}
-                          </div>
-                        )}
 
                         <div className="pt-2.5 mt-1 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
                           <Link
@@ -1139,25 +1069,6 @@ export default function AccountDashboardPage() {
               </div>
             );
           })()}
-
-          {activeTab === 'configure' && (
-            <div className="space-y-5">
-              <div className="pb-4 border-b border-slate-100 dark:border-white/10">
-                <h1 className="text-xl font-bold font-serif text-slate-900 dark:text-white">
-                  Configure &amp; Reserve
-                </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Customize tonnage, airflow orientation, finish, and place a \$200 reservation.
-                </p>
-              </div>
-              <Link
-                to="/buyers"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] text-white text-xs font-semibold"
-              >
-                Launch System Selection Tool <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          )}
 
           {activeTab === 'contractor' && (
             <div className="space-y-5">
