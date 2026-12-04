@@ -1999,7 +1999,7 @@ export default function BuyersPortalPage() {
                 </div>
               </div>
 
-              {/* Action Button */}
+              {/* Action Buttons */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-white/10">
                 <button
                   onClick={() => {
@@ -2014,6 +2014,13 @@ export default function BuyersPortalPage() {
                 >
                   Configure Another Unit
                 </button>
+                <Link
+                  to="/account?tab=reservations"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white text-xs font-semibold shadow-sm transition-all"
+                >
+                  <span>View Reservation</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
 
             </div>
