@@ -34,13 +34,23 @@ import {
   Wind,
   EyeOff,
   MapPin,
+  Volume2,
+  VolumeX,
+  ChevronDown,
+  ChevronUp,
+  Pencil,
   X
 } from 'lucide-react';
 import HvacModularVisualizer from '../components/hvac/HvacModularVisualizer';
-import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import NoTechLogo from '../components/common/NoTechLogo';
 import FloatingVideoPlayer from '../components/common/FloatingVideoPlayer';
 import { COLOR_SWATCHES, COMPARTMENTS, TIME_SLOTS } from '../data/mockData';
+import { playSelectSound } from '../lib/soundEffects';
+import {
+  getFuelOptions,
+  getSupportedVoltages,
+  evaluatePreliminaryCompatibility,
+} from '../config/compatibilityConfig';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
@@ -129,12 +139,37 @@ export default function BuyersPortalPage() {
     4: '4-Season Continuous Roll MERV 13/16 Filter (Standard)'
   });
 
-  // Compatibility State (unselected by default)
+  // Compatibility State (preliminary, customer-reported, unselected by default)
+  const [spaceAnswer, setSpaceAnswer] = useState('');
   const [fuelSource, setFuelSource] = useState('');
   const [voltage, setVoltage] = useState('');
   const [lineLength, setLineLength] = useState('');
-  const [clearanceConfirmed, setClearanceConfirmed] = useState(null);
-  const [structuralCheck, setStructuralCheck] = useState(null);
+  const [platformAnswer, setPlatformAnswer] = useState('');
+  const [showMobilePreview, setShowMobilePreview] = useState(false);
+  const [step2Muted, setStep2Muted] = useState(() => {
+    try {
+      return localStorage.getItem('notech_step2_sound_muted') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleStep2Mute = () => {
+    setStep2Muted((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('notech_step2_sound_muted', String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const handleStep2Select = (setter, value) => {
+    setter(value);
+    if (!step2Muted) {
+      playSelectSound();
+    }
+  };
 
   // Customer Contact for Reservation (Full Name & Email prefilled from logged-in account)
   const [customerName, setCustomerName] = useState(user?.name || '');
@@ -250,20 +285,16 @@ export default function BuyersPortalPage() {
   const totalDemoPrice = currentBasePrice + modularCompPrice + installationDemoEstimate;
   const monthlyDemo = Math.round(totalDemoPrice / 48);
 
-  // Line size recommendation per PDF rules
-  const getLineSetNotice = () => {
-    if (tonnage === '2.0 Ton' || tonnage === '2.5 Ton' || tonnage === '3.0 Ton') {
-      if (lineLength === 'Over 80 ft') {
-        return 'Travel exceeds 80 ft: Increased to 7/8" x 3/8" copper per PDF specs.';
-      }
-      return 'Standard run (<80 ft): 3/4" x 3/8" copper per PDF specs.';
-    } else {
-      if (lineLength === 'Over 80 ft') {
-        return 'Travel exceeds 80 ft: Increased to 1" x 3/8" copper per PDF specs.';
-      }
-      return 'Standard run (<80 ft): 7/8" x 3/8" copper per PDF specs.';
-    }
-  };
+  const fuelOptions = getFuelOptions();
+  const voltageOptions = [...getSupportedVoltages(tonnage), 'Not sure'];
+  const compatibilityResult = evaluatePreliminaryCompatibility({
+    tonnage,
+    spaceAnswer,
+    fuelSource,
+    voltage,
+    lineLength,
+    platformAnswer,
+  });
 
   const handleProcessDeposit = async (e) => {
     e.preventDefault();
@@ -307,36 +338,87 @@ export default function BuyersPortalPage() {
           COLOR_SWATCHES.find((c) => c.hex.toLowerCase() === selectedColor.toLowerCase())?.name ||
           'Custom Color';
 
-        const { data: insertedRes, error: resErr } = await supabase
-          .from('reservations')
-          .insert({
-            customer_id: custRow.id,
-            customer_name: customerName.trim(),
-            customer_email: customerEmail.trim(),
-            customer_phone: customerPhone.trim() || null,
-            address: customerAddress.trim() || null,
-            region: schedRegion || 'Northern California Regional Hub',
+        const preliminaryCompatibility = {
+          verification_status: 'customer-reported, unverified',
+          submitted_at: new Date().toISOString(),
+          step1_summary: {
             tonnage,
-            configuration: configuration.includes('Configuration')
-              ? configuration
-              : `${configuration} Configuration`,
+            configuration,
+            installation_environment: installationEnvironment || 'Closet',
             color_code: selectedColor,
             color_name: colorName,
-            information_source: resolvedInformationSource || 'Homeowner',
-            installation_environment: installationEnvironment || 'Closet',
-            production_stage: 'Reservation',
-            production_progress: 0,
-            fee_status: 'Paid',
-            deposit_paid: 200,
-            total_amount: totalDemoPrice,
-            status: 'Queued',
+          },
+          answers: {
+            space_clearance: spaceAnswer,
+            fuel_source: fuelSource,
+            electrical_power: voltage,
+            unit_distance: lineLength || 'Not provided (Optional)',
+            support_platform: platformAnswer,
+          },
+          site_visit_items: compatibilityResult.siteVisitItems,
+        };
+
+        const baseReservationRow = {
+          customer_id: custRow.id,
+          customer_name: customerName.trim(),
+          customer_email: customerEmail.trim(),
+          customer_phone: customerPhone.trim() || null,
+          address: customerAddress.trim() || null,
+          region: schedRegion || 'Northern California Regional Hub',
+          tonnage,
+          configuration: configuration.includes('Configuration')
+            ? configuration
+            : `${configuration} Configuration`,
+          color_code: selectedColor,
+          color_name: colorName,
+          information_source: resolvedInformationSource || 'Homeowner',
+          installation_environment: installationEnvironment || 'Closet',
+          production_stage: 'Reservation',
+          production_progress: 0,
+          fee_status: 'Paid',
+          deposit_paid: 200,
+          total_amount: totalDemoPrice,
+          status: 'Queued',
+        };
+
+        let { data: insertedRes, error: resErr } = await supabase
+          .from('reservations')
+          .insert({
+            ...baseReservationRow,
+            preliminary_compatibility: preliminaryCompatibility,
           })
           .select('id, queue_position')
           .single();
 
+        if (resErr && /preliminary_compatibility/i.test(resErr.message || '')) {
+          ({ data: insertedRes, error: resErr } = await supabase
+            .from('reservations')
+            .insert(baseReservationRow)
+            .select('id, queue_position')
+            .single());
+        }
+
         if (resErr) throw resErr;
         insertedId = insertedRes?.id || null;
         nextQueue = insertedRes?.queue_position || nextQueue;
+
+        try {
+          const existingReports = JSON.parse(
+            localStorage.getItem('notech_preliminary_compatibility_reports') || '[]'
+          );
+          existingReports.unshift({
+            reservation_id: insertedId,
+            queue_position: nextQueue,
+            customer_name: customerName.trim(),
+            customer_email: customerEmail.trim(),
+            address: customerAddress.trim() || null,
+            ...preliminaryCompatibility,
+          });
+          localStorage.setItem(
+            'notech_preliminary_compatibility_reports',
+            JSON.stringify(existingReports.slice(0, 50))
+          );
+        } catch {}
       }
 
       const futureDate = new Date();
@@ -364,7 +446,7 @@ export default function BuyersPortalPage() {
   };
 
   const isStep1Filled = Boolean(tonnage && configuration && selectedColor);
-  const isStep2Filled = Boolean(fuelSource && voltage && lineLength);
+  const isStep2Filled = compatibilityResult.canContinue;
   const isStep3Filled = Boolean(
     customerName.trim() &&
     customerEmail.trim() &&
@@ -505,12 +587,12 @@ export default function BuyersPortalPage() {
                   <div
                     onClick={() => handleStepClick(s.num)}
                     className={`flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg border transition-all ${currentStep === s.num && !isCompleted
-                      ? 'bg-[#7E8056] text-white font-bold border-[#7E8056] shadow-sm cursor-pointer'
+                      ? 'bg-gradient-to-b from-[#8A8C61] to-[#74764E] text-white font-bold border-[#7E8056] shadow-[0_4px_12px_-4px_rgba(126,128,86,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] cursor-pointer'
                       : isCompleted
-                        ? 'bg-[#7E8056]/15 text-[#7E8056] dark:text-[#C2B59B] border-[#7E8056]/30 font-semibold hover:bg-[#7E8056]/25 cursor-pointer'
+                        ? 'bg-[#7E8056]/15 backdrop-blur-md text-[#555845] dark:text-[#C2B59B] border-[#7E8056]/30 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] hover:bg-[#7E8056]/25 cursor-pointer'
                         : isClickable
-                          ? 'bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:border-[#7E8056]/60 hover:bg-[#7E8056]/10 cursor-pointer'
-                          : 'bg-slate-50 dark:bg-white/5 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-white/10 cursor-not-allowed opacity-60'
+                          ? 'bg-white/80 dark:bg-white/[0.04] backdrop-blur-md text-slate-700 dark:text-slate-200 border-slate-200/90 dark:border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7E8056]/60 hover:bg-white dark:hover:bg-white/[0.08] cursor-pointer'
+                          : 'bg-white/70 dark:bg-white/[0.03] backdrop-blur-md text-slate-400 dark:text-slate-500 border-slate-200/80 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] cursor-not-allowed opacity-70'
                       }`}
                   >
                     <span className={`w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${currentStep === s.num && !isCompleted ? 'bg-white text-slate-900' : isCompleted ? 'bg-[#7E8056] text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'
@@ -579,7 +661,7 @@ export default function BuyersPortalPage() {
                     <Sliders className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm sm:text-base font-bold font-serif text-slate-900 dark:text-white tracking-tight">System Selection Tool</h2>
+                    <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight">System Selection Tool</h2>
                     <p className="text-xs text-slate-600 dark:text-slate-300">Configure your unit, finish, and modular bays</p>
                   </div>
                 </div>
@@ -1028,253 +1110,445 @@ export default function BuyersPortalPage() {
           </div>
         )}
 
-        {/* ===================== STEP 2: COMPATIBILITY CHECKER ===================== */}
-        {currentStep === 2 && (
-          <div className="w-full">
-            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/25 space-y-4 shadow-md">
-              {/* Top-left Back Button */}
-              <div className="flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => setCurrentStep(1)}
-                  className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 active:scale-95 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer"
-                >
-                  ← Back
-                </button>
-              </div>
+        {/* ===================== STEP 2: PRELIMINARY COMPATIBILITY CHECKER ===================== */}
+        {currentStep === 2 && (() => {
+          const step2Checklist = [
+            { num: 1, label: 'Space & Clearance', done: Boolean(spaceAnswer) },
+            { num: 2, label: 'Fuel Source', done: Boolean(fuelSource) },
+            { num: 3, label: 'Electrical Power', done: Boolean(voltage) },
+            { num: 4, label: 'Unit Distance (Optional)', done: Boolean(lineLength), optional: true },
+            { num: 5, label: 'Support Platform', done: Boolean(platformAnswer) },
+          ];
+          const firstPendingIdx = step2Checklist.findIndex((s) => !s.done && !s.optional);
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-white/10">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-1.5 rounded-xl bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E]">
-                    <ShieldCheck className="w-4 h-4" />
+          return (
+          <div className="w-full antialiased font-['Inter','Roboto',system-ui,-apple-system,sans-serif]">
+            <div className="rounded-2xl sm:rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/90 dark:border-white/20 shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+
+              {/* LEFT VERTICAL STEPPER RAIL (matching form reference) */}
+              <div className="lg:col-span-3 bg-slate-50/85 dark:bg-white/[0.025] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/10 p-4 sm:p-5 flex flex-col justify-between gap-4">
+                <div className="space-y-4">
+                  {/* Upper-left Back Button */}
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentStep(1)}
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-white hover:bg-slate-100 dark:bg-white/10 dark:hover:bg-white/15 border border-slate-200/80 dark:border-white/15 active:scale-95 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all cursor-pointer"
+                    >
+                      ← Back
+                    </button>
                   </div>
-                  <div>
-                    <h2 className="text-base sm:text-lg font-bold font-serif text-slate-900 dark:text-white">System Compatibility Checker</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Verifying code clearance, electrical feed, and refrigerant piping rules</p>
-                  </div>
-                </div>
-                <div className="hidden sm:flex items-center gap-2.5 py-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                    Live Queue
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#7E8056] text-white font-mono text-xs font-bold tracking-tight">
-                    #148
-                  </span>
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                    Dallas Metro
-                  </span>
-                </div>
-              </div>
 
-              {/* Clean Borderless Compatibility Checklist (No Nested Box) */}
-              <div className="divide-y divide-slate-200/70 dark:divide-white/10">
-
-                {/* 1. Confined Space Code Clearance */}
-                <div className="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-                  <div className="space-y-0.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-[#7E8056] dark:text-[#A4A77E]">01</span>
-                      <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
-                        Confined Space &amp; Code Clearance
-                      </span>
-                      <span className="text-[11px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-medium">
-                        <CheckCircle2 className="w-3 h-3" /> Code Compliant
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 pl-6">
-                      Does the mechanical closet or attic have code clearance (minimum 30&quot; service front clearance)?
+                  {/* Title */}
+                  <div className="space-y-1">
+                    <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+                      Check Compatibility
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                      Preliminary check — final verification is done on site by your contractor.
                     </p>
                   </div>
-                  <div className="w-full lg:w-[440px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-black/40 flex-shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setClearanceConfirmed(true)}
-                      className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
-                        clearanceConfirmed === true
-                          ? 'bg-[#7E8056] text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      Yes, Cleared for Code
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setClearanceConfirmed(false)}
-                      className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
-                        clearanceConfirmed === false
-                          ? 'bg-[#7E8056] text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      Requires Site Survey
-                    </button>
+
+                  {/* Vertical Progress List (Desktop) */}
+                  <div className="hidden lg:block space-y-0">
+                    {step2Checklist.map((item, idx) => {
+                      const isActive = idx === firstPendingIdx;
+                      const isLast = idx === step2Checklist.length - 1;
+                      return (
+                        <div key={item.num} className="flex items-start gap-3">
+                          <div className="flex flex-col items-center">
+                            <div
+                              className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                                item.done
+                                  ? 'bg-[#7E8056] text-white'
+                                  : isActive
+                                    ? 'bg-white dark:bg-[#121315] border-2 border-[#7E8056] text-[#7E8056] dark:text-[#A4A77E]'
+                                    : 'bg-slate-200/80 dark:bg-white/10 text-slate-500 dark:text-slate-400'
+                              }`}
+                            >
+                              {item.done ? <Check className="w-3.5 h-3.5" strokeWidth={2.75} /> : item.num}
+                            </div>
+                            {!isLast && (
+                              <div
+                                className={`w-px h-4 my-0.5 ${
+                                  item.done ? 'bg-[#7E8056]/60' : 'bg-slate-200 dark:bg-white/10'
+                                }`}
+                              />
+                            )}
+                          </div>
+                          <span
+                            className={`pt-1 text-xs font-semibold ${
+                              item.done || isActive
+                                ? 'text-slate-900 dark:text-white'
+                                : 'text-slate-400 dark:text-slate-500'
+                            }`}
+                          >
+                            {item.label}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* 2. Fuel & Auxiliary Heating */}
-                <div className="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono font-bold text-[#7E8056] dark:text-[#A4A77E]">02</span>
-                    <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
-                      Fuel Source Specification
+                {/* Read-Only Step 1 Summary + Edit + Live Queue */}
+                <div className="pt-4 border-t border-slate-200/80 dark:border-white/10 space-y-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold uppercase tracking-wider text-[10.5px] text-slate-400 dark:text-slate-500">
+                      Your System
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentStep(1)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#6C6F4D] dark:text-[#C2B59B] hover:underline cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      <span>Edit</span>
+                    </button>
                   </div>
-                  <div className="w-full lg:w-[440px] grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-black/40 flex-shrink-0">
-                    {['Natural Gas', 'Propane', 'All-Electric Inverter'].map((fuel) => (
-                      <button
-                        type="button"
-                        key={fuel}
-                        onClick={() => setFuelSource(fuel)}
-                        className={`h-8 px-2 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
-                          fuelSource === fuel
-                            ? 'bg-[#7E8056] text-white shadow-sm'
-                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
-                        title={fuel}
-                      >
-                        {fuel}
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-slate-700 dark:text-slate-200">
+                    <div>
+                      <span className="text-slate-400 block text-[11px]">Capacity</span>
+                      <span className="font-semibold">{tonnage || '—'}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[11px]">Airflow</span>
+                      <span className="font-semibold">{configuration || '—'}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[11px]">Environment</span>
+                      <span className="font-semibold">{installationEnvironment || '—'}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[11px]">Color</span>
+                      <span className="font-semibold inline-flex items-center gap-1.5">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full border border-black/20 dark:border-white/30 flex-shrink-0"
+                          style={{ backgroundColor: selectedColor }}
+                        />
+                        <span className="truncate">
+                          {COLOR_SWATCHES.find((c) => c.hex.toLowerCase() === selectedColor.toLowerCase())?.name || 'Custom'}
+                        </span>
+                      </span>
+                    </div>
                   </div>
-                </div>
-
-                {/* 3. Voltage Specifications */}
-                <div className="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono font-bold text-[#7E8056] dark:text-[#A4A77E]">03</span>
-                    <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
-                      Voltage Feed Specification
+                  <div className="pt-2 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+                    <span>Live Queue</span>
+                    <span className="px-1.5 py-0.5 rounded bg-[#7E8056] text-white font-mono font-bold text-[10.5px]">
+                      #148
                     </span>
-                  </div>
-                  <div className="w-full lg:w-[440px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-black/40 flex-shrink-0">
-                    {['208/230V Single-Phase', '208V 3-Phase Commercial'].map((v) => (
-                      <button
-                        type="button"
-                        key={v}
-                        onClick={() => setVoltage(v)}
-                        className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
-                          voltage === v
-                            ? 'bg-[#7E8056] text-white shadow-sm'
-                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
-                      >
-                        {v}
-                      </button>
-                    ))}
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">Dallas Metro</span>
                   </div>
                 </div>
-
-                {/* 4. Refrigerant Line Travel Length (PDF Page 4 Rules) */}
-                <div className="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-                  <div className="space-y-0.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-[#7E8056] dark:text-[#A4A77E]">04</span>
-                      <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
-                        Line Set Travel Distance (Condenser to Evaporator)
-                      </span>
-                    </div>
-                    <div className="inline-flex items-center gap-1.5 text-xs text-[#555845] dark:text-[#C2B59B] pl-6">
-                      <Info className="w-3.5 h-3.5 flex-shrink-0 text-[#7E8056] dark:text-[#A4A77E]" />
-                      <span><strong>Line Sizing Rule (PDF):</strong> {getLineSetNotice()}</span>
-                    </div>
-                  </div>
-                  <div className="w-full lg:w-[440px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-black/40 flex-shrink-0">
-                    {['Under 80 ft', 'Over 80 ft'].map((len) => (
-                      <button
-                        type="button"
-                        key={len}
-                        onClick={() => setLineLength(len)}
-                        className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
-                          lineLength === len
-                            ? 'bg-[#7E8056] text-white shadow-sm'
-                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
-                      >
-                        {len}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 5. Structural Foundation Requirement (PDF Page 3) */}
-                <div className="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-                  <div className="space-y-0.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-[#7E8056] dark:text-[#A4A77E]">05</span>
-                      <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
-                        Sub-Base Structural Support
-                      </span>
-                      <span className="text-[11px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-medium">
-                        <CheckCircle2 className="w-3 h-3" /> Verified
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 pl-6">
-                      Will the platform utilize <strong>2&apos;x6&apos; wood or equivalent to steel</strong> as required before installing a No-Tech HVAC system?
-                    </p>
-                  </div>
-                  <div className="w-full lg:w-[500px] grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-black/40 flex-shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setStructuralCheck(true)}
-                      className={`h-8 px-4 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
-                        structuralCheck === true
-                          ? 'bg-[#7E8056] text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      Yes (2&apos;x6&apos; wood or steel)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStructuralCheck(false)}
-                      className={`h-8 px-4 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center justify-center whitespace-nowrap ${
-                        structuralCheck === false
-                          ? 'bg-[#7E8056] text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      Sub-Base Needs Reinforcement
-                    </button>
-                  </div>
-                </div>
-
               </div>
 
-              {/* Navigation Actions */}
-              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-white/10">
-                <button
-                  onClick={() => {
-                    if (
-                      clearanceConfirmed === null ||
-                      !fuelSource ||
-                      !voltage ||
-                      !lineLength ||
-                      structuralCheck === null
-                    ) {
-                      setStepNotice({
-                        type: 'warning',
-                        title: 'Compatibility Required',
-                        message: 'Please answer all compatibility checks before continuing to checkout.',
-                      });
-                      return;
-                    }
-                    if (!isCustomer) {
-                      setAuthPromptOpen(true);
-                      return;
-                    }
-                    setStepNotice(null);
-                    setCurrentStep(3);
-                  }}
-                  className="w-full sm:w-auto h-9 px-6 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-xs shadow-sm transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <span>Next →</span>
-                </button>
+              {/* RIGHT CLEAN FORM AREA */}
+              <div className="lg:col-span-9 p-5 sm:p-7 flex flex-col justify-between gap-4">
+                <div className="flex-1 flex flex-col justify-between divide-y divide-slate-200/70 dark:divide-white/10">
+                  {/* 1. Space */}
+                  <div className="pb-3.5 space-y-2.5">
+                    <h3 className="text-base sm:text-[15.5px] font-semibold text-[#212121] dark:text-white leading-snug tracking-[-0.01em]">
+                      <span className="font-mono text-xs text-[#7E8056] dark:text-[#A4A77E] mr-2">01</span>
+                      Is there enough room around the unit to install it and service it later?
+                    </h3>
+                    <div
+                      role="radiogroup"
+                      aria-label="Space around unit"
+                      className="flex flex-wrap gap-2"
+                    >
+                      {['Yes, there is enough room', 'Not sure, I need a site visit'].map((opt) => {
+                        const selected = spaceAnswer === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => handleStep2Select(setSpaceAnswer, opt)}
+                            className={`h-8 px-3 py-1 rounded-lg border text-sm sm:text-[13px] font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
+                              selected
+                                ? 'bg-gradient-to-b from-[#8A8C61] to-[#74764E] border-[#7E8056] text-white shadow-[0_4px_12px_-4px_rgba(126,128,86,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
+                                : 'bg-white/80 dark:bg-white/[0.04] backdrop-blur-md border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7E8056]/60 hover:bg-white dark:hover:bg-white/[0.08]'
+                            }`}
+                          >
+                            <span
+                              className={`w-3 h-3 rounded-full border-[1.5px] flex items-center justify-center flex-shrink-0 ${
+                                selected ? 'border-white' : 'border-slate-400 dark:border-slate-500'
+                              }`}
+                            >
+                              {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                            </span>
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 2. Fuel */}
+                  <div className="py-3.5 space-y-2.5">
+                    <h3 className="text-base sm:text-[15.5px] font-semibold text-[#212121] dark:text-white leading-snug tracking-[-0.01em]">
+                      <span className="font-mono text-xs text-[#7E8056] dark:text-[#A4A77E] mr-2">02</span>
+                      What fuel will the system use?
+                    </h3>
+                    <div
+                      role="radiogroup"
+                      aria-label="Fuel source"
+                      className="flex flex-wrap gap-2"
+                    >
+                      {fuelOptions.map((opt) => {
+                        const selected = fuelSource === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => handleStep2Select(setFuelSource, opt)}
+                            className={`h-8 px-3 py-1 rounded-lg border text-sm sm:text-[13px] font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
+                              selected
+                                ? 'bg-gradient-to-b from-[#8A8C61] to-[#74764E] border-[#7E8056] text-white shadow-[0_4px_12px_-4px_rgba(126,128,86,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
+                                : 'bg-white/80 dark:bg-white/[0.04] backdrop-blur-md border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7E8056]/60 hover:bg-white dark:hover:bg-white/[0.08]'
+                            }`}
+                          >
+                            <span
+                              className={`w-3 h-3 rounded-full border-[1.5px] flex items-center justify-center flex-shrink-0 ${
+                                selected ? 'border-white' : 'border-slate-400 dark:border-slate-500'
+                              }`}
+                            >
+                              {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                            </span>
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 3. Electrical power */}
+                  <div className="py-3.5 space-y-2.5">
+                    <h3 className="text-base sm:text-[15.5px] font-semibold text-[#212121] dark:text-white leading-snug tracking-[-0.01em]">
+                      <span className="font-mono text-xs text-[#7E8056] dark:text-[#A4A77E] mr-2">03</span>
+                      What type of electrical power is available at the installation area?
+                    </h3>
+                    <div
+                      role="radiogroup"
+                      aria-label="Electrical power"
+                      className="flex flex-wrap gap-2"
+                    >
+                      {voltageOptions.map((opt) => {
+                        const selected = voltage === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => handleStep2Select(setVoltage, opt)}
+                            className={`h-8 px-3 py-1 rounded-lg border text-sm sm:text-[13px] font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
+                              selected
+                                ? 'bg-gradient-to-b from-[#8A8C61] to-[#74764E] border-[#7E8056] text-white shadow-[0_4px_12px_-4px_rgba(126,128,86,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
+                                : 'bg-white/80 dark:bg-white/[0.04] backdrop-blur-md border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7E8056]/60 hover:bg-white dark:hover:bg-white/[0.08]'
+                            }`}
+                          >
+                            <span
+                              className={`w-3 h-3 rounded-full border-[1.5px] flex items-center justify-center flex-shrink-0 ${
+                                selected ? 'border-white' : 'border-slate-400 dark:border-slate-500'
+                              }`}
+                            >
+                              {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                            </span>
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 4. Distance between indoor and outdoor units (optional) */}
+                  <div className="py-3.5 space-y-2.5">
+                    <h3 className="text-base sm:text-[15.5px] font-semibold text-[#212121] dark:text-white leading-snug tracking-[-0.01em]">
+                      <span className="font-mono text-xs text-[#7E8056] dark:text-[#A4A77E] mr-2">04</span>
+                      Roughly how far will the indoor unit be from the outdoor unit?{' '}
+                      <span className="text-xs font-medium text-slate-400 dark:text-slate-500">(Optional)</span>
+                    </h3>
+                    <div
+                      role="radiogroup"
+                      aria-label="Distance between indoor and outdoor units"
+                      className="flex flex-wrap gap-2"
+                    >
+                      {['Under 80 ft', 'Over 80 ft', 'Not sure'].map((opt) => {
+                        const selected = lineLength === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => handleStep2Select(setLineLength, opt)}
+                            className={`h-8 px-3 py-1 rounded-lg border text-sm sm:text-[13px] font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
+                              selected
+                                ? 'bg-gradient-to-b from-[#8A8C61] to-[#74764E] border-[#7E8056] text-white shadow-[0_4px_12px_-4px_rgba(126,128,86,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
+                                : 'bg-white/80 dark:bg-white/[0.04] backdrop-blur-md border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7E8056]/60 hover:bg-white dark:hover:bg-white/[0.08]'
+                            }`}
+                          >
+                            <span
+                              className={`w-3 h-3 rounded-full border-[1.5px] flex items-center justify-center flex-shrink-0 ${
+                                selected ? 'border-white' : 'border-slate-400 dark:border-slate-500'
+                              }`}
+                            >
+                              {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                            </span>
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 5. Support platform */}
+                  <div className="pt-3.5 space-y-2.5">
+                    <h3 className="text-base sm:text-[15.5px] font-semibold text-[#212121] dark:text-white leading-snug tracking-[-0.01em]">
+                      <span className="font-mono text-xs text-[#7E8056] dark:text-[#A4A77E] mr-2">05</span>
+                      Will the unit sit on a strong, level platform made of 2&apos;x6&apos; wood or equivalent steel?
+                    </h3>
+                    <div
+                      role="radiogroup"
+                      aria-label="Support platform"
+                      className="flex flex-wrap gap-2"
+                    >
+                      {['Yes', 'No, I need help with this', 'Not sure'].map((opt) => {
+                        const selected = platformAnswer === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => handleStep2Select(setPlatformAnswer, opt)}
+                            className={`h-8 px-3 py-1 rounded-lg border text-sm sm:text-[13px] font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
+                              selected
+                                ? 'bg-gradient-to-b from-[#8A8C61] to-[#74764E] border-[#7E8056] text-white shadow-[0_4px_12px_-4px_rgba(126,128,86,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
+                                : 'bg-white/80 dark:bg-white/[0.04] backdrop-blur-md border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7E8056]/60 hover:bg-white dark:hover:bg-white/[0.08]'
+                            }`}
+                          >
+                            <span
+                              className={`w-3 h-3 rounded-full border-[1.5px] flex items-center justify-center flex-shrink-0 ${
+                                selected ? 'border-white' : 'border-slate-400 dark:border-slate-500'
+                              }`}
+                            >
+                              {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                            </span>
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Form Result & Continue Footer */}
+                <div className="pt-3 border-t border-slate-200/80 dark:border-white/10">
+                  {compatibilityResult.status === 'compatible' && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                        <p className="text-base sm:text-xs font-medium text-slate-900 dark:text-white">
+                          Looks good! Your selection appears compatible. Our installer will confirm everything on site.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isCustomer) {
+                            setAuthPromptOpen(true);
+                            return;
+                          }
+                          setStepNotice(null);
+                          setCurrentStep(3);
+                        }}
+                        className="w-full sm:w-auto h-9 px-6 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-base sm:text-xs shadow-sm transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0"
+                      >
+                        <span>Continue</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+
+                  {compatibilityResult.status === 'site_visit' && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <Info className="w-4 h-4 text-[#6C6F4D] dark:text-[#C2B59B] flex-shrink-0" />
+                        <p className="text-base sm:text-xs font-medium text-slate-700 dark:text-slate-200">
+                          Feel free to continue — we&apos;ll verify any unsure details on site.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isCustomer) {
+                            setAuthPromptOpen(true);
+                            return;
+                          }
+                          setStepNotice(null);
+                          setCurrentStep(3);
+                        }}
+                        className="w-full sm:w-auto h-9 px-6 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] active:scale-95 text-white font-semibold text-base sm:text-xs shadow-sm transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0"
+                      >
+                        <span>Continue</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+
+                  {compatibilityResult.status === 'unsupported' && (
+                    <div className="p-3.5 rounded-xl bg-red-50/90 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start gap-2.5">
+                        <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+                        <div className="space-y-0.5">
+                          <p className="text-base sm:text-xs font-semibold text-red-800 dark:text-red-200">
+                            One of your choices is not supported by this model
+                          </p>
+                          <ul className="list-disc pl-4 space-y-0.5 text-sm sm:text-xs text-red-700 dark:text-red-300">
+                            {compatibilityResult.unsupportedReasons.map((reason) => (
+                              <li key={reason}>{reason}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setCurrentStep(1)}
+                        className="w-full sm:w-auto h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 font-semibold text-base sm:text-xs transition-all inline-flex items-center justify-center cursor-pointer flex-shrink-0"
+                      >
+                        Change my selection
+                      </button>
+                    </div>
+                  )}
+
+                  {compatibilityResult.status === 'incomplete' && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <p className="text-sm sm:text-xs text-slate-500 dark:text-slate-400">
+                        Please answer questions 01, 02, 03, and 05 above to continue.
+                      </p>
+                      <button
+                        type="button"
+                        disabled
+                        className="w-full sm:w-auto h-9 px-6 rounded-lg bg-[#7E8056]/40 text-white font-semibold text-base sm:text-xs cursor-not-allowed inline-flex items-center justify-center gap-1.5"
+                      >
+                        <span>Continue</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* ===================== STEP 3: DEPOSIT PROCESSING ($200 FEE) ===================== */}
         {currentStep === 3 && !reservationConfirmed && (

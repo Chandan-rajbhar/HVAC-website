@@ -52,6 +52,43 @@ export default function ContractorJobsPage() {
   const [selectedJob, setSelectedJob] = useState(null);
   const [reportJob, setReportJob] = useState(null);
   const [reportNote, setReportNote] = useState('');
+  const [contractorChecks, setContractorChecks] = useState({});
+  const [customerReports] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('notech_preliminary_compatibility_reports') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  const getCustomerPreliminary = (job) => {
+    if (job?.preliminary_compatibility) return job.preliminary_compatibility;
+    const match = customerReports.find(
+      (r) =>
+        (r.customer_name || '').toLowerCase() === (job?.customer || '').toLowerCase()
+    );
+    if (match) return match;
+    return {
+      verification_status: 'customer-reported, unverified',
+      answers: {
+        space_clearance: 'Yes, there is enough room',
+        fuel_source: 'Natural Gas',
+        electrical_power: '208/230V Single-Phase',
+        unit_distance: 'Under 80 ft',
+        support_platform: 'Yes',
+      },
+    };
+  };
+
+  const toggleContractorField = (jobId, fieldKey) => {
+    setContractorChecks((prev) => ({
+      ...prev,
+      [jobId]: {
+        ...(prev[jobId] || {}),
+        [fieldKey]: !prev[jobId]?.[fieldKey],
+      },
+    }));
+  };
 
   const handleStartInstallation = (jobId) => {
     setJobs((prev) =>
@@ -269,6 +306,63 @@ export default function ContractorJobsPage() {
                     <span className="text-slate-600 dark:text-slate-300">{selectedJob.notes}</span>
                   </div>
                 </div>
+
+                {/* Customer-Reported Preliminary Answers (Unverified Reference Only) */}
+                {(() => {
+                  const prelim = getCustomerPreliminary(selectedJob);
+                  const answers = prelim?.answers || {};
+                  const jobChecks = contractorChecks[selectedJob.id] || {};
+                  const fields = [
+                    { key: 'space_clearance', label: 'Space & Clearance', val: answers.space_clearance },
+                    { key: 'fuel_source', label: 'Fuel Source', val: answers.fuel_source },
+                    { key: 'electrical_power', label: 'Electrical Power', val: answers.electrical_power },
+                    { key: 'unit_distance', label: 'Unit Distance (Est.)', val: answers.unit_distance },
+                    { key: 'support_platform', label: "2'x6' Support Platform", val: answers.support_platform },
+                  ];
+                  return (
+                    <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-amber-800 dark:text-amber-300">
+                          Customer-Reported Answers (Unverified)
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-200/70 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200 text-[10px] font-semibold">
+                          Confirm on Site
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {fields.map((f) => {
+                          const confirmed = Boolean(jobChecks[f.key]);
+                          return (
+                            <div
+                              key={f.key}
+                              className="flex items-center justify-between gap-2 py-1 border-b border-amber-200/50 dark:border-amber-500/20 last:border-b-0"
+                            >
+                              <div className="min-w-0">
+                                <span className="text-[10.5px] text-slate-500 dark:text-slate-400 block">
+                                  {f.label}
+                                </span>
+                                <span className="font-semibold text-slate-900 dark:text-white">
+                                  {f.val || 'Not provided'}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => toggleContractorField(selectedJob.id, f.key)}
+                                className={`px-2.5 py-1 rounded-lg text-[10.5px] font-semibold border transition-colors cursor-pointer flex-shrink-0 ${
+                                  confirmed
+                                    ? 'bg-emerald-600 border-emerald-600 text-white'
+                                    : 'bg-white dark:bg-black/40 border-slate-300 dark:border-white/20 text-slate-700 dark:text-slate-200 hover:border-[#7E8056]'
+                                }`}
+                              >
+                                {confirmed ? 'Contractor Confirmed' : 'Verify on Site'}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
                 <div className="flex justify-end gap-2 pt-2">
                   <Button
                     asChild
