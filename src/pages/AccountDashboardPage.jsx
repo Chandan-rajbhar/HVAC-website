@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
-import ServiceAddressDropdowns from '../components/common/ServiceAddressDropdowns';
+import ServiceAddressDropdowns, { OTHER_REGION_VALUE } from '../components/common/ServiceAddressDropdowns';
 import {
   DEFAULT_REGIONS,
   fetchActiveRegions,
@@ -97,6 +97,8 @@ export default function AccountDashboardPage() {
     });
     if (matched?.name) {
       setProfileRegion(matched.name);
+    } else {
+      setProfileRegion(OTHER_REGION_VALUE);
     }
   }, [activeRegions, profileRegion, profileState, profileCity, profileZip]);
   const [profileAvatar, setProfileAvatar] = useState(user?.avatar || '');
@@ -703,6 +705,7 @@ export default function AccountDashboardPage() {
                   </div>
 
                   <ServiceAddressDropdowns
+                    allowOther
                     regions={activeRegions}
                     regionValue={profileRegion}
                     stateValue={profileState}

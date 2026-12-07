@@ -160,6 +160,17 @@ export function AuthProvider({ children }) {
     }
   });
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
+  const [authToast, setAuthToast] = useState(null);
+
+  useEffect(() => {
+    if (!authToast) return undefined;
+    const timer = setTimeout(() => setAuthToast(null), 4500);
+    return () => clearTimeout(timer);
+  }, [authToast]);
+
+  const dismissAuthToast = useCallback(() => {
+    setAuthToast(null);
+  }, []);
 
   const persistUser = useCallback((nextUser) => {
     setUser(nextUser);
@@ -275,7 +286,7 @@ export function AuthProvider({ children }) {
     };
   }, [persistUser, syncSupabaseUser]);
 
-  const login = async ({ email, password = '', role = 'customer', name }) => {
+  const executeLogin = async ({ email, password = '', role = 'customer', name }) => {
     const cleanEmail = (email || '').trim();
     const demoMatch = findDemoAccount(cleanEmail, password);
 
@@ -373,6 +384,19 @@ export function AuthProvider({ children }) {
     };
     persistUser(nextUser);
     return { ok: true, user: nextUser };
+  };
+
+  const login = async (params) => {
+    const result = await executeLogin(params);
+    if (result?.ok && result?.user) {
+      setAuthToast({
+        id: Date.now(),
+        name: result.user.name || result.user.email?.split('@')[0] || 'User',
+        role: result.user.role || 'customer',
+        email: result.user.email || '',
+      });
+    }
+    return result;
   };
 
   const signup = async ({ name, email, password = '', role: rawRole = 'customer' }) => {
@@ -474,6 +498,7 @@ export function AuthProvider({ children }) {
       }
     }
     persistUser(null);
+    setAuthToast(null);
   };
 
   return (
@@ -482,6 +507,8 @@ export function AuthProvider({ children }) {
         user,
         authLoading,
         isSupabaseConfigured,
+        authToast,
+        dismissAuthToast,
         login,
         signup,
         updateProfile,

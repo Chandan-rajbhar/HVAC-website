@@ -9,6 +9,8 @@ import {
 } from '../ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 
+export const OTHER_REGION_VALUE = '__OTHER__';
+
 /**
  * Cascading Service Region -> State -> City -> ZIP dropdowns
  * synced with active service regions from the Admin Dashboard.
@@ -26,13 +28,16 @@ export default function ServiceAddressDropdowns({
   disabled = false,
   required = false,
   compact = false,
+  allowOther = false,
 }) {
   const [zipOpen, setZipOpen] = useState(false);
   const [zipSearch, setZipSearch] = useState('');
 
+  const isOtherRegion = allowOther && regionValue === OTHER_REGION_VALUE;
+
   const selectedRegion = useMemo(
-    () => regions.find((r) => r.name === regionValue) || null,
-    [regions, regionValue]
+    () => (isOtherRegion ? null : regions.find((r) => r.name === regionValue) || null),
+    [regions, regionValue, isOtherRegion]
   );
 
   const stateOptions = useMemo(() => {
@@ -61,6 +66,9 @@ export default function ServiceAddressDropdowns({
 
   const handleRegionSelect = (newRegionName) => {
     onRegionChange?.(newRegionName);
+    if (newRegionName === OTHER_REGION_VALUE) {
+      return;
+    }
     const nextRegion = regions.find((r) => r.name === newRegionName);
     if (!nextRegion) return;
 
@@ -92,6 +100,12 @@ export default function ServiceAddressDropdowns({
           : 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
       }`;
 
+  const textInputClass = `w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs focus:outline-none focus:border-[#7E8056] ${
+    disabled
+      ? 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+      : 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+  }`;
+
   return (
     <div className="space-y-3">
       {/* Service Region Dropdown */}
@@ -113,6 +127,11 @@ export default function ServiceAddressDropdowns({
                 {r.name}{r.state ? ` (${r.state})` : ''}
               </SelectItem>
             ))}
+            {allowOther && (
+              <SelectItem value={OTHER_REGION_VALUE} className="text-xs font-medium">
+                Other / Outside Service Region (Enter Manually)
+              </SelectItem>
+            )}
           </SelectContent>
         </Select>
       </div>
@@ -124,24 +143,35 @@ export default function ServiceAddressDropdowns({
           <label className={labelClass}>
             State{required ? ' *' : ''}
           </label>
-          <Select
-            value={stateValue || undefined}
-            onValueChange={(val) => onStateChange?.(val)}
-            disabled={disabled || (!selectedRegion && !stateValue)}
-          >
-            <SelectTrigger className={triggerClass}>
-              <SelectValue
-                placeholder={selectedRegion ? 'Select state' : 'Select region first'}
-              />
-            </SelectTrigger>
-            <SelectContent>
-              {stateOptions.map((st) => (
-                <SelectItem key={st} value={st} className="text-xs">
-                  {st}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {isOtherRegion ? (
+            <input
+              type="text"
+              disabled={disabled}
+              value={stateValue}
+              onChange={(e) => onStateChange?.(e.target.value)}
+              placeholder="Enter State"
+              className={textInputClass}
+            />
+          ) : (
+            <Select
+              value={stateValue || undefined}
+              onValueChange={(val) => onStateChange?.(val)}
+              disabled={disabled || (!selectedRegion && !stateValue)}
+            >
+              <SelectTrigger className={triggerClass}>
+                <SelectValue
+                  placeholder={selectedRegion ? 'Select state' : 'Select region first'}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {stateOptions.map((st) => (
+                  <SelectItem key={st} value={st} className="text-xs">
+                    {st}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
 
         {/* City */}
@@ -149,32 +179,53 @@ export default function ServiceAddressDropdowns({
           <label className={labelClass}>
             City{required ? ' *' : ''}
           </label>
-          <Select
-            value={cityValue || undefined}
-            onValueChange={(val) => onCityChange?.(val)}
-            disabled={disabled || (!selectedRegion && !cityValue)}
-          >
-            <SelectTrigger className={triggerClass}>
-              <SelectValue
-                placeholder={selectedRegion ? 'Select city' : 'Select region first'}
-              />
-            </SelectTrigger>
-            <SelectContent>
-              {cityOptions.map((ct) => (
-                <SelectItem key={ct} value={ct} className="text-xs">
-                  {ct}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {isOtherRegion ? (
+            <input
+              type="text"
+              disabled={disabled}
+              value={cityValue}
+              onChange={(e) => onCityChange?.(e.target.value)}
+              placeholder="Enter City"
+              className={textInputClass}
+            />
+          ) : (
+            <Select
+              value={cityValue || undefined}
+              onValueChange={(val) => onCityChange?.(val)}
+              disabled={disabled || (!selectedRegion && !cityValue)}
+            >
+              <SelectTrigger className={triggerClass}>
+                <SelectValue
+                  placeholder={selectedRegion ? 'Select city' : 'Select region first'}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {cityOptions.map((ct) => (
+                  <SelectItem key={ct} value={ct} className="text-xs">
+                    {ct}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
 
-        {/* ZIP / Postal Code (Searchable Dropdown) */}
+        {/* ZIP / Postal Code (Searchable Dropdown or Manual Input) */}
         <div className={compact ? 'space-y-1' : ''}>
           <label className={labelClass}>
             {compact ? 'ZIP / Pincode' : 'ZIP'}{required ? ' *' : ''}
           </label>
-          <Popover
+          {isOtherRegion ? (
+            <input
+              type="text"
+              disabled={disabled}
+              value={zipValue}
+              onChange={(e) => onZipChange?.(e.target.value)}
+              placeholder="Enter ZIP Code"
+              className={textInputClass}
+            />
+          ) : (
+            <Popover
             open={!disabled && zipOpen}
             onOpenChange={(next) => {
               if (disabled) return;
@@ -255,6 +306,7 @@ export default function ServiceAddressDropdowns({
               </div>
             </PopoverContent>
           </Popover>
+          )}
         </div>
       </div>
     </div>
