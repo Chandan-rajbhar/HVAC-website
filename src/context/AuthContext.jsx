@@ -209,9 +209,9 @@ export function AuthProvider({ children }) {
       }
 
       const resolvedRole = normalizeRole(
-        fallbackRole ||
+        userRow?.role ||
           meta.role ||
-          userRow?.role ||
+          fallbackRole ||
           (sbUser.email?.includes('contractor')
             ? 'contractor'
             : sbUser.email?.includes('investor')
@@ -286,7 +286,7 @@ export function AuthProvider({ children }) {
     };
   }, [persistUser, syncSupabaseUser]);
 
-  const executeLogin = async ({ email, password = '', role = 'customer', name }) => {
+  const executeLogin = async ({ email, password = '', role, name }) => {
     const cleanEmail = (email || '').trim();
     const demoMatch = findDemoAccount(cleanEmail, password);
 

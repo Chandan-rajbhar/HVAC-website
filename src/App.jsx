@@ -21,6 +21,7 @@ import HelpGuidePage from './pages/HelpGuidePage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import MySystemPage from './pages/MySystemPage';
+import MySystemDetailPage from './pages/MySystemDetailPage';
 import AccountDashboardPage from './pages/AccountDashboardPage';
 import ReservationDetailPage from './pages/ReservationDetailPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -140,6 +141,14 @@ export default function App() {
                 element={
                   <RoleGuard allowedRoles={['customer']}>
                     <MySystemPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="my-system/:id"
+                element={
+                  <RoleGuard allowedRoles={['customer']}>
+                    <MySystemDetailPage />
                   </RoleGuard>
                 }
               />

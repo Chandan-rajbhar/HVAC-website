@@ -585,7 +585,7 @@ export default function HelpGuidePage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                {/* <div className="flex flex-wrap items-center gap-2.5">
                   <Link
                     to="/account?tab=query"
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
@@ -593,7 +593,7 @@ export default function HelpGuidePage() {
                     <MessageSquarePlus className="w-3.5 h-3.5" />
                     <span>Raise a Query</span>
                   </Link>
-                </div>
+                </div> */}
               </div>
             </div>
           </article>

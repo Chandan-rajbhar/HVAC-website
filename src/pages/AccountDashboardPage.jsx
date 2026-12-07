@@ -39,7 +39,7 @@ const TABS = [
   { id: 'reservations', label: 'My Reservations', icon: Calendar, roles: ['customer'] },
   { id: 'contractor-jobs', label: 'My Jobs', icon: Briefcase, roles: ['contractor'] },
   { id: 'system', label: 'My System', icon: Cpu, roles: ['customer'] },
-  { id: 'query', label: 'Raise a Query', icon: MessageSquarePlus },
+  // { id: 'query', label: 'Raise a Query', icon: MessageSquarePlus },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -1085,8 +1085,8 @@ export default function AccountDashboardPage() {
 
                         <div className="pt-2.5 mt-1 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
                           <Link
-                            to={`/my-reservations/${sys.id}`}
-                            state={{ reservation: sys, assignedContractor }}
+                            to={`/my-system/${sys.id}`}
+                            state={{ system: sys, unitNumber: idx + 1, assignedContractor }}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-white/10 border border-slate-200 dark:border-white/15 hover:border-[#7E8056] text-slate-800 dark:text-white text-[11px] font-semibold transition-colors"
                           >
                             <span>View Details</span>
@@ -1095,8 +1095,8 @@ export default function AccountDashboardPage() {
 
                           <div className="flex flex-wrap items-center gap-2">
                             <Link
-                              to={`/my-reservations/${sys.id}`}
-                              state={{ reservation: sys, assignedContractor }}
+                              to={`/my-system/${sys.id}`}
+                              state={{ system: sys, unitNumber: idx + 1, assignedContractor }}
                               className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-[11px] font-semibold transition-colors"
                             >
                               Receipt &amp; Warranty
@@ -1512,9 +1512,9 @@ export default function AccountDashboardPage() {
               </Link>
             </div>
           )}
-          {activeTab === 'query' && (
+          {/* {activeTab === 'query' && (
             <AccountRaiseQueryTab user={user} reservations={reservations} />
-          )}
+          )} */}
 
           {activeTab === 'settings' && (
             <AccountSettingsTab user={user} />
