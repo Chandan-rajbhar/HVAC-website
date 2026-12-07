@@ -1102,7 +1102,8 @@ export default function AccountDashboardPage() {
                               Receipt &amp; Warranty
                             </Link>
                             <Link
-                              to="/reservations"
+                              to={`/my-system/${sys.id}/maintenance`}
+                              state={{ system: sys, unitNumber: idx + 1 }}
                               className="px-3 py-1.5 rounded-lg bg-[#7E8056] hover:bg-[#6e7049] text-white text-[11px] font-semibold transition-colors"
                             >
                               Book Maintenance

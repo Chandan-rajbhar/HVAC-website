@@ -574,7 +574,8 @@ export default function MySystemDetailPage() {
 
               <div className="space-y-2.5 pt-1">
                 <Link
-                  to="/reservations"
+                  to={`/my-system/${system.id}/maintenance`}
+                  state={{ system, unitNumber: initialUnitNumber }}
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 text-white text-xs font-semibold transition-colors shadow-xs"
                 >
                   <Wrench className="w-3.5 h-3.5" />

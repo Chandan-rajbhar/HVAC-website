@@ -174,6 +174,27 @@ export default function BuyersPortalPage() {
   const activeEnvironments = (pricingOptions.installation_environments || []).filter(isActiveOption);
   const activeSwappableModules = (pricingOptions.swappable_modules || []).filter(isActiveOption);
   const activeFinancingPlans = (pricingOptions.financing_plans || []).filter(isActiveOption);
+  const activeCompatQuestions = (pricingOptions.compatibility_questions || []).filter(isActiveOption);
+  const [extraCompatAnswers, setExtraCompatAnswers] = useState({});
+
+  const getCompatAnswer = (q) => {
+    if (q.id === 'compat-1') return spaceAnswer;
+    if (q.id === 'compat-2') return fuelSource;
+    if (q.id === 'compat-3') return voltage;
+    if (q.id === 'compat-4') return lineLength;
+    if (q.id === 'compat-5') return platformAnswer;
+    return extraCompatAnswers[q.id] || '';
+  };
+
+  const setCompatAnswer = (q, opt) => {
+    if (q.id === 'compat-1') return handleStep2Select(setSpaceAnswer, opt);
+    if (q.id === 'compat-2') return handleStep2Select(setFuelSource, opt);
+    if (q.id === 'compat-3') return handleStep2Select(setVoltage, opt);
+    if (q.id === 'compat-4') return handleStep2Select(setLineLength, opt);
+    if (q.id === 'compat-5') return handleStep2Select(setPlatformAnswer, opt);
+    setExtraCompatAnswers((prev) => ({ ...prev, [q.id]: opt }));
+    if (!step2Muted) playSelectSound();
+  };
 
   const activeTargetColor =
     colorTarget === 'exterior'
@@ -1224,14 +1245,20 @@ export default function BuyersPortalPage() {
 
         {/* ===================== STEP 2: PRELIMINARY COMPATIBILITY CHECKER ===================== */}
         {currentStep === 2 && (() => {
-          const step2Checklist = [
-            { num: 1, label: 'Space & Clearance', done: Boolean(spaceAnswer) },
-            { num: 2, label: 'Fuel Source', done: Boolean(fuelSource) },
-            { num: 3, label: 'Electrical Power', done: Boolean(voltage) },
-            { num: 4, label: 'Unit Distance (Optional)', done: Boolean(lineLength), optional: true },
-            { num: 5, label: 'Support Platform', done: Boolean(platformAnswer) },
-          ];
+          const step2Checklist = activeCompatQuestions.map((q, idx) => ({
+            num: idx + 1,
+            label: q.optional ? `${q.stepLabel} (Optional)` : q.stepLabel,
+            done: Boolean(getCompatAnswer(q)),
+            optional: Boolean(q.optional),
+          }));
           const firstPendingIdx = step2Checklist.findIndex((s) => !s.done && !s.optional);
+          const allRequiredAnswered = activeCompatQuestions.every(
+            (q) => q.optional || Boolean(getCompatAnswer(q))
+          );
+          const requiredNumsText = step2Checklist
+            .filter((s) => !s.optional)
+            .map((s) => String(s.num).padStart(2, '0'))
+            .join(', ');
 
           return (
           <div className="w-full antialiased font-['Inter','Roboto',system-ui,-apple-system,sans-serif]">
@@ -1358,211 +1385,69 @@ export default function BuyersPortalPage() {
               {/* RIGHT CLEAN FORM AREA */}
               <div className="lg:col-span-9 p-5 sm:p-7 flex flex-col justify-between gap-4">
                 <div className="flex-1 flex flex-col justify-between divide-y divide-slate-200/70 dark:divide-white/10">
-                  {/* 1. Space */}
-                  <div className="pb-3.5 space-y-2.5">
-                    <h3 className="text-base sm:text-[15.5px] font-semibold text-[#212121] dark:text-white leading-snug tracking-[-0.01em]">
-                      <span className="font-mono text-xs text-[#7E8056] dark:text-[#A4A77E] mr-2">01</span>
-                      Is there enough room around the unit to install it and service it later?
-                    </h3>
-                    <div
-                      role="radiogroup"
-                      aria-label="Space around unit"
-                      className="flex flex-wrap gap-2"
-                    >
-                      {['Yes, there is enough room', 'Not sure, I need a site visit'].map((opt) => {
-                        const selected = spaceAnswer === opt;
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            onClick={() => handleStep2Select(setSpaceAnswer, opt)}
-                            className={`h-8 px-3 py-1 rounded-lg border text-sm sm:text-[13px] font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
-                              selected
-                                ? 'bg-gradient-to-b from-[#8A8C61] to-[#74764E] border-[#7E8056] text-white shadow-[0_4px_12px_-4px_rgba(126,128,86,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
-                                : 'bg-white/80 dark:bg-white/[0.04] backdrop-blur-md border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7E8056]/60 hover:bg-white dark:hover:bg-white/[0.08]'
-                            }`}
-                          >
-                            <span
-                              className={`w-3 h-3 rounded-full border-[1.5px] flex items-center justify-center flex-shrink-0 ${
-                                selected ? 'border-white' : 'border-slate-400 dark:border-slate-500'
-                              }`}
-                            >
-                              {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-                            </span>
-                            <span>{opt}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* 2. Fuel */}
-                  <div className="py-3.5 space-y-2.5">
-                    <h3 className="text-base sm:text-[15.5px] font-semibold text-[#212121] dark:text-white leading-snug tracking-[-0.01em]">
-                      <span className="font-mono text-xs text-[#7E8056] dark:text-[#A4A77E] mr-2">02</span>
-                      What fuel will the system use?
-                    </h3>
-                    <div
-                      role="radiogroup"
-                      aria-label="Fuel source"
-                      className="flex flex-wrap gap-2"
-                    >
-                      {fuelOptions.map((opt) => {
-                        const selected = fuelSource === opt;
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            onClick={() => handleStep2Select(setFuelSource, opt)}
-                            className={`h-8 px-3 py-1 rounded-lg border text-sm sm:text-[13px] font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
-                              selected
-                                ? 'bg-gradient-to-b from-[#8A8C61] to-[#74764E] border-[#7E8056] text-white shadow-[0_4px_12px_-4px_rgba(126,128,86,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
-                                : 'bg-white/80 dark:bg-white/[0.04] backdrop-blur-md border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7E8056]/60 hover:bg-white dark:hover:bg-white/[0.08]'
-                            }`}
-                          >
-                            <span
-                              className={`w-3 h-3 rounded-full border-[1.5px] flex items-center justify-center flex-shrink-0 ${
-                                selected ? 'border-white' : 'border-slate-400 dark:border-slate-500'
-                              }`}
-                            >
-                              {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-                            </span>
-                            <span>{opt}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* 3. Electrical power */}
-                  <div className="py-3.5 space-y-2.5">
-                    <h3 className="text-base sm:text-[15.5px] font-semibold text-[#212121] dark:text-white leading-snug tracking-[-0.01em]">
-                      <span className="font-mono text-xs text-[#7E8056] dark:text-[#A4A77E] mr-2">03</span>
-                      What type of electrical power is available at the installation area?
-                    </h3>
-                    <div
-                      role="radiogroup"
-                      aria-label="Electrical power"
-                      className="flex flex-wrap gap-2"
-                    >
-                      {voltageOptions.map((opt) => {
-                        const selected = voltage === opt;
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            onClick={() => handleStep2Select(setVoltage, opt)}
-                            className={`h-8 px-3 py-1 rounded-lg border text-sm sm:text-[13px] font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
-                              selected
-                                ? 'bg-gradient-to-b from-[#8A8C61] to-[#74764E] border-[#7E8056] text-white shadow-[0_4px_12px_-4px_rgba(126,128,86,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
-                                : 'bg-white/80 dark:bg-white/[0.04] backdrop-blur-md border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7E8056]/60 hover:bg-white dark:hover:bg-white/[0.08]'
-                            }`}
-                          >
-                            <span
-                              className={`w-3 h-3 rounded-full border-[1.5px] flex items-center justify-center flex-shrink-0 ${
-                                selected ? 'border-white' : 'border-slate-400 dark:border-slate-500'
-                              }`}
-                            >
-                              {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-                            </span>
-                            <span>{opt}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* 4. Distance between indoor and outdoor units (optional) */}
-                  <div className="py-3.5 space-y-2.5">
-                    <h3 className="text-base sm:text-[15.5px] font-semibold text-[#212121] dark:text-white leading-snug tracking-[-0.01em]">
-                      <span className="font-mono text-xs text-[#7E8056] dark:text-[#A4A77E] mr-2">04</span>
-                      Roughly how far will the indoor unit be from the outdoor unit?{' '}
-                      <span className="text-xs font-medium text-slate-400 dark:text-slate-500">(Optional)</span>
-                    </h3>
-                    <div
-                      role="radiogroup"
-                      aria-label="Distance between indoor and outdoor units"
-                      className="flex flex-wrap gap-2"
-                    >
-                      {['Under 80 ft', 'Over 80 ft', 'Not sure'].map((opt) => {
-                        const selected = lineLength === opt;
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            onClick={() => handleStep2Select(setLineLength, opt)}
-                            className={`h-8 px-3 py-1 rounded-lg border text-sm sm:text-[13px] font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
-                              selected
-                                ? 'bg-gradient-to-b from-[#8A8C61] to-[#74764E] border-[#7E8056] text-white shadow-[0_4px_12px_-4px_rgba(126,128,86,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
-                                : 'bg-white/80 dark:bg-white/[0.04] backdrop-blur-md border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7E8056]/60 hover:bg-white dark:hover:bg-white/[0.08]'
-                            }`}
-                          >
-                            <span
-                              className={`w-3 h-3 rounded-full border-[1.5px] flex items-center justify-center flex-shrink-0 ${
-                                selected ? 'border-white' : 'border-slate-400 dark:border-slate-500'
-                              }`}
-                            >
-                              {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-                            </span>
-                            <span>{opt}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* 5. Support platform */}
-                  <div className="pt-3.5 space-y-2.5">
-                    <h3 className="text-base sm:text-[15.5px] font-semibold text-[#212121] dark:text-white leading-snug tracking-[-0.01em]">
-                      <span className="font-mono text-xs text-[#7E8056] dark:text-[#A4A77E] mr-2">05</span>
-                      Will the unit sit on a strong, level platform made of 2&apos;x6&apos; wood or equivalent steel?
-                    </h3>
-                    <div
-                      role="radiogroup"
-                      aria-label="Support platform"
-                      className="flex flex-wrap gap-2"
-                    >
-                      {['Yes', 'No, I need help with this', 'Not sure'].map((opt) => {
-                        const selected = platformAnswer === opt;
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            onClick={() => handleStep2Select(setPlatformAnswer, opt)}
-                            className={`h-8 px-3 py-1 rounded-lg border text-sm sm:text-[13px] font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
-                              selected
-                                ? 'bg-gradient-to-b from-[#8A8C61] to-[#74764E] border-[#7E8056] text-white shadow-[0_4px_12px_-4px_rgba(126,128,86,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
-                                : 'bg-white/80 dark:bg-white/[0.04] backdrop-blur-md border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7E8056]/60 hover:bg-white dark:hover:bg-white/[0.08]'
-                            }`}
-                          >
-                            <span
-                              className={`w-3 h-3 rounded-full border-[1.5px] flex items-center justify-center flex-shrink-0 ${
-                                selected ? 'border-white' : 'border-slate-400 dark:border-slate-500'
-                              }`}
-                            >
-                              {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-                            </span>
-                            <span>{opt}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  {activeCompatQuestions.map((q, idx) => {
+                    const currentAns = getCompatAnswer(q);
+                    const numStr = String(idx + 1).padStart(2, '0');
+                    const optionsList = Array.isArray(q.options) ? q.options : [];
+                    return (
+                      <div
+                        key={q.id || idx}
+                        className={`${idx === 0 ? 'pb-3.5' : idx === activeCompatQuestions.length - 1 ? 'pt-3.5' : 'py-3.5'} space-y-2.5`}
+                      >
+                        <h3 className="text-base sm:text-[15.5px] font-semibold text-[#212121] dark:text-white leading-snug tracking-[-0.01em]">
+                          <span className="font-mono text-xs text-[#7E8056] dark:text-[#A4A77E] mr-2">
+                            {numStr}
+                          </span>
+                          {q.question}
+                          {q.optional && (
+                            <>
+                              {' '}
+                              <span className="text-xs font-medium text-slate-400 dark:text-slate-500">
+                                (Optional)
+                              </span>
+                            </>
+                          )}
+                        </h3>
+                        <div
+                          role="radiogroup"
+                          aria-label={q.stepLabel || q.question}
+                          className="flex flex-wrap gap-2"
+                        >
+                          {optionsList.map((opt) => {
+                            const selected = currentAns === opt;
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                role="radio"
+                                aria-checked={selected}
+                                onClick={() => setCompatAnswer(q, opt)}
+                                className={`h-8 px-3 py-1 rounded-lg border text-sm sm:text-[13px] font-medium transition-all cursor-pointer inline-flex items-center gap-2 ${
+                                  selected
+                                    ? 'bg-gradient-to-b from-[#8A8C61] to-[#74764E] border-[#7E8056] text-white shadow-[0_4px_12px_-4px_rgba(126,128,86,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
+                                    : 'bg-white/80 dark:bg-white/[0.04] backdrop-blur-md border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#7E8056]/60 hover:bg-white dark:hover:bg-white/[0.08]'
+                                }`}
+                              >
+                                <span
+                                  className={`w-3 h-3 rounded-full border-[1.5px] flex items-center justify-center flex-shrink-0 ${
+                                    selected ? 'border-white' : 'border-slate-400 dark:border-slate-500'
+                                  }`}
+                                >
+                                  {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                                </span>
+                                <span>{opt}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {/* Form Result & Continue Footer */}
                 <div className="pt-3 border-t border-slate-200/80 dark:border-white/10">
-                  {compatibilityResult.status === 'compatible' && (
+                  {allRequiredAnswered && compatibilityResult.status === 'compatible' && (
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 text-emerald-700 dark:text-emerald-400">
                         <CheckCircle2 className="w-4 h-4 flex-shrink-0" />

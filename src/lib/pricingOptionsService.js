@@ -99,6 +99,48 @@ export const DEFAULT_PRICING_OPTIONS = {
     { id: 3, shortName: 'Evaporator Coil Compartment', name: 'Compartment 3: Evaporator Coil Compartment', price: 1650, iconName: 'Snowflake', status: 'Operational', active: true },
     { id: 4, shortName: 'Filtration Compartment', name: 'Compartment 4: Filtration Compartment', price: 650, iconName: 'Box', status: 'Operational', active: true },
   ],
+  compatibility_questions: [
+    {
+      id: 'compat-1',
+      active: true,
+      options: ['Yes, there is enough room', 'Not sure, I need a site visit'],
+      optional: false,
+      question: 'Is there enough room around the unit to install it and service it later?',
+      stepLabel: 'Space & Clearance',
+    },
+    {
+      id: 'compat-2',
+      active: true,
+      options: ['Natural Gas', 'Propane', 'Not sure'],
+      optional: false,
+      question: 'What fuel will the system use?',
+      stepLabel: 'Fuel Source',
+    },
+    {
+      id: 'compat-3',
+      active: true,
+      options: ['208/230V Single-Phase', '208V 3-Phase Commercial', 'Not sure'],
+      optional: false,
+      question: 'What type of electrical power is available at the installation area?',
+      stepLabel: 'Electrical Power',
+    },
+    {
+      id: 'compat-4',
+      active: true,
+      options: ['Under 80 ft', 'Over 80 ft', 'Not sure'],
+      optional: true,
+      question: 'Roughly how far will the indoor unit be from the outdoor unit?',
+      stepLabel: 'Unit Distance',
+    },
+    {
+      id: 'compat-5',
+      active: true,
+      options: ['Yes', 'No, I need help with this', 'Not sure'],
+      optional: false,
+      question: "Will the unit sit on a strong, level platform made of 2'x6' wood or equivalent steel?",
+      stepLabel: 'Support Platform',
+    },
+  ],
 };
 
 export function isActiveOption(item) {
