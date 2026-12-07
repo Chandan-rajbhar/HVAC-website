@@ -54,6 +54,12 @@ import {
   getAirflowValue,
   findColorMeta,
 } from '../lib/pricingOptionsService';
+import ServiceAddressDropdowns from '../components/common/ServiceAddressDropdowns';
+import {
+  DEFAULT_REGIONS,
+  fetchActiveRegions,
+  subscribeRegions,
+} from '../lib/regionsService';
 import { playSelectSound } from '../lib/soundEffects';
 import {
   getFuelOptions,
@@ -228,9 +234,28 @@ export default function BuyersPortalPage() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [addrStreet, setAddrStreet] = useState('');
   const [addrLandmark, setAddrLandmark] = useState('');
+  const [addrRegion, setAddrRegion] = useState('');
   const [addrCity, setAddrCity] = useState('');
   const [addrState, setAddrState] = useState('');
   const [addrZip, setAddrZip] = useState('');
+  const [activeRegions, setActiveRegions] = useState(DEFAULT_REGIONS);
+
+  useEffect(() => {
+    let active = true;
+    const syncRegions = async () => {
+      const latest = await fetchActiveRegions();
+      if (active) setActiveRegions(latest);
+    };
+    syncRegions();
+    const handleFocus = () => syncRegions();
+    window.addEventListener('focus', handleFocus);
+    const unsubscribe = subscribeRegions(syncRegions);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', handleFocus);
+      unsubscribe();
+    };
+  }, []);
   const customerAddress = [addrStreet, addrLandmark, addrCity, addrState, addrZip]
     .map((v) => v.trim())
     .filter(Boolean)
@@ -349,6 +374,16 @@ export default function BuyersPortalPage() {
   const handleProcessDeposit = async (e) => {
     e.preventDefault();
     if (paymentStatus !== 'idle') return;
+    if (!addrRegion.trim() || !addrState.trim() || !addrCity.trim() || !addrZip.trim()) {
+      const msg = 'Please select Service Region, State, City, and ZIP before confirming your reservation.';
+      setCheckoutError(msg);
+      setToastNotice({
+        id: Date.now(),
+        title: 'Service Address Required',
+        message: msg,
+      });
+      return;
+    }
     setCheckoutError('');
     setPaymentStatus('processing');
 
@@ -414,7 +449,7 @@ export default function BuyersPortalPage() {
           customer_email: customerEmail.trim(),
           customer_phone: customerPhone.trim() || null,
           address: customerAddress.trim() || null,
-          region: schedRegion || 'Northern California Regional Hub',
+          region: addrRegion || schedRegion || 'Dallas-Fort Worth Metro',
           tonnage,
           configuration: configuration.includes('Configuration')
             ? configuration
@@ -502,6 +537,7 @@ export default function BuyersPortalPage() {
     customerEmail.trim() &&
     customerPhone.trim() &&
     addrStreet.trim() &&
+    addrRegion.trim() &&
     addrCity.trim() &&
     addrState.trim() &&
     addrZip.trim()
@@ -1736,47 +1772,22 @@ export default function BuyersPortalPage() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
-                              City *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              placeholder="City"
-                              value={addrCity}
-                              onChange={(e) => setAddrCity(e.target.value)}
-                              className="w-full bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
-                              State *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              placeholder="State"
-                              value={addrState}
-                              onChange={(e) => setAddrState(e.target.value)}
-                              className="w-full bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
-                              ZIP / Pincode *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              placeholder="ZIP / Pincode"
-                              value={addrZip}
-                              onChange={(e) => setAddrZip(e.target.value)}
-                              className="w-full bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
-                            />
-                          </div>
-                        </div>
+                        <ServiceAddressDropdowns
+                          compact
+                          required
+                          regions={activeRegions}
+                          regionValue={addrRegion}
+                          stateValue={addrState}
+                          cityValue={addrCity}
+                          zipValue={addrZip}
+                          onRegionChange={(val) => {
+                            setAddrRegion(val);
+                            if (val) setSchedRegion(val);
+                          }}
+                          onStateChange={setAddrState}
+                          onCityChange={setAddrCity}
+                          onZipChange={setAddrZip}
+                        />
                       </div>
                     </div>
 

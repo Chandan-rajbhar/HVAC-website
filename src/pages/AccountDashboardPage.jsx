@@ -22,6 +22,13 @@ import {
 } from 'lucide-react';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import ServiceAddressDropdowns from '../components/common/ServiceAddressDropdowns';
+import {
+  DEFAULT_REGIONS,
+  fetchActiveRegions,
+  subscribeRegions,
+  findMatchingRegion,
+} from '../lib/regionsService';
 
 const TABS = [
   { id: 'profile', label: 'My Profile', icon: User },
@@ -57,9 +64,41 @@ export default function AccountDashboardPage() {
   const [profilePhone, setProfilePhone] = useState(user?.phone || '');
   const [profileAddress, setProfileAddress] = useState(user?.address || '');
   const [profileStreet, setProfileStreet] = useState('');
+  const [profileRegion, setProfileRegion] = useState('');
   const [profileCity, setProfileCity] = useState('');
   const [profileState, setProfileState] = useState('');
   const [profileZip, setProfileZip] = useState('');
+  const [activeRegions, setActiveRegions] = useState(DEFAULT_REGIONS);
+
+  useEffect(() => {
+    let active = true;
+    const syncRegions = async () => {
+      const latest = await fetchActiveRegions();
+      if (active) setActiveRegions(latest);
+    };
+    syncRegions();
+    const handleFocus = () => syncRegions();
+    window.addEventListener('focus', handleFocus);
+    const unsubscribe = subscribeRegions(syncRegions);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', handleFocus);
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (profileRegion) return;
+    if (!profileState && !profileCity && !profileZip) return;
+    const matched = findMatchingRegion(activeRegions, {
+      state: profileState,
+      city: profileCity,
+      zip: profileZip,
+    });
+    if (matched?.name) {
+      setProfileRegion(matched.name);
+    }
+  }, [activeRegions, profileRegion, profileState, profileCity, profileZip]);
   const [profileAvatar, setProfileAvatar] = useState(user?.avatar || '');
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
   const [profileErrorMsg, setProfileErrorMsg] = useState('');
@@ -663,61 +702,18 @@ export default function AccountDashboardPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                        City
-                      </label>
-                      <input
-                        type="text"
-                        disabled={!isEditingProfile}
-                        value={profileCity}
-                        onChange={(e) => setProfileCity(e.target.value)}
-                        placeholder="City"
-                        className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
-                          isEditingProfile
-                            ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
-                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
-                        }`}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                        State
-                      </label>
-                      <input
-                        type="text"
-                        disabled={!isEditingProfile}
-                        value={profileState}
-                        onChange={(e) => setProfileState(e.target.value)}
-                        placeholder="State"
-                        className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
-                          isEditingProfile
-                            ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
-                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
-                        }`}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                        ZIP
-                      </label>
-                      <input
-                        type="text"
-                        disabled={!isEditingProfile}
-                        value={profileZip}
-                        onChange={(e) => setProfileZip(e.target.value)}
-                        placeholder="ZIP Code"
-                        className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
-                          isEditingProfile
-                            ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
-                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
-                        }`}
-                      />
-                    </div>
-                  </div>
+                  <ServiceAddressDropdowns
+                    regions={activeRegions}
+                    regionValue={profileRegion}
+                    stateValue={profileState}
+                    cityValue={profileCity}
+                    zipValue={profileZip}
+                    onRegionChange={setProfileRegion}
+                    onStateChange={setProfileState}
+                    onCityChange={setProfileCity}
+                    onZipChange={setProfileZip}
+                    disabled={!isEditingProfile}
+                  />
                 </div>
 
                 {profileSavedMsg && (
