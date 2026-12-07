@@ -186,47 +186,47 @@ export default function InvestorHubPage() {
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           whileHover={{ y: -2, transition: { duration: 0.25 } }}
         >
-        <Card className="overflow-hidden shadow-md border-slate-200/90 dark:border-white/25 bg-white dark:bg-[#121315]">
-          <CardContent className="p-6 sm:p-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-              {/* Left Side: Content & Action */}
-              <div className="lg:col-span-7 space-y-3">
-                <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold font-serif text-slate-900 dark:text-white tracking-tight">
-                  No-Tech HVAC – A Smarter Future
-                </h3>
-                <p className="text-sm sm:text-base font-semibold text-[#7E8056] dark:text-[#C2B59B]">
-                  Modular. Scalable. Sustainable.
-                </p>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
-                  Connect with our corporate development and investor relations team to request formal introductory materials and strategic briefing decks.
-                </p>
-                <div className="pt-2">
-                  <Button
-                    asChild
-                    size="sm"
-                    className="rounded-lg bg-[#7E8056] hover:bg-[#6e7049] text-white font-semibold text-xs px-4 py-2 h-auto shadow-sm transition-all"
-                  >
-                    <a href="mailto:investors@no-techhvac.com" className="inline-flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5" />
-                      <span>Explore Opportunities →</span>
-                    </a>
-                  </Button>
+          <Card className="overflow-hidden shadow-md border-slate-200/90 dark:border-white/25 bg-white dark:bg-[#121315]">
+            <CardContent className="p-6 sm:p-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+                {/* Left Side: Content & Action */}
+                <div className="lg:col-span-7 space-y-3">
+                  <h3 className="text-xl sm:text-2xl lg:text-3xl font-bold font-serif text-slate-900 dark:text-white tracking-tight">
+                    No-Tech HVAC – A Smarter Future
+                  </h3>
+                  <p className="text-sm sm:text-base font-semibold text-[#7E8056] dark:text-[#C2B59B]">
+                    Modular. Scalable. Sustainable.
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
+                    Connect with our corporate development and investor relations team to request formal introductory materials and strategic briefing decks.
+                  </p>
+                  <div className="pt-2">
+                    <Button
+                      asChild
+                      size="sm"
+                      className="rounded-lg bg-[#7E8056] hover:bg-[#6e7049] text-white font-semibold text-xs px-4 py-2 h-auto shadow-sm transition-all"
+                    >
+                      <a href="mailto:investors@no-techhvac.com" className="inline-flex items-center gap-1.5">
+                        <Mail className="w-3.5 h-3.5" />
+                        <span>Explore Opportunities →</span>
+                      </a>
+                    </Button>
+                  </div>
                 </div>
-              </div>
 
-              {/* Right Side: High-Res Modular Unit Image */}
-              <div className="lg:col-span-5">
-                <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-md bg-slate-950 aspect-[16/10] group">
-                  <img
-                    src={PRODUCT_RENDERINGS.investorFutureUnit}
-                    alt="No-Tech Systems Commercial Modular HVAC Unit"
-                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
-                  />
+                {/* Right Side: High-Res Modular Unit Image */}
+                <div className="lg:col-span-5">
+                  <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-md bg-slate-950 aspect-[16/10] group">
+                    <img
+                      src={PRODUCT_RENDERINGS.investorFutureUnit}
+                      alt="No-Tech Systems Commercial Modular HVAC Unit"
+                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
         </motion.div>
 
       </div>

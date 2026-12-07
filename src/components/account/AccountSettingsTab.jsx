@@ -12,15 +12,18 @@ import {
   Save,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
-import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { useAuth } from '../../context/AuthContext';
 
 export default function AccountSettingsTab({ user }) {
   const { isDark, toggleTheme } = useTheme();
+  const { changePassword } = useAuth();
   const prefsKey = `notech_account_prefs_${user?.id || user?.email || 'guest'}`;
 
   // Password Change State
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPwd, setShowCurrentPwd] = useState(false);
   const [showNewPwd, setShowNewPwd] = useState(false);
   const [showConfirmPwd, setShowConfirmPwd] = useState(false);
   const [pwdSaving, setPwdSaving] = useState(false);
@@ -67,6 +70,10 @@ export default function AccountSettingsTab({ user }) {
     setPwdSuccess('');
     setPwdError('');
 
+    if (!currentPassword.trim()) {
+      setPwdError('Please enter your current password.');
+      return;
+    }
     if (newPassword.length < 6) {
       setPwdError('New password must be at least 6 characters long.');
       return;
@@ -78,16 +85,18 @@ export default function AccountSettingsTab({ user }) {
 
     setPwdSaving(true);
     try {
-      if (isSupabaseConfigured && supabase) {
-        const { data: sessionData } = await supabase.auth.getSession();
-        if (sessionData?.session) {
-          const { error } = await supabase.auth.updateUser({ password: newPassword });
-          if (error) throw error;
-        }
+      const res = await changePassword({
+        currentPassword,
+        newPassword,
+      });
+      if (!res?.ok) {
+        setPwdError(res?.error || 'Unable to update password right now.');
+        return;
       }
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setPwdSuccess('Password updated successfully.');
+      setPwdSuccess('Password updated in database successfully.');
     } catch (err) {
       setPwdError(err?.message || 'Unable to update password right now. Please sign in again and retry.');
     } finally {
@@ -145,7 +154,30 @@ export default function AccountSettingsTab({ user }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <div className="space-y-1.5">
+            <label className="block font-semibold text-slate-700 dark:text-slate-300">
+              Current Password
+            </label>
+            <div className="relative">
+              <input
+                type={showCurrentPwd ? 'text' : 'password'}
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Enter current password"
+                className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-black/40 text-slate-900 dark:text-white focus:outline-none focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCurrentPwd((v) => !v)}
+                aria-label={showCurrentPwd ? 'Hide current password' : 'Show current password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+              >
+                {showCurrentPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
           <div className="space-y-1.5">
             <label className="block font-semibold text-slate-700 dark:text-slate-300">
               New Password
@@ -192,7 +224,11 @@ export default function AccountSettingsTab({ user }) {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter new password"
-                className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-black/40 text-slate-900 dark:text-white focus:outline-none focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20"
+                className={`w-full px-3.5 py-2.5 pr-10 rounded-xl border bg-white dark:bg-black/40 text-slate-900 dark:text-white focus:outline-none focus:ring-2 ${
+                  confirmPassword && newPassword !== confirmPassword
+                    ? 'border-red-400 dark:border-red-500/60 focus:border-red-500 focus:ring-red-500/20'
+                    : 'border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-[#7E8056]/20'
+                }`}
               />
               <button
                 type="button"
@@ -203,6 +239,27 @@ export default function AccountSettingsTab({ user }) {
                 {showConfirmPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            {confirmPassword && (
+              <p
+                className={`text-[11px] font-medium flex items-center gap-1 pt-0.5 ${
+                  newPassword === confirmPassword
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-red-600 dark:text-red-400'
+                }`}
+              >
+                {newPassword === confirmPassword ? (
+                  <>
+                    <CheckCircle2 className="w-3 h-3 flex-shrink-0" />
+                    <span>Passwords match</span>
+                  </>
+                ) : (
+                  <>
+                    <AlertTriangle className="w-3 h-3 flex-shrink-0" />
+                    <span>Passwords do not match</span>
+                  </>
+                )}
+              </p>
+            )}
           </div>
         </div>
 
@@ -222,7 +279,7 @@ export default function AccountSettingsTab({ user }) {
         <div className="flex justify-end">
           <button
             type="submit"
-            disabled={pwdSaving || !newPassword || !confirmPassword}
+            disabled={pwdSaving || !currentPassword || !newPassword || !confirmPassword}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />

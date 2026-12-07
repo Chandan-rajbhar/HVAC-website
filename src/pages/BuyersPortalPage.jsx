@@ -59,6 +59,7 @@ import {
   DEFAULT_REGIONS,
   fetchActiveRegions,
   subscribeRegions,
+  resolveRegionName,
 } from '../lib/regionsService';
 import { playSelectSound } from '../lib/soundEffects';
 import {
@@ -234,11 +235,15 @@ export default function BuyersPortalPage() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [addrStreet, setAddrStreet] = useState('');
   const [addrLandmark, setAddrLandmark] = useState('');
-  const [addrRegion, setAddrRegion] = useState('');
   const [addrCity, setAddrCity] = useState('');
   const [addrState, setAddrState] = useState('');
   const [addrZip, setAddrZip] = useState('');
   const [activeRegions, setActiveRegions] = useState(DEFAULT_REGIONS);
+  const addrRegion = resolveRegionName(activeRegions, {
+    state: addrState,
+    city: addrCity,
+    zip: addrZip,
+  });
 
   useEffect(() => {
     let active = true;
@@ -374,8 +379,8 @@ export default function BuyersPortalPage() {
   const handleProcessDeposit = async (e) => {
     e.preventDefault();
     if (paymentStatus !== 'idle') return;
-    if (!addrRegion.trim() || !addrState.trim() || !addrCity.trim() || !addrZip.trim()) {
-      const msg = 'Please select Service Region, State, City, and ZIP before confirming your reservation.';
+    if (!addrState.trim() || !addrCity.trim() || !addrZip.trim()) {
+      const msg = 'Please select State, City, and ZIP Code before confirming your reservation.';
       setCheckoutError(msg);
       setToastNotice({
         id: Date.now(),
@@ -537,7 +542,6 @@ export default function BuyersPortalPage() {
     customerEmail.trim() &&
     customerPhone.trim() &&
     addrStreet.trim() &&
-    addrRegion.trim() &&
     addrCity.trim() &&
     addrState.trim() &&
     addrZip.trim()
@@ -1747,12 +1751,12 @@ export default function BuyersPortalPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div className="space-y-1">
                             <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
-                              House No. / Building / Street *
+                              Street Address *
                             </label>
                             <input
                               type="text"
                               required
-                              placeholder="e.g., 420 Oakwood Ave, Apt 4B"
+                              placeholder="e.g. 1200 Depot Way"
                               value={addrStreet}
                               onChange={(e) => setAddrStreet(e.target.value)}
                               className="w-full bg-white dark:bg-black/40 border border-slate-200/90 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white outline-none transition-all"
@@ -1776,17 +1780,24 @@ export default function BuyersPortalPage() {
                           compact
                           required
                           regions={activeRegions}
-                          regionValue={addrRegion}
                           stateValue={addrState}
                           cityValue={addrCity}
                           zipValue={addrZip}
-                          onRegionChange={(val) => {
-                            setAddrRegion(val);
-                            if (val) setSchedRegion(val);
+                          onStateChange={(val) => {
+                            setAddrState(val);
+                            const matched = resolveRegionName(activeRegions, { state: val });
+                            if (matched) setSchedRegion(matched);
                           }}
-                          onStateChange={setAddrState}
-                          onCityChange={setAddrCity}
-                          onZipChange={setAddrZip}
+                          onCityChange={(val) => {
+                            setAddrCity(val);
+                            const matched = resolveRegionName(activeRegions, { state: addrState, city: val });
+                            if (matched) setSchedRegion(matched);
+                          }}
+                          onZipChange={(val) => {
+                            setAddrZip(val);
+                            const matched = resolveRegionName(activeRegions, { state: addrState, city: addrCity, zip: val });
+                            if (matched) setSchedRegion(matched);
+                          }}
                         />
                       </div>
                     </div>

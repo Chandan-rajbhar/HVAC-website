@@ -489,6 +489,77 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const changePassword = async ({ currentPassword = '', newPassword }) => {
+    const cleanNew = (newPassword || '').trim();
+    if (cleanNew.length < 6) {
+      return { ok: false, error: 'New password must be at least 6 characters long.' };
+    }
+
+    if (isSupabaseConfigured && supabase && user?.email) {
+      try {
+        let { data: sessionData } = await supabase.auth.getSession();
+
+        if (currentPassword) {
+          const { data: verifyData, error: verifyErr } = await supabase.auth.signInWithPassword({
+            email: user.email,
+            password: currentPassword,
+          });
+          if (verifyErr) {
+            return { ok: false, error: 'Current password is incorrect.' };
+          }
+          if (verifyData?.session) {
+            sessionData = { session: verifyData.session };
+          }
+        }
+
+        if (!sessionData?.session) {
+          return {
+            ok: false,
+            error: 'No active database session found. Please enter your current password or sign in again.',
+          };
+        }
+
+        const { error: updateErr } = await supabase.auth.updateUser({
+          password: cleanNew,
+        });
+        if (updateErr) {
+          return { ok: false, error: updateErr.message || 'Failed to update password.' };
+        }
+
+        if (user?.id) {
+          await supabase
+            .from('users')
+            .update({ updated_at: new Date().toISOString() })
+            .eq('id', user.id);
+        }
+
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err?.message || 'Unable to update password right now.' };
+      }
+    }
+
+    // Local / Offline fallback
+    if (user?.email) {
+      const localUsers = getLocalUsers();
+      const existing = localUsers.find(
+        (u) => u.email.toLowerCase() === user.email.toLowerCase()
+      );
+      if (existing && currentPassword && existing.password !== currentPassword) {
+        return { ok: false, error: 'Current password is incorrect.' };
+      }
+      saveLocalUser({
+        name: user.name || user.email.split('@')[0],
+        email: user.email,
+        role: user.role || 'customer',
+        password: cleanNew,
+      });
+      return { ok: true };
+    }
+
+    return { ok: false, error: 'Please sign in to change your password.' };
+  };
+
   const logout = async () => {
     if (isSupabaseConfigured && supabase) {
       try {
@@ -512,6 +583,7 @@ export function AuthProvider({ children }) {
         login,
         signup,
         updateProfile,
+        changePassword,
         logout,
       }}
     >

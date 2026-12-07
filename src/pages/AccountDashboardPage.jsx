@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
-import ServiceAddressDropdowns, { OTHER_REGION_VALUE } from '../components/common/ServiceAddressDropdowns';
+import ServiceAddressDropdowns from '../components/common/ServiceAddressDropdowns';
 import AccountSettingsTab from '../components/account/AccountSettingsTab';
 import AccountRaiseQueryTab from '../components/account/AccountRaiseQueryTab';
 import {
@@ -68,7 +68,7 @@ export default function AccountDashboardPage() {
   const [profilePhone, setProfilePhone] = useState(user?.phone || '');
   const [profileAddress, setProfileAddress] = useState(user?.address || '');
   const [profileStreet, setProfileStreet] = useState('');
-  const [profileRegion, setProfileRegion] = useState('');
+  const [isManualAddress, setIsManualAddress] = useState(false);
   const [profileCity, setProfileCity] = useState('');
   const [profileState, setProfileState] = useState('');
   const [profileZip, setProfileZip] = useState('');
@@ -92,19 +92,16 @@ export default function AccountDashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (profileRegion) return;
     if (!profileState && !profileCity && !profileZip) return;
     const matched = findMatchingRegion(activeRegions, {
       state: profileState,
       city: profileCity,
       zip: profileZip,
     });
-    if (matched?.name) {
-      setProfileRegion(matched.name);
-    } else {
-      setProfileRegion(OTHER_REGION_VALUE);
+    if (!matched) {
+      setIsManualAddress(true);
     }
-  }, [activeRegions, profileRegion, profileState, profileCity, profileZip]);
+  }, [activeRegions, profileState, profileCity, profileZip]);
   const [profileAvatar, setProfileAvatar] = useState(user?.avatar || '');
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
   const [profileErrorMsg, setProfileErrorMsg] = useState('');
@@ -699,7 +696,7 @@ export default function AccountDashboardPage() {
                       disabled={!isEditingProfile}
                       value={profileStreet}
                       onChange={(e) => setProfileStreet(e.target.value)}
-                      placeholder="123 Main Street"
+                      placeholder="e.g. 1200 Depot Way"
                       className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
                         isEditingProfile
                           ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
@@ -711,11 +708,11 @@ export default function AccountDashboardPage() {
                   <ServiceAddressDropdowns
                     allowOther
                     regions={activeRegions}
-                    regionValue={profileRegion}
+                    isManualMode={isManualAddress}
+                    onManualModeChange={setIsManualAddress}
                     stateValue={profileState}
                     cityValue={profileCity}
                     zipValue={profileZip}
-                    onRegionChange={setProfileRegion}
                     onStateChange={setProfileState}
                     onCityChange={setProfileCity}
                     onZipChange={setProfileZip}

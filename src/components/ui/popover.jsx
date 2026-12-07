@@ -78,6 +78,7 @@ export function PopoverContent({ className, align = 'start', children }) {
       setCoords({
         top: openUpward ? rect.top - 6 : rect.bottom + 6,
         left: align === 'end' ? rect.right : rect.left,
+        width: rect.width,
         openUpward,
       });
     };
@@ -97,6 +98,7 @@ export function PopoverContent({ className, align = 'start', children }) {
     position: 'fixed',
     top: coords.top,
     left: coords.left,
+    minWidth: coords.width,
     transform: `${align === 'end' ? 'translateX(-100%) ' : ''}${coords.openUpward ? 'translateY(-100%)' : ''}`.trim() || undefined,
   };
 

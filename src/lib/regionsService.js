@@ -141,3 +141,56 @@ export function findMatchingRegion(regions = [], { regionName = '', state = '', 
 
   return null;
 }
+
+export function getActiveStates(regions = []) {
+  const set = new Set();
+  for (const r of regions) {
+    for (const s of r.states || []) {
+      if (s) set.add(s);
+    }
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
+}
+
+export function getCitiesForState(regions = [], stateName = '') {
+  if (!stateName) return [];
+  const target = stateName.trim().toLowerCase();
+  const set = new Set();
+  for (const r of regions) {
+    const hasState = (r.states || []).some((s) => s.toLowerCase() === target);
+    if (hasState) {
+      for (const c of r.cities || []) {
+        if (c) set.add(c);
+      }
+    }
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
+}
+
+export function getZipsForStateAndCity(regions = [], stateName = '', cityName = '') {
+  if (!stateName) return [];
+  const targetState = stateName.trim().toLowerCase();
+  const targetCity = cityName.trim().toLowerCase();
+  const matching = regions.filter((r) => {
+    const hasState = (r.states || []).some((s) => s.toLowerCase() === targetState);
+    if (!hasState) return false;
+    if (!targetCity) return true;
+    return (r.cities || []).some((c) => c.toLowerCase() === targetCity);
+  });
+  const sourceRegions = matching.length > 0
+    ? matching
+    : regions.filter((r) => (r.states || []).some((s) => s.toLowerCase() === targetState));
+
+  const set = new Set();
+  for (const r of sourceRegions) {
+    for (const z of r.zip_codes || []) {
+      if (z) set.add(z);
+    }
+  }
+  return Array.from(set);
+}
+
+export function resolveRegionName(regions = [], { state = '', city = '', zip = '' } = {}) {
+  const matched = findMatchingRegion(regions, { zip, city, state });
+  return matched?.name || '';
+}
