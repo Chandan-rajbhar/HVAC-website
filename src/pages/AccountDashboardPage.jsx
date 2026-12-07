@@ -19,10 +19,14 @@ import {
   Search,
   Briefcase,
   Radio,
+  Settings,
+  MessageSquarePlus,
 } from 'lucide-react';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import ServiceAddressDropdowns, { OTHER_REGION_VALUE } from '../components/common/ServiceAddressDropdowns';
+import AccountSettingsTab from '../components/account/AccountSettingsTab';
+import AccountRaiseQueryTab from '../components/account/AccountRaiseQueryTab';
 import {
   DEFAULT_REGIONS,
   fetchActiveRegions,
@@ -35,8 +39,8 @@ const TABS = [
   { id: 'reservations', label: 'My Reservations', icon: Calendar, roles: ['customer'] },
   { id: 'contractor-jobs', label: 'My Jobs', icon: Briefcase, roles: ['contractor'] },
   { id: 'system', label: 'My System', icon: Cpu, roles: ['customer'] },
-  { id: 'contractor', label: 'Assigned Contractor', icon: HardHat, roles: ['customer'] },
-  { id: 'support', label: '24x7 Customer Care', icon: Headphones, roles: ['customer', 'investor'] },
+  { id: 'query', label: 'Raise a Query', icon: MessageSquarePlus },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 const isInstalledSystem = (r) => {
@@ -1510,6 +1514,13 @@ export default function AccountDashboardPage() {
                 Open Help &amp; AI Support <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
+          )}
+          {activeTab === 'query' && (
+            <AccountRaiseQueryTab user={user} reservations={reservations} />
+          )}
+
+          {activeTab === 'settings' && (
+            <AccountSettingsTab user={user} />
           )}
         </section>
       </div>

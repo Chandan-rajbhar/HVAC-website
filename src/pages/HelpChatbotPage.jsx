@@ -152,10 +152,10 @@ export default function HelpChatbotPage() {
           <div className="lg:col-span-5 space-y-3.5">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold font-serif text-slate-900 dark:text-white tracking-tight">
+                <h2 className="text-xl font-bold font-sans text-slate-900 dark:text-white tracking-tight">
                   Popular Topics
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
                   Quick links to technical guides & portals
                 </p>
               </div>
@@ -169,11 +169,11 @@ export default function HelpChatbotPage() {
 
             <div className="space-y-2.5">
               {[
-                { title: 'System Installation', desc: '4-bay modular swap protocols & 2x6 foundation', route: '/#interactive-demo', icon: Layers },
-                { title: 'Reservation Help', desc: '$200 fee, batch queue, and estimated dates', route: '/buyers', icon: Calendar },
-                { title: 'Contractor Onboarding', desc: 'EPA license, COI, and 10 technical questions', route: '/contractor', icon: Wrench },
-                { title: 'Troubleshooting & RFID', desc: 'Conduct continuity test & scan new tag', route: '/contractor/rfid', icon: ShieldCheck },
-                { title: 'Product Information', desc: 'Upflow, downflow, horizontal tonnage specs', route: '/buyers', icon: BookOpen }
+                { title: 'System Installation', desc: '4-bay modular swap protocols & 2x6 foundation', route: '/help/guide/system-installation', icon: Layers },
+                { title: 'Reservation Help', desc: '$200 fee, batch queue, and estimated dates', route: '/help/guide/reservation-help', icon: Calendar },
+                { title: 'Contractor Onboarding', desc: 'EPA license, COI, and 10 technical questions', route: '/help/guide/contractor-onboarding', icon: Wrench },
+                { title: 'Troubleshooting & RFID', desc: 'Conduct continuity test & scan new tag', route: '/help/guide/troubleshooting-rfid', icon: ShieldCheck },
+                { title: 'Product Information', desc: 'Upflow, downflow, horizontal tonnage specs', route: '/help/guide/product-information', icon: BookOpen }
               ].map((topic, idx) => {
                 const Icon = topic.icon;
                 return (
@@ -192,10 +192,10 @@ export default function HelpChatbotPage() {
                           <Icon className="w-4 h-4" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#7E8056] dark:group-hover:text-[#C2B59B] transition-colors">
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#7E8056] dark:group-hover:text-[#C2B59B] transition-colors">
                             {topic.title}
                           </h4>
-                          <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate">
+                          <p className="text-xs text-slate-600 dark:text-slate-400 truncate mt-0.5">
                             {topic.desc}
                           </p>
                         </div>
@@ -245,7 +245,7 @@ export default function HelpChatbotPage() {
               </CardHeader>
 
               {/* Chat Messages */}
-              <CardContent className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 text-xs bg-[#FAF9F5]/50 dark:bg-[#141619]">
+              <CardContent className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 text-sm bg-slate-50/60 dark:bg-[#141619]">
                 {messages.map((m) => (
                   <div
                     key={m.id}
@@ -282,7 +282,7 @@ export default function HelpChatbotPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => handleQuery(opt)}
-                              className="h-auto py-1.5 px-2.5 rounded-lg bg-[#FAF7F2] dark:bg-black/40 hover:bg-[#7E8056]/15 hover:border-[#7E8056] dark:hover:border-[#A4A77E] text-slate-800 dark:text-[#C2B59B] border-slate-200 dark:border-white/15 text-[11px] font-medium text-left whitespace-normal"
+                              className="h-auto py-1.5 px-3 rounded-lg bg-slate-50 dark:bg-black/40 hover:bg-[#7E8056]/15 hover:border-[#7E8056] dark:hover:border-[#A4A77E] text-slate-800 dark:text-[#C2B59B] border-slate-200 dark:border-white/15 text-xs font-medium text-left whitespace-normal"
                             >
                               {opt}
                             </Button>
@@ -318,7 +318,7 @@ export default function HelpChatbotPage() {
                     onChange={(e) => setInputText(e.target.value)}
                     enterKeyHint="send"
                     placeholder="Type your question about tonnage, swaps, or reservations..."
-                    className="flex-1 h-10 sm:h-9 bg-white dark:bg-black/50 border-slate-300 dark:border-white/15 focus-visible:ring-[#7E8056] dark:focus-visible:ring-[#A4A77E] rounded-lg px-3.5 text-base sm:text-xs text-slate-900 dark:text-white placeholder:text-slate-400"
+                    className="flex-1 h-10 bg-white dark:bg-black/50 border-slate-300 dark:border-white/15 focus-visible:ring-[#7E8056] dark:focus-visible:ring-[#A4A77E] rounded-lg px-3.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400"
                   />
                   <Button
                     type="submit"

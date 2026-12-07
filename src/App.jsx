@@ -17,6 +17,7 @@ import ContractorRfidPage from './pages/ContractorRfidPage';
 import ManageContractorPage from './pages/ManageContractorPage';
 import LocalMechanicalPage from './pages/LocalMechanicalPage';
 import HelpChatbotPage from './pages/HelpChatbotPage';
+import HelpGuidePage from './pages/HelpGuidePage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import MySystemPage from './pages/MySystemPage';
@@ -121,6 +122,7 @@ export default function App() {
               <Route path="compliance" element={<LocalMechanicalPage />} />
               <Route path="local-mechanical" element={<Navigate to="/authorization" replace />} />
               <Route path="help" element={<HelpChatbotPage />} />
+              <Route path="help/guide/:topicSlug" element={<HelpGuidePage />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="signup" element={<SignupPage />} />
               <Route path="profile" element={<AccountDashboardPage />} />
