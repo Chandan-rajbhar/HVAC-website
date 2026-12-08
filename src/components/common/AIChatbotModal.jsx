@@ -80,15 +80,20 @@ export default function AIChatbotModal() {
       {/* Floating Launcher Pill & Scroll to Top Buttons matching reference image */}
       {!isOpen && (
         <div className="floating-ai-chatbot fixed bottom-6 right-6 z-50 flex items-center gap-3">
-          {/* Floating AI Assistant Icon Button */}
+          {/* Floating AI Chatbot Pill Button */}
           <button
             onClick={() => setIsOpen(true)}
-            className="relative w-12 h-12 rounded-full bg-white dark:bg-[#1E2024] text-slate-900 dark:text-white border border-slate-200/90 dark:border-white/20 shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-110 hover:shadow-black/30 group cursor-pointer"
-            aria-label="Open AI Assistant"
-            title="AI Assistant"
+            className="relative h-12 pl-2.5 pr-4 rounded-full bg-white dark:bg-[#1E2024] text-slate-900 dark:text-white border border-slate-200/90 dark:border-white/20 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.22)] flex items-center gap-2.5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_38px_-8px_rgba(15,23,42,0.3)] group cursor-pointer"
+            aria-label="Open AI Chatbot"
+            title="Open AI Chatbot"
           >
-            <MessageCircle className="w-6 h-6 text-[#7E8056] dark:text-[#A4A77E]" />
-            <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#1E2024]" />
+            <span className="relative w-8 h-8 rounded-full bg-[#7E8056]/12 dark:bg-[#A4A77E]/15 flex items-center justify-center flex-shrink-0">
+              <MessageCircle className="w-4.5 h-4.5 text-[#7E8056] dark:text-[#A4A77E]" />
+              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#1E2024]" />
+            </span>
+            <span className="text-xs font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+              AI Chatbot
+            </span>
           </button>
 
         </div>

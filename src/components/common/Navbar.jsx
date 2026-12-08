@@ -36,7 +36,7 @@ export default function Navbar() {
       icon: UserCheck,
     },
     { name: 'Contractor Authorization Team', path: '/authorization', icon: ShieldCheck },
-    { name: 'Help & AI', path: '/help', icon: Headphones },
+    { name: 'Contact Support', path: '/help', icon: Headphones },
   ];
 
   // Keep navigation identical across all roles and signed-out state
