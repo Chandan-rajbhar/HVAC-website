@@ -14,7 +14,8 @@ import {
   Send,
   ArrowRight,
   BookOpen,
-  ChevronRight,
+  ChevronDown,
+  ChevronUp,
   CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -41,33 +42,58 @@ const SUPPORT_TOPICS = [
 const POPULAR_TOPICS = [
   {
     title: 'System Installation',
-    desc: '4-bay modular swap protocols & 2x6 foundation',
     route: '/help/guide/system-installation',
     icon: Layers,
+    summary: '4-bay modular chassis with zero brazing and quick-latch serviceability.',
+    points: [
+      '2×6 wood or steel level platform with 24" clear front access.',
+      '208/230V Single-Phase (2.0–3.0T) or 1-Ph/3-Ph (3.5–5.0T), max 80 ft line-set.',
+      '4 hot-swappable bays: Blower, Heating, Evaporator Coil, and MERV-13 Filtration.',
+    ],
   },
   {
     title: 'Reservation Help',
-    desc: '$200 fee, batch queue, and estimated dates',
     route: '/help/guide/reservation-help',
     icon: Calendar,
+    summary: 'Lock your production batch slot with a refundable $200 deposit.',
+    points: [
+      '$200 refundable reservation fee secures your queue position & batch code.',
+      'Track production progress & estimated delivery dates in My Reservations.',
+      'Pay remaining balance & schedule a 3-hour installation window once ready.',
+    ],
   },
   {
     title: 'Contractor Onboarding',
-    desc: 'EPA license, COI, and 10 technical questions',
     route: '/help/guide/contractor-onboarding',
     icon: Wrench,
+    summary: 'Become a certified No-Tech HVAC installation & maintenance partner.',
+    points: [
+      'Submit EPA Section 608 license & Certificate of Insurance (COI).',
+      'Pass the 10-question modular protocol & RFID certification quiz.',
+      'Get matched automatically to regional installations & bay swaps.',
+    ],
   },
   {
     title: 'Troubleshooting & RFID',
-    desc: 'Conduct continuity test & scan new tag',
     route: '/help/guide/troubleshooting-rfid',
     icon: ShieldCheck,
+    summary: 'Rapid diagnostics and compartment verification via onboard RFID.',
+    points: [
+      'Run a 4-bay continuity & Delta-T airflow test to isolate any fault.',
+      'Each compartment carries a unique RFID tag for warranty & swap tracking.',
+      'Technicians scan replacement bays on-site to reset the swap cycle.',
+    ],
   },
   {
     title: 'Product Information',
-    desc: 'Upflow, downflow, horizontal tonnage specs',
     route: '/help/guide/product-information',
     icon: BookOpen,
+    summary: 'Modular tonnage tiers and flexible airflow configurations.',
+    points: [
+      'Available in 2.0 to 5.0 Ton capacities for residential & light commercial.',
+      'Supports Upflow, Downflow, and Horizontal crawlspace configurations.',
+      'Tool-free bay swaps keep downtime under 30 minutes.',
+    ],
   },
 ];
 
@@ -82,6 +108,7 @@ export default function HelpChatbotPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [submittedTicket, setSubmittedTicket] = useState(null);
+  const [openTopicIdx, setOpenTopicIdx] = useState(0);
 
   useEffect(() => {
     if (user?.name && !fullName) setFullName(user.name);
@@ -439,35 +466,68 @@ export default function HelpChatbotPage() {
 
             <div className="space-y-3">
               {POPULAR_TOPICS.map((item, idx) => {
-                const Icon = item.icon;
+                const isExpanded = openTopicIdx === idx;
                 return (
-                  <motion.div
+                  <div
                     key={item.route}
-                    initial={{ opacity: 0, y: 10 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.1 }}
-                    transition={{ duration: 0.45, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+                    className={`rounded-2xl border overflow-hidden transition-all duration-200 ${
+                      isExpanded
+                        ? 'border-[#7E8056] shadow-[0_8px_24px_-16px_rgba(126,128,86,0.35)] bg-white dark:bg-[#16181C]'
+                        : 'border-slate-200/85 dark:border-white/10 bg-white dark:bg-white/[0.02] hover:border-slate-300'
+                    }`}
                   >
-                    <Link
-                      to={item.route}
-                      className="group flex items-center gap-3.5 p-3.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/40 dark:bg-white/[0.02] hover:bg-white dark:hover:bg-white/[0.05] hover:border-[#7E8056]/55 hover:shadow-[0_10px_24px_-16px_rgba(15,23,42,0.14)] hover:-translate-y-0.5 transition-all"
+                    <button
+                      type="button"
+                      onClick={() => setOpenTopicIdx(isExpanded ? -1 : idx)}
+                      className={`w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors cursor-pointer ${
+                        isExpanded
+                          ? 'bg-[#7E8056]/[0.08] dark:bg-[#A4A77E]/10'
+                          : 'bg-white dark:bg-transparent hover:bg-slate-50/70 dark:hover:bg-white/[0.03]'
+                      }`}
                     >
-                      <div className="w-10 h-10 rounded-2xl bg-white dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/10 text-[#7E8056] dark:text-[#A4A77E] flex items-center justify-center flex-shrink-0 group-hover:bg-[#7E8056] group-hover:text-white group-hover:border-[#7E8056] transition-colors shadow-2xs">
-                        <Icon className="w-4.5 h-4.5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white group-hover:text-[#7E8056] dark:group-hover:text-[#C2B59B] transition-colors">
-                          {item.title}
-                        </h4>
-                        <p className="text-[11.5px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                          {item.desc}
+                      <span
+                        className={`text-xs sm:text-[13px] font-bold tracking-tight ${
+                          isExpanded
+                            ? 'text-[#5f623e] dark:text-[#C2B59B]'
+                            : 'text-slate-900 dark:text-white'
+                        }`}
+                      >
+                        {item.title}
+                      </span>
+                      <span
+                        className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${
+                          isExpanded
+                            ? 'bg-[#7E8056]/15 text-[#5f623e] dark:text-[#C2B59B]'
+                            : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {isExpanded ? (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        )}
+                      </span>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="px-4 py-3.5 border-t border-slate-100 dark:border-white/10 bg-white dark:bg-[#16181C] space-y-2.5">
+                        <p className="text-xs font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
+                          {item.summary}
                         </p>
+                        <ul className="space-y-1.5">
+                          {item.points.map((pt, pIdx) => (
+                            <li
+                              key={pIdx}
+                              className="flex items-start gap-2 text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[#7E8056] flex-shrink-0 mt-0.5" />
+                              <span>{pt}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                      <div className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 group-hover:text-[#7E8056] dark:group-hover:text-[#C2B59B] group-hover:bg-[#7E8056]/10 transition-colors flex-shrink-0">
-                        <ChevronRight className="w-4 h-4" />
-                      </div>
-                    </Link>
-                  </motion.div>
+                    )}
+                  </div>
                 );
               })}
             </div>

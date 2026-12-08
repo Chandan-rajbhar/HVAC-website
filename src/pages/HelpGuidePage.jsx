@@ -322,30 +322,30 @@ export default function HelpGuidePage() {
   const tocItems = guide.sections.filter((s) => s.type !== 'callout');
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50/70 dark:from-[#121315] dark:via-[#121315] dark:to-[#121315] text-slate-900 dark:text-slate-100 py-7 sm:py-10 px-4 sm:px-6 lg:px-8 transition-colors duration-200 font-sans">
-      <div className="max-w-[1260px] mx-auto space-y-5">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#121315] text-slate-900 dark:text-slate-100 py-7 sm:py-10 px-4 sm:px-6 lg:px-8 transition-colors duration-200 font-sans">
+      <div className="max-w-[1360px] mx-auto space-y-6">
         {/* Top Breadcrumb Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/help"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#7E8056] hover:text-[#7E8056] transition-colors shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white dark:bg-[#1C1E22] border border-slate-200/85 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#7E8056] hover:text-[#7E8056] transition-all shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)]"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back</span>
           </Link>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#1C1E22] border border-slate-200/80 dark:border-white/10 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1C1E22] border border-slate-200/80 dark:border-white/10 text-xs font-medium text-slate-500 dark:text-slate-400 shadow-2xs">
             <Clock className="w-3.5 h-3.5 text-[#7E8056] dark:text-[#C2B59B]" />
             <span>{guide.readTime}</span>
           </div>
         </div>
 
         {/* Main 12-Col Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Sticky Sidebar */}
-          <aside className="lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-24">
-            <div className="rounded-2xl bg-white dark:bg-[#16181C] border border-slate-200/90 dark:border-white/10 p-3.5 shadow-xs space-y-1.5">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2.5 py-1">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+          {/* Left Sidebar (scrolls naturally with page) */}
+          <aside className="lg:col-span-4 xl:col-span-3 space-y-5">
+            <div className="rounded-3xl bg-white dark:bg-[#16181C] border border-slate-200/80 dark:border-white/10 p-4 shadow-[0_14px_38px_-22px_rgba(15,23,42,0.12)] space-y-2">
+              <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3 py-1">
                 Technical Guides
               </p>
               <nav className="space-y-1">
@@ -356,13 +356,13 @@ export default function HelpGuidePage() {
                     <Link
                       key={item.slug}
                       to={`/help/guide/${item.slug}`}
-                      className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all ${
+                      className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-[13px] font-medium transition-all ${
                         active
-                          ? 'bg-[#7E8056] text-white font-semibold shadow-xs'
-                          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-white/5'
+                          ? 'bg-[#7E8056] text-white font-semibold shadow-[0_8px_20px_-8px_rgba(126,128,86,0.65)]'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 hover:text-slate-900'
                       }`}
                     >
-                      <ItemIcon className="w-3.5 h-3.5 flex-shrink-0" />
+                      <ItemIcon className="w-4 h-4 flex-shrink-0" />
                       <span className="truncate">{item.navLabel}</span>
                     </Link>
                   );
@@ -371,18 +371,27 @@ export default function HelpGuidePage() {
             </div>
 
             {/* On This Page TOC */}
-            <div className="hidden lg:block rounded-2xl bg-white dark:bg-[#16181C] border border-slate-200/90 dark:border-white/10 p-4 shadow-xs space-y-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <div className="hidden lg:block rounded-3xl bg-white dark:bg-[#16181C] border border-slate-200/80 dark:border-white/10 p-5 shadow-[0_14px_38px_-22px_rgba(15,23,42,0.12)] space-y-3">
+              <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 On This Page
               </p>
-              <ul className="space-y-2 text-[13px]">
+              <ul className="space-y-2.5 text-[13px]">
                 {tocItems.map((sec) => (
                   <li key={sec.id}>
                     <a
                       href={`#${sec.id}`}
-                      className="flex items-center gap-2 py-0.5 text-slate-600 dark:text-slate-300 hover:text-[#7E8056] dark:hover:text-[#C2B59B] transition-colors leading-snug"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        document.getElementById(sec.id)?.scrollIntoView({
+                          behavior: 'smooth',
+                          block: 'start',
+                        });
+                      }}
+                      className="flex items-center gap-2.5 py-0.5 text-slate-600 dark:text-slate-300 hover:text-[#7E8056] dark:hover:text-[#C2B59B] transition-colors leading-snug"
                     >
-                      <span className="text-[10px] font-mono font-bold text-slate-400">{sec.num}</span>
+                      <span className="w-5 h-5 rounded-md bg-slate-100 dark:bg-white/10 text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 flex items-center justify-center flex-shrink-0">
+                        {sec.num}
+                      </span>
                       <span className="truncate">{sec.title}</span>
                     </a>
                   </li>
@@ -392,19 +401,19 @@ export default function HelpGuidePage() {
           </aside>
 
           {/* Right Main Article Area */}
-          <article className="lg:col-span-8 xl:col-span-9 space-y-5">
+          <article className="lg:col-span-8 xl:col-span-9 space-y-6">
             {/* Hero Header Card */}
-            <div className="rounded-2xl bg-white dark:bg-[#16181C] border border-slate-200/90 dark:border-white/10 overflow-hidden shadow-xs">
-              <div className="p-5 sm:p-7 space-y-4">
+            <div className="rounded-3xl bg-white dark:bg-[#16181C] border border-slate-200/80 dark:border-white/10 overflow-hidden shadow-[0_16px_42px_-22px_rgba(15,23,42,0.14)]">
+              <div className="p-6 sm:p-8 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-semibold">
-                    <GuideIcon className="w-3.5 h-3.5 text-[#7E8056] dark:text-[#C2B59B]" />
+                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#7E8056]/10 text-[#5f623e] dark:text-[#C2B59B] text-xs font-semibold">
+                    <GuideIcon className="w-3.5 h-3.5" />
                     {guide.category}
                   </span>
                 </div>
 
-                <div className="space-y-2">
-                  <h1 className="text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-white tracking-tight leading-snug">
+                <div className="space-y-2.5">
+                  <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight leading-snug">
                     {guide.title}
                   </h1>
                   <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
@@ -413,16 +422,16 @@ export default function HelpGuidePage() {
                 </div>
 
                 {/* Key Spec Highlights */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
                   {guide.highlights.map((hl) => (
                     <div
                       key={hl.label}
-                      className="rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 px-4 py-3"
+                      className="rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/75 dark:border-white/10 px-4 py-3.5"
                     >
-                      <span className="text-[11px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500 block">
+                      <span className="text-[10.5px] uppercase tracking-wider font-bold text-slate-400 dark:text-slate-500 block">
                         {hl.label}
                       </span>
-                      <span className="text-sm font-bold text-slate-900 dark:text-white mt-0.5 block">
+                      <span className="text-sm font-bold text-slate-900 dark:text-white mt-1 block">
                         {hl.value}
                       </span>
                     </div>
@@ -432,26 +441,26 @@ export default function HelpGuidePage() {
             </div>
 
             {/* Article Sections Card */}
-            <div className="rounded-2xl bg-white dark:bg-[#16181C] border border-slate-200/90 dark:border-white/10 p-5 sm:p-7 shadow-xs space-y-7">
+            <div className="rounded-3xl bg-white dark:bg-[#16181C] border border-slate-200/80 dark:border-white/10 p-6 sm:p-8 shadow-[0_16px_42px_-22px_rgba(15,23,42,0.12)] space-y-8">
               {guide.sections.map((section) => {
                 if (section.type === 'callout') {
                   const isTip = section.tone === 'tip';
                   return (
                     <div
                       key={section.id}
-                      className={`rounded-xl p-4 border flex items-start gap-3 ${
+                      className={`rounded-2xl p-4 sm:p-5 border flex items-start gap-3.5 ${
                         isTip
-                          ? 'bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-200/90 dark:border-emerald-500/30'
+                          ? 'bg-emerald-50/75 dark:bg-emerald-500/10 border-emerald-200/80 dark:border-emerald-500/30'
                           : 'bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10'
                       }`}
                     >
                       {isTip ? (
-                        <Info className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
+                        <Info className="w-4.5 h-4.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
                       ) : (
-                        <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-4.5 h-4.5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
                       )}
-                      <div className="space-y-0.5">
-                        <p className="text-xs font-bold text-slate-900 dark:text-white">
+                      <div className="space-y-1">
+                        <p className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white">
                           {section.title}
                         </p>
                         <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -463,12 +472,12 @@ export default function HelpGuidePage() {
                 }
 
                 return (
-                  <section key={section.id} id={section.id} className="scroll-mt-24 space-y-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-6 h-6 rounded-lg bg-[#7E8056]/12 text-[#5f623e] dark:text-[#C2B59B] text-xs font-mono font-bold flex items-center justify-center flex-shrink-0">
+                  <section key={section.id} id={section.id} className="scroll-mt-24 space-y-3.5">
+                    <div className="flex items-center gap-3">
+                      <span className="w-7 h-7 rounded-xl bg-[#7E8056]/12 text-[#5f623e] dark:text-[#C2B59B] text-xs font-mono font-bold flex items-center justify-center flex-shrink-0">
                         {section.num}
                       </span>
-                      <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                      <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
                         {section.title}
                       </h2>
                     </div>
@@ -478,7 +487,7 @@ export default function HelpGuidePage() {
                     </p>
 
                     {section.bullets && (
-                      <ul className="space-y-2 pt-1">
+                      <ul className="space-y-2.5 pt-1">
                         {section.bullets.map((b, i) => (
                           <li key={i} className="flex items-start gap-2.5 text-[13px] text-slate-700 dark:text-slate-300">
                             <CheckCircle2 className="w-4 h-4 text-[#7E8056] dark:text-[#A4A77E] flex-shrink-0 mt-0.5" />
@@ -489,14 +498,14 @@ export default function HelpGuidePage() {
                     )}
 
                     {section.cards && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
                         {section.cards.map((c) => (
                           <div
                             key={c.name}
-                            className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-1"
+                            className="p-4 rounded-2xl bg-slate-50/75 dark:bg-white/[0.03] border border-slate-200/75 dark:border-white/10 space-y-1.5 hover:border-[#7E8056]/40 transition-colors"
                           >
                             <div className="flex items-center gap-2">
-                              <span className="px-2 py-0.5 rounded-md bg-white dark:bg-black/40 border border-slate-200/80 dark:border-white/10 text-[11px] font-mono font-bold text-[#7E8056] dark:text-[#C2B59B]">
+                              <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-black/40 border border-slate-200/80 dark:border-white/10 text-[10.5px] font-mono font-bold text-[#7E8056] dark:text-[#C2B59B]">
                                 {c.tag}
                               </span>
                               <span className="text-[13px] font-bold text-slate-900 dark:text-white">
@@ -512,14 +521,14 @@ export default function HelpGuidePage() {
                     )}
 
                     {section.table && (
-                      <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-white/10 mt-1.5">
+                      <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/10 mt-2">
                         <table className="w-full text-left border-collapse text-[13px]">
                           <thead>
-                            <tr className="bg-slate-50 dark:bg-white/[0.04] border-b border-slate-200/80 dark:border-white/10">
+                            <tr className="bg-slate-50/90 dark:bg-white/[0.04] border-b border-slate-200/80 dark:border-white/10">
                               {section.table.headers.map((h) => (
                                 <th
                                   key={h}
-                                  className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] text-slate-500 dark:text-slate-400"
+                                  className="px-4 py-3 font-bold uppercase tracking-wider text-[10.5px] text-slate-500 dark:text-slate-400"
                                 >
                                   {h}
                                 </th>
@@ -532,7 +541,7 @@ export default function HelpGuidePage() {
                                 {row.map((cell, cIdx) => (
                                   <td
                                     key={cIdx}
-                                    className={`px-3.5 py-2.5 ${
+                                    className={`px-4 py-3 ${
                                       cIdx === 0
                                         ? 'font-semibold text-slate-900 dark:text-white whitespace-nowrap'
                                         : 'text-slate-600 dark:text-slate-300'
@@ -551,17 +560,17 @@ export default function HelpGuidePage() {
                 );
               })}
 
-              {/* Bottom Feedback & Support Bar */}
-              <div className="pt-5 border-t border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
+              {/* Bottom Feedback Bar */}
+              <div className="pt-6 border-t border-slate-100 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Was this guide helpful?
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setHelpfulVote('yes')}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition-colors ${
                         helpfulVote === 'yes'
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-300'
                           : 'border-slate-200 dark:border-white/15 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
@@ -573,7 +582,7 @@ export default function HelpGuidePage() {
                     <button
                       type="button"
                       onClick={() => setHelpfulVote('no')}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition-colors ${
                         helpfulVote === 'no'
                           ? 'bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-300'
                           : 'border-slate-200 dark:border-white/15 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
@@ -583,17 +592,12 @@ export default function HelpGuidePage() {
                       <span>No</span>
                     </button>
                   </div>
+                  {helpfulVote && (
+                    <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                      Thanks for your feedback!
+                    </span>
+                  )}
                 </div>
-
-                {/* <div className="flex flex-wrap items-center gap-2.5">
-                  <Link
-                    to="/account?tab=query"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
-                  >
-                    <MessageSquarePlus className="w-3.5 h-3.5" />
-                    <span>Raise a Query</span>
-                  </Link>
-                </div> */}
               </div>
             </div>
           </article>
