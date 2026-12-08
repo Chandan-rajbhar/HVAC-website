@@ -331,7 +331,7 @@ export default function HelpGuidePage() {
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#1C1E22] border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#7E8056] hover:text-[#7E8056] transition-colors shadow-2xs"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Help &amp; AI</span>
+            <span>Back</span>
           </Link>
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-[#1C1E22] border border-slate-200/80 dark:border-white/10 text-[11px] font-medium text-slate-500 dark:text-slate-400">

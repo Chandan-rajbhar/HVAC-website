@@ -130,6 +130,10 @@ export default function App() {
               <Route path="profile" element={<AccountDashboardPage />} />
               <Route path="account" element={<AccountDashboardPage />} />
               <Route
+                path="account/support-requests"
+                element={<AccountDashboardPage initialTab="support-requests" />}
+              />
+              <Route
                 path="my-reservations/:id"
                 element={
                   <RoleGuard allowedRoles={['customer']}>

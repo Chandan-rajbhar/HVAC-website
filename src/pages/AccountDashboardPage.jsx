@@ -27,6 +27,7 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import ServiceAddressDropdowns from '../components/common/ServiceAddressDropdowns';
 import AccountSettingsTab from '../components/account/AccountSettingsTab';
 import AccountRaiseQueryTab from '../components/account/AccountRaiseQueryTab';
+import AccountSupportRequestsTab from '../components/account/AccountSupportRequestsTab';
 import {
   DEFAULT_REGIONS,
   fetchActiveRegions,
@@ -39,6 +40,7 @@ const TABS = [
   { id: 'reservations', label: 'My Reservations', icon: Calendar, roles: ['customer'] },
   { id: 'contractor-jobs', label: 'My Jobs', icon: Briefcase, roles: ['contractor'] },
   { id: 'system', label: 'My System', icon: Cpu, roles: ['customer'] },
+  { id: 'support-requests', label: 'Support Requests', icon: Headphones },
   // { id: 'query', label: 'Raise a Query', icon: MessageSquarePlus },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
@@ -55,12 +57,12 @@ const isInstalledSystem = (r) => {
   );
 };
 
-export default function AccountDashboardPage() {
+export default function AccountDashboardPage({ initialTab }) {
   const { user, updateProfile, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const defaultTab = user?.role === 'contractor' ? 'profile' : 'reservations';
-  const activeTab = searchParams.get('tab') || defaultTab;
+  const activeTab = searchParams.get('tab') || initialTab || defaultTab;
 
   // Profile form state
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -498,7 +500,15 @@ export default function AccountDashboardPage() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => (tab.to ? navigate(tab.to) : setSearchParams({ tab: tab.id }))}
+                  onClick={() =>
+                    navigate(
+                      tab.to
+                        ? tab.to
+                        : tab.id === 'support-requests'
+                          ? '/account/support-requests'
+                          : `/account?tab=${tab.id}`
+                    )
+                  }
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
                     isActive
                       ? 'bg-[#7E8056] text-white shadow-sm'
@@ -1516,6 +1526,10 @@ export default function AccountDashboardPage() {
           {/* {activeTab === 'query' && (
             <AccountRaiseQueryTab user={user} reservations={reservations} />
           )} */}
+
+          {activeTab === 'support-requests' && (
+            <AccountSupportRequestsTab user={user} />
+          )}
 
           {activeTab === 'settings' && (
             <AccountSettingsTab user={user} />
