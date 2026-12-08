@@ -39,7 +39,7 @@ const SUPPORT_TOPICS = [
   'General Inquiry',
 ];
 
-const POPULAR_TOPICS = [
+const DEFAULT_POPULAR_TOPICS = [
   {
     title: 'System Installation',
     route: '/help/guide/system-installation',
@@ -109,6 +109,67 @@ export default function HelpChatbotPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [submittedTicket, setSubmittedTicket] = useState(null);
   const [openTopicIdx, setOpenTopicIdx] = useState(0);
+  const [popularTopics, setPopularTopics] = useState(DEFAULT_POPULAR_TOPICS);
+
+  const normalizePoints = (pts) => {
+    if (Array.isArray(pts)) return pts.filter((p) => Boolean(String(p || '').trim()));
+    if (typeof pts === 'string') {
+      try {
+        const parsed = JSON.parse(pts);
+        if (Array.isArray(parsed)) return parsed.filter((p) => Boolean(String(p || '').trim()));
+      } catch {
+        return pts
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+    }
+    return [];
+  };
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    const loadPopularTopics = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('popular_topics')
+          .select('id, title, summary, points, status, sort_order')
+          .eq('status', 'Published')
+          .order('sort_order', { ascending: true });
+
+        if (!error && Array.isArray(data)) {
+          setPopularTopics(
+            data.map((row) => ({
+              id: row.id,
+              title: row.title || '',
+              summary: row.summary || '',
+              points: normalizePoints(row.points),
+            }))
+          );
+        }
+      } catch {
+        // fallback to DEFAULT_POPULAR_TOPICS on error
+      }
+    };
+
+    loadPopularTopics();
+
+    const channel = supabase
+      .channel('popular-topics-live')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'popular_topics' },
+        () => {
+          loadPopularTopics();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   useEffect(() => {
     if (user?.name && !fullName) setFullName(user.name);
@@ -460,16 +521,17 @@ export default function HelpChatbotPage() {
                 variant="outline"
                 className="border-[#7E8056]/30 bg-[#7E8056]/10 text-[#5f623e] dark:text-[#C2B59B] text-[10px] font-semibold rounded-full px-2.5 py-0.5"
               >
-                5 Guides
+                {popularTopics.length} {popularTopics.length === 1 ? 'Guide' : 'Guides'}
               </Badge>
             </div>
 
             <div className="space-y-3">
-              {POPULAR_TOPICS.map((item, idx) => {
+              {popularTopics.map((item, idx) => {
                 const isExpanded = openTopicIdx === idx;
+                const pointsList = Array.isArray(item.points) ? item.points : [];
                 return (
                   <div
-                    key={item.route}
+                    key={item.id || item.title || idx}
                     className={`rounded-2xl border overflow-hidden transition-all duration-200 ${
                       isExpanded
                         ? 'border-[#7E8056] shadow-[0_8px_24px_-16px_rgba(126,128,86,0.35)] bg-white dark:bg-[#16181C]'
@@ -511,20 +573,24 @@ export default function HelpChatbotPage() {
 
                     {isExpanded && (
                       <div className="px-4 py-3.5 border-t border-slate-100 dark:border-white/10 bg-white dark:bg-[#16181C] space-y-2.5">
-                        <p className="text-xs font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
-                          {item.summary}
-                        </p>
-                        <ul className="space-y-1.5">
-                          {item.points.map((pt, pIdx) => (
-                            <li
-                              key={pIdx}
-                              className="flex items-start gap-2 text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[#7E8056] flex-shrink-0 mt-0.5" />
-                              <span>{pt}</span>
-                            </li>
-                          ))}
-                        </ul>
+                        {item.summary && (
+                          <p className="text-xs font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
+                            {item.summary}
+                          </p>
+                        )}
+                        {pointsList.length > 0 && (
+                          <ul className="space-y-1.5">
+                            {pointsList.map((pt, pIdx) => (
+                              <li
+                                key={pIdx}
+                                className="flex items-start gap-2 text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#7E8056] flex-shrink-0 mt-0.5" />
+                                <span>{pt}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
                     )}
                   </div>
