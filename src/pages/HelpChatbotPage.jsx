@@ -82,36 +82,11 @@ export default function HelpChatbotPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [submittedTicket, setSubmittedTicket] = useState(null);
-  const [recentRequests, setRecentRequests] = useState([]);
 
   useEffect(() => {
     if (user?.name && !fullName) setFullName(user.name);
     if (user?.email && !email) setEmail(user.email);
   }, [user, fullName, email]);
-
-  const fetchRecentRequests = async (targetEmail) => {
-    const cleanEmail = (targetEmail || '').trim();
-    if (!cleanEmail || !isSupabaseConfigured || !supabase) return;
-    try {
-      const { data, error } = await supabase
-        .from('support_requests')
-        .select('id, request_code, full_name, email, support_topic, batch_order_id, message, status, replies, created_at')
-        .eq('email', cleanEmail)
-        .order('created_at', { ascending: false })
-        .limit(5);
-      if (!error && Array.isArray(data)) {
-        setRecentRequests(data);
-      }
-    } catch {
-      // ignore read errors (e.g. if RLS restricts anon reads)
-    }
-  };
-
-  useEffect(() => {
-    if (user?.email) {
-      fetchRecentRequests(user.email);
-    }
-  }, [user?.email]);
 
   useEffect(() => {
     if (!submittedTicket) return;
@@ -161,7 +136,6 @@ export default function HelpChatbotPage() {
       });
       setMessage('');
       setReferenceCode('');
-      await fetchRecentRequests(cleanEmail);
     } catch {
       setErrorMsg('Network error while submitting your request. Please try again.');
     } finally {
@@ -327,27 +301,18 @@ export default function HelpChatbotPage() {
               </div>
             ) : (
               <form onSubmit={handleSubmitSupport} className="space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100 dark:border-white/10">
-                  <div className="flex items-start gap-3.5">
-                    <div className="w-11 h-11 rounded-2xl bg-[#7E8056] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-                      <Headphones className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-                        Send Us a Message
-                      </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Submit your inquiry below and a No-Tech HVAC specialist will respond directly.
-                      </p>
-                    </div>
+                <div className="flex items-start gap-3.5 pb-4 border-b border-slate-100 dark:border-white/10">
+                  <div className="w-11 h-11 rounded-2xl bg-[#7E8056] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                    <Headphones className="w-5 h-5" />
                   </div>
-                  <Link
-                    to="/account/support-requests"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 dark:border-white/15 bg-slate-50/70 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors flex-shrink-0"
-                  >
-                    <span>View Requests</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+                      Send Us a Message
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Submit your inquiry below and a No-Tech HVAC specialist will respond directly.
+                    </p>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -433,14 +398,22 @@ export default function HelpChatbotPage() {
                   </p>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#7E8056] hover:bg-[#6e7049] disabled:opacity-50 text-white text-xs font-semibold shadow-[0_10px_24px_-10px_rgba(126,128,86,0.65)] hover:-translate-y-0.5 transition-all cursor-pointer"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{submitting ? 'Sending Message...' : 'Submit Support Request'}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#7E8056] hover:bg-[#6e7049] disabled:opacity-50 text-white text-xs font-semibold shadow-[0_10px_24px_-10px_rgba(126,128,86,0.65)] hover:-translate-y-0.5 transition-all cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{submitting ? 'Sending Message...' : 'Submit Support Request'}</span>
+                  </button>
+                  <Link
+                    to="/account/support-requests"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#7E8056] hover:bg-[#6e7049] text-white text-xs font-semibold shadow-[0_10px_24px_-10px_rgba(126,128,86,0.65)] hover:-translate-y-0.5 transition-all"
+                  >
+                    <span>View Requests</span>
+                  </Link>
+                </div>
               </form>
             )}
           </motion.div>
@@ -500,97 +473,6 @@ export default function HelpChatbotPage() {
             </div>
           </div>
         </div>
-
-        {/* Dynamic Recent Support Requests (when available for current user/email) */}
-        {recentRequests.length > 0 && (
-          <div className="rounded-3xl bg-white dark:bg-[#121315] border border-slate-200/80 dark:border-white/10 p-6 sm:p-7 shadow-[0_16px_42px_-22px_rgba(15,23,42,0.12)] space-y-4">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-white/10">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
-                  Your Recent Support Requests
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Live status and responses from our support team
-                </p>
-              </div>
-              <Badge
-                variant="outline"
-                className="border-[#7E8056]/30 bg-[#7E8056]/10 text-[#5f623e] dark:text-[#C2B59B] text-[10px] font-semibold rounded-full px-2.5 py-0.5"
-              >
-                {recentRequests.length} {recentRequests.length === 1 ? 'Ticket' : 'Tickets'}
-              </Badge>
-            </div>
-
-            <div className="space-y-3">
-              {recentRequests.map((req) => {
-                const statusLower = (req.status || 'open').toLowerCase();
-                const isResolved = statusLower === 'resolved' || statusLower === 'closed';
-                const repliesList = Array.isArray(req.replies) ? req.replies : [];
-
-                return (
-                  <div
-                    key={req.id || req.request_code}
-                    className="p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/40 dark:bg-white/[0.02] space-y-2.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-white/10 border border-slate-200/80 dark:border-white/10 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200">
-                          {req.request_code}
-                        </span>
-                        <span className="text-xs font-bold text-slate-900 dark:text-white">
-                          {req.support_topic}
-                        </span>
-                        {req.batch_order_id && (
-                          <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                            · {req.batch_order_id}
-                          </span>
-                        )}
-                      </div>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
-                          isResolved
-                            ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/30'
-                            : 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-500/30'
-                        }`}
-                      >
-                        {req.status || 'open'}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {req.message}
-                    </p>
-
-                    {repliesList.length > 0 && (
-                      <div className="pt-2 space-y-2 border-t border-slate-200/60 dark:border-white/10">
-                        {repliesList.map((rep, rIdx) => (
-                          <div
-                            key={rIdx}
-                            className="p-3 rounded-xl bg-white dark:bg-[#1A1D21] border border-slate-200/70 dark:border-white/10 text-xs"
-                          >
-                            <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-1">
-                              <span className="font-semibold text-[#5f623e] dark:text-[#C2B59B]">
-                                {rep.sender || rep.author || 'Support Team'}
-                              </span>
-                              {(rep.created_at || rep.timestamp) && (
-                                <span>
-                                  {new Date(rep.created_at || rep.timestamp).toLocaleString()}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
-                              {rep.message || rep.text || (typeof rep === 'string' ? rep : '')}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
