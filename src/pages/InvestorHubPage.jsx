@@ -67,18 +67,13 @@ const ALLOCATION_TIERS = [
 export default function InvestorHubPage() {
   const { user } = useAuth();
   const [deckModalOpen, setDeckModalOpen] = useState(false);
-  const [invName, setInvName] = useState(user?.name || '');
-  const [invEmail, setInvEmail] = useState(user?.email || '');
+  const [invName, setInvName] = useState('');
+  const [invEmail, setInvEmail] = useState('');
   const [invOrg, setInvOrg] = useState('');
   const [invTier, setInvTier] = useState(ALLOCATION_TIERS[0]);
   const [invNotes, setInvNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState(null);
-
-  useEffect(() => {
-    if (user?.name && !invName) setInvName(user.name);
-    if (user?.email && !invEmail) setInvEmail(user.email);
-  }, [user, invName, invEmail]);
 
   useEffect(() => {
     if (!deckModalOpen) return;
@@ -430,7 +425,7 @@ export default function InvestorHubPage() {
             onClick={() => setDeckModalOpen(false)}
           >
             <div
-              className="w-full max-w-md rounded-3xl bg-white dark:bg-[#16181C] border border-slate-200/90 dark:border-white/15 shadow-2xl overflow-hidden"
+              className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#16181C] border border-slate-200/90 dark:border-white/15 shadow-2xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="px-6 py-4 bg-slate-50/90 dark:bg-[#1E2025] border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-3">
@@ -484,35 +479,37 @@ export default function InvestorHubPage() {
                 </div>
               ) : (
                 <form onSubmit={handleInquirySubmit} className="p-6 space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
-                      Full Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={invName}
-                      onChange={(e) => setInvName(e.target.value)}
-                      placeholder="Enter your name"
-                      className="w-full h-10 px-3.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-50/60 dark:bg-black/40 text-xs text-slate-900 dark:text-white focus:bg-white focus:outline-none focus:border-[#7E8056]"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={invName}
+                        onChange={(e) => setInvName(e.target.value)}
+                        placeholder="Enter full name"
+                        className="w-full h-10 px-3.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-50/60 dark:bg-black/40 text-xs text-slate-900 dark:text-white focus:bg-white focus:outline-none focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/15 transition-all"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+                        Email Address *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={invEmail}
+                        onChange={(e) => setInvEmail(e.target.value)}
+                        placeholder="you@firm.com"
+                        className="w-full h-10 px-3.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-50/60 dark:bg-black/40 text-xs text-slate-900 dark:text-white focus:bg-white focus:outline-none focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/15 transition-all"
+                      />
+                    </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
-                      Email Address *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={invEmail}
-                      onChange={(e) => setInvEmail(e.target.value)}
-                      placeholder="you@firm.com"
-                      className="w-full h-10 px-3.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-50/60 dark:bg-black/40 text-xs text-slate-900 dark:text-white focus:bg-white focus:outline-none focus:border-[#7E8056]"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="space-y-1.5">
                       <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
                         Firm / Organization
@@ -522,7 +519,7 @@ export default function InvestorHubPage() {
                         value={invOrg}
                         onChange={(e) => setInvOrg(e.target.value)}
                         placeholder="Optional"
-                        className="w-full h-10 px-3.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-50/60 dark:bg-black/40 text-xs text-slate-900 dark:text-white focus:bg-white focus:outline-none focus:border-[#7E8056]"
+                        className="w-full h-10 px-3.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-50/60 dark:bg-black/40 text-xs text-slate-900 dark:text-white focus:bg-white focus:outline-none focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/15 transition-all"
                       />
                     </div>
 
@@ -534,7 +531,7 @@ export default function InvestorHubPage() {
                         <SelectTrigger className="w-full h-10 px-3 text-xs rounded-2xl bg-slate-50/60 dark:bg-black/40 border-slate-200 dark:border-white/15">
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent align="end" className="z-[150] min-w-[220px]">
                           {ALLOCATION_TIERS.map((tier) => (
                             <SelectItem key={tier} value={tier} className="text-xs">
                               {tier}
@@ -554,7 +551,7 @@ export default function InvestorHubPage() {
                       value={invNotes}
                       onChange={(e) => setInvNotes(e.target.value)}
                       placeholder="Share your investment focus or questions..."
-                      className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-50/60 dark:bg-black/40 text-xs text-slate-900 dark:text-white focus:bg-white focus:outline-none focus:border-[#7E8056]"
+                      className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-50/60 dark:bg-black/40 text-xs text-slate-900 dark:text-white focus:bg-white focus:outline-none focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/15 transition-all"
                     />
                   </div>
 
