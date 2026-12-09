@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, LogIn, CheckCircle2, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, LogIn, CheckCircle2, ArrowRight, ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -126,11 +126,18 @@ export default function LoginPage() {
             </div>
 
             {signedInRole ? (
-              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-3 text-xs text-emerald-700 dark:text-emerald-200">
-                <CheckCircle2 className="w-5 h-5 text-emerald-500 dark:text-emerald-400 flex-shrink-0" />
-                <span>
-                  Signed in as <strong>{ROLE_CONFIG[signedInRole]?.label || signedInRole}</strong>. Redirecting to your portal...
-                </span>
+              <div className="p-6 rounded-2xl bg-slate-50/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 flex flex-col items-center text-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#7E8056]/12 text-[#7E8056] dark:text-[#C2B59B] flex items-center justify-center">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                </div>
+                <div className="space-y-0.5">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    Signing you in...
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Opening your {ROLE_CONFIG[signedInRole]?.label || signedInRole} portal
+                  </p>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleSubmit} autoComplete="off" className="space-y-3.5">
