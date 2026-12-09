@@ -828,13 +828,16 @@ export default function AccountDashboardPage({ initialTab }) {
                   Loading your reservations...
                 </p>
               ) : activeReservations.length === 0 ? (
-                <div className="py-10 text-center space-y-3">
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    You haven&apos;t placed any active reservations yet.
+                <div className="p-8 rounded-2xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 text-center space-y-3">
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    No active reservations yet
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                    Configure your modular HVAC unit and reserve your production queue spot to track it here.
                   </p>
                   <Link
                     to="/buyers"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white hover:bg-slate-100 dark:bg-white/10 dark:hover:bg-white/15 text-slate-800 dark:text-white text-xs font-semibold transition-colors"
                   >
                     Configure &amp; Reserve <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
