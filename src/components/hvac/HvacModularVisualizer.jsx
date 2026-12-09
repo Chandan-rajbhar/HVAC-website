@@ -126,7 +126,7 @@ export default function HvacModularVisualizer({
           {/* Unit Concrete Foundation / Anti-vibration Pad */}
           <rect x="70" y="420" width="660" height="34" rx="6" fill="#202226" stroke="#3A3D42" strokeWidth="2" />
           <path d="M70 426 H730" stroke="#121315" strokeWidth="2" />
-          <text x="400" y="442" fill="#6D6E71" fontSize="10" fontFamily="sans-serif" textAnchor="middle" letterSpacing="4">
+          <text x="400" y="442" fill="#6D6E71" fontSize="10" fontFamily="var(--font-main)" textAnchor="middle" letterSpacing="4">
             REINFORCED 2'x6' FOUNDATION SUB-BASE • ISO-MOUNTED
           </text>
 
@@ -175,12 +175,12 @@ export default function HvacModularVisualizer({
             <line x1="275" y1="144" x2="219" y2="200" stroke="#4A4F57" strokeWidth="1.5" />
             {/* RFID Tag Badge Indicator */}
             <rect x="315" y="98" width="60" height="18" rx="4" fill="#121315" stroke="#A4A77E" strokeWidth="1" />
-            <text x="345" y="110" fill="#A4A77E" fontSize="8" fontFamily="sans-serif" textAnchor="middle" fontWeight="bold">
+            <text x="345" y="110" fill="#A4A77E" fontSize="8" fontFamily="var(--font-main)" textAnchor="middle" fontWeight="bold">
               RFID #01
             </text>
             {/* Compartment Title */}
             <rect x="125" y="98" width="130" height="18" rx="4" fill="#15171A" opacity="0.9" />
-            <text x="132" y="111" fill="#FFFFFF" fontSize="9" fontFamily="sans-serif" fontWeight="bold">
+            <text x="132" y="111" fill="#FFFFFF" fontSize="9" fontFamily="var(--font-main)" fontWeight="bold">
               BAY 1: BLOWER
             </text>
           </g>
@@ -229,11 +229,11 @@ export default function HvacModularVisualizer({
             <rect x="445" y="206" width="215" height="6" rx="2" fill="#32363D" stroke="#6D6E71" strokeWidth="1" />
             {/* RFID Tag Badge */}
             <rect x="620" y="98" width="60" height="18" rx="4" fill="#121315" stroke="#A4A77E" strokeWidth="1" />
-            <text x="650" y="110" fill="#A4A77E" fontSize="8" fontFamily="sans-serif" textAnchor="middle" fontWeight="bold">
+            <text x="650" y="110" fill="#A4A77E" fontSize="8" fontFamily="var(--font-main)" textAnchor="middle" fontWeight="bold">
               RFID #02
             </text>
             <rect x="428" y="98" width="125" height="18" rx="4" fill="#15171A" opacity="0.9" />
-            <text x="435" y="111" fill="#FFFFFF" fontSize="9" fontFamily="sans-serif" fontWeight="bold">
+            <text x="435" y="111" fill="#FFFFFF" fontSize="9" fontFamily="var(--font-main)" fontWeight="bold">
               BAY 2: HEATING
             </text>
           </g>
@@ -273,16 +273,16 @@ export default function HvacModularVisualizer({
             {/* Zero-loss Brass Quick Connect Valves */}
             <circle cx="140" cy="386" r="7" fill="#C2B59B" stroke="#827660" strokeWidth="2" />
             <circle cx="165" cy="386" r="7" fill="#C2B59B" stroke="#827660" strokeWidth="2" />
-            <text x="180" y="389" fill="#D3D2CD" fontSize="8" fontFamily="sans-serif">
+            <text x="180" y="389" fill="#D3D2CD" fontSize="8" fontFamily="var(--font-main)">
               ZERO-LOSS EVAPORATOR VALVES
             </text>
             {/* RFID Tag Badge */}
             <rect x="315" y="263" width="60" height="18" rx="4" fill="#121315" stroke="#A4A77E" strokeWidth="1" />
-            <text x="345" y="275" fill="#A4A77E" fontSize="8" fontFamily="sans-serif" textAnchor="middle" fontWeight="bold">
+            <text x="345" y="275" fill="#A4A77E" fontSize="8" fontFamily="var(--font-main)" textAnchor="middle" fontWeight="bold">
               RFID #03
             </text>
             <rect x="125" y="263" width="155" height="18" rx="4" fill="#15171A" opacity="0.9" />
-            <text x="132" y="276" fill="#FFFFFF" fontSize="9" fontFamily="sans-serif" fontWeight="bold">
+            <text x="132" y="276" fill="#FFFFFF" fontSize="9" fontFamily="var(--font-main)" fontWeight="bold">
               BAY 3: EVAPORATOR COIL
             </text>
           </g>
@@ -321,7 +321,7 @@ export default function HvacModularVisualizer({
             {/* Continuous Roll Media Spool Indicators */}
             <circle cx="445" cy="300" r="5" fill="#A4A77E" stroke="#121315" strokeWidth="1.5" />
             <circle cx="567" cy="300" r="5" fill="#A4A77E" stroke="#121315" strokeWidth="1.5" />
-            <text x="506" y="384" fill="#A4A77E" fontSize="7" fontFamily="monospace" textAnchor="middle">
+            <text x="506" y="384" fill="#A4A77E" fontSize="7" fontFamily="var(--font-main)" textAnchor="middle">
               MERV 13/16 ROLL CASSETTE
             </text>
             {/* Differential Pressure & Telemetry Sensor Module */}
@@ -329,25 +329,25 @@ export default function HvacModularVisualizer({
             <circle cx="606" cy="306" r="3.5" fill="#A4A77E" className="animate-pulse" />
             <circle cx="620" cy="306" r="3.5" fill="#C2B59B" />
             <circle cx="634" cy="306" r="3.5" fill="#6D6E71" />
-            <text x="634" y="328" fill="#A4A77E" fontSize="7.5" fontFamily="monospace" textAnchor="middle">
+            <text x="634" y="328" fill="#A4A77E" fontSize="7.5" fontFamily="var(--font-main)" textAnchor="middle">
               NO-TECH QC
             </text>
-            <text x="634" y="344" fill="#D3D2CD" fontSize="7.5" fontFamily="monospace" textAnchor="middle">
+            <text x="634" y="344" fill="#D3D2CD" fontSize="7.5" fontFamily="var(--font-main)" textAnchor="middle">
               ΔP: 0.14" WC
             </text>
-            <text x="634" y="362" fill="#A4A77E" fontSize="7.5" fontFamily="monospace" textAnchor="middle">
+            <text x="634" y="362" fill="#A4A77E" fontSize="7.5" fontFamily="var(--font-main)" textAnchor="middle">
               FILTER: 78%
             </text>
-            <text x="634" y="378" fill="#D3D2CD" fontSize="7" fontFamily="monospace" textAnchor="middle">
+            <text x="634" y="378" fill="#D3D2CD" fontSize="7" fontFamily="var(--font-main)" textAnchor="middle">
               SYNCED [OK]
             </text>
             {/* RFID Tag Badge */}
             <rect x="620" y="263" width="60" height="18" rx="4" fill="#121315" stroke="#A4A77E" strokeWidth="1" />
-            <text x="650" y="275" fill="#A4A77E" fontSize="8" fontFamily="sans-serif" textAnchor="middle" fontWeight="bold">
+            <text x="650" y="275" fill="#A4A77E" fontSize="8" fontFamily="var(--font-main)" textAnchor="middle" fontWeight="bold">
               RFID #04
             </text>
             <rect x="428" y="263" width="135" height="18" rx="4" fill="#15171A" opacity="0.9" />
-            <text x="435" y="276" fill="#FFFFFF" fontSize="9" fontFamily="sans-serif" fontWeight="bold">
+            <text x="435" y="276" fill="#FFFFFF" fontSize="9" fontFamily="var(--font-main)" fontWeight="bold">
               BAY 4: FILTRATION
             </text>
           </g>
@@ -361,10 +361,10 @@ export default function HvacModularVisualizer({
           {/* Central Brand Seal Stamp */}
           <circle cx="400" cy="245" r="28" fill="#181A1D" stroke="#A4A77E" strokeWidth="2.5" />
           <circle cx="400" cy="245" r="24" fill="#1F2227" stroke="#C2B59B" strokeWidth="1" strokeDasharray="3 2" />
-          <text x="400" y="243" fill="#FFFFFF" fontSize="6.5" fontFamily="serif" fontWeight="bold" textAnchor="middle">
+          <text x="400" y="243" fill="#FFFFFF" fontSize="6.5" fontFamily="var(--font-main)" fontWeight="bold" textAnchor="middle">
             NO-TECH
           </text>
-          <text x="400" y="252" fill="#A4A77E" fontSize="5" fontFamily="sans-serif" textAnchor="middle" letterSpacing="1">
+          <text x="400" y="252" fill="#A4A77E" fontSize="5" fontFamily="var(--font-main)" textAnchor="middle" letterSpacing="1">
             MODULAR
           </text>
         </svg>

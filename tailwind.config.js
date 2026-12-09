@@ -145,8 +145,9 @@ export default {
         "accordion-up": "accordion-up 0.2s ease-out",
       },
       fontFamily: {
-        serif: ['"Playfair Display"', 'Georgia', 'serif'],
-        sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+        serif: ['var(--font-main)'],
+        sans: ['var(--font-main)'],
+        mono: ['var(--font-main)'],
       },
       fontSize: {
         xs: ['0.875rem', { lineHeight: '1.35rem' }],   // 14px minimum readable body text

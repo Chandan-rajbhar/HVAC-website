@@ -136,7 +136,7 @@ export default function ManageContractorPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#121315] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    <div className="min-h-screen bg-white dark:bg-[#121315] text-slate-900 dark:text-slate-100 transition-colors duration-200">
 
       {/* ===================== FULL-WIDTH CENTERED HERO SECTION WITH BACKGROUND IMAGE ===================== */}
       <section className="relative w-full bg-[#0B0C0E] text-white overflow-hidden border-b border-white/10 h-[400px] sm:h-[440px] lg:h-[480px] flex items-center justify-center">
@@ -219,12 +219,12 @@ export default function ManageContractorPage() {
 
         {/* Public Showcase Notice when not logged in as Customer */}
         {!isCustomer && (
-          <div className="p-4 rounded-xl bg-white dark:bg-[#181A1D] border border-slate-200/90 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs">
-            <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
-              <div className="p-2 rounded-lg bg-[#7E8056]/15 text-[#7E8056] dark:text-[#A4A77E] flex-shrink-0">
+          <div className="p-4 rounded-2xl bg-slate-50/90 dark:bg-[#181A1D] border border-slate-200/85 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-[0_6px_20px_-14px_rgba(15,23,42,0.1)]">
+            <div className="flex items-center gap-3 text-slate-700 dark:text-slate-300">
+              <div className="w-9 h-9 rounded-xl bg-white dark:bg-white/10 border border-slate-200/80 dark:border-white/10 text-[#7E8056] dark:text-[#A4A77E] flex items-center justify-center flex-shrink-0 shadow-2xs">
                 <Lock className="w-4 h-4" />
               </div>
-              <span>
+              <span className="font-medium">
                 {!user
                   ? 'You are viewing our certified contractor directory. Sign in as a Customer to select or manage your assigned contractor.'
                   : 'Contractor assignment and management controls are available for Customer accounts.'}
@@ -333,19 +333,19 @@ export default function ManageContractorPage() {
                 </p>
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="p-3 rounded-xl bg-[#FAF7F2] dark:bg-black/40 border border-slate-200/70 dark:border-white/5">
+                  <div className="p-3 rounded-2xl bg-slate-50/90 dark:bg-black/40 border border-slate-200/75 dark:border-white/5">
                     <span className="text-slate-500 block text-[10px]">State License</span>
                     <span className="font-mono font-semibold text-slate-900 dark:text-white">{assignedContractor.license}</span>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#FAF7F2] dark:bg-black/40 border border-slate-200/70 dark:border-white/5">
+                  <div className="p-3 rounded-2xl bg-slate-50/90 dark:bg-black/40 border border-slate-200/75 dark:border-white/5">
                     <span className="text-slate-500 block text-[10px]">EPA 608 Universal</span>
                     <span className="font-mono font-semibold text-[#7E8056] dark:text-[#A4A77E]">{assignedContractor.epaCert}</span>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#FAF7F2] dark:bg-black/40 border border-slate-200/70 dark:border-white/5">
+                  <div className="p-3 rounded-2xl bg-slate-50/90 dark:bg-black/40 border border-slate-200/75 dark:border-white/5">
                     <span className="text-slate-500 block text-[10px]">Territory Base</span>
                     <span className="font-semibold text-slate-900 dark:text-white">{assignedContractor.location}</span>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#FAF7F2] dark:bg-black/40 border border-slate-200/70 dark:border-white/5">
+                  <div className="p-3 rounded-2xl bg-slate-50/90 dark:bg-black/40 border border-slate-200/75 dark:border-white/5">
                     <span className="text-slate-500 block text-[10px]">Insurance Active Through</span>
                     <span className="font-mono font-semibold text-[#8C7A58] dark:text-[#C2B59B]">{assignedContractor.insuranceExpires}</span>
                   </div>
@@ -414,84 +414,120 @@ export default function ManageContractorPage() {
             </CardContent>
           </Card>
         ) : (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-lg font-bold font-serif text-slate-900 dark:text-white">
+              <h3 className="text-xl font-bold font-serif text-slate-900 dark:text-white tracking-tight">
                 Authorized Installer Network Roster
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 All network technicians carry active EPA Universal certification and No-Tech Contractor Authorization standing.
               </p>
             </div>
             <Badge
               variant="outline"
-              className="w-fit border-[#7E8056]/30 bg-[#7E8056]/10 text-[#7E8056] dark:text-[#C2B59B] text-xs font-semibold"
+              className="w-fit rounded-full px-3.5 py-1 border-[#7E8056]/30 bg-[#7E8056]/10 text-[#5f623e] dark:text-[#C2B59B] text-xs font-semibold"
             >
               {availableContractors.length} Authorized Installers
             </Badge>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {availableContractors.map((c, idx) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {availableContractors.map((c, idx) => {
+              const isAvailable = (c.status || '').toLowerCase() === 'available';
+              return (
               <motion.div
                 key={c.id}
-                initial={{ opacity: 0, y: 24 }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.65, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
-                whileHover={{ y: -4, transition: { duration: 0.2 } }}
+                transition={{ duration: 0.55, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -3, transition: { duration: 0.2 } }}
                 className="flex"
               >
               <Card
-                className="w-full rounded-2xl bg-white dark:bg-[#181A1D] border-slate-200/90 dark:border-white/[0.08] flex flex-col justify-between shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:shadow-xl transition-all py-0 gap-0"
+                className="w-full rounded-3xl bg-white dark:bg-[#181A1D] border border-slate-200/85 dark:border-white/[0.08] flex flex-col justify-between shadow-[0_14px_38px_-22px_rgba(15,23,42,0.12)] hover:shadow-[0_20px_44px_-22px_rgba(15,23,42,0.18)] dark:shadow-xl transition-all py-0 gap-0"
               >
-                <CardContent className="p-5 space-y-3.5">
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={c.avatar}
-                      alt={c.name}
-                      className="w-12 h-12 rounded-xl object-cover border border-[#7E8056]/60 dark:border-[#A4A77E]"
-                    />
-                    <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">{c.name}</h4>
-                      <p className="text-xs text-[#8C7A58] dark:text-[#C2B59B] font-medium truncate">{c.company}</p>
-                      <div className="flex items-center gap-1 text-amber-500 text-xs mt-0.5">
-                        <Star className="w-3 h-3 fill-amber-500" />
-                        <span className="font-bold">{c.rating}</span>
-                        <span className="text-slate-500 dark:text-slate-400 text-xs">({c.reviewsCount})</span>
+                <CardContent className="p-6 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-center gap-4 min-w-0">
+                      <img
+                        src={c.avatar}
+                        alt={c.name}
+                        className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-[#A4A77E] shadow-xs flex-shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <h4 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+                          {c.name}
+                        </h4>
+                        <p className="text-xs text-[#7E8056] dark:text-[#C2B59B] font-semibold mt-0.5">
+                          {c.company}
+                        </p>
+                        <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] mt-1.5">
+                          <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                          <span className="font-bold">{c.rating}</span>
+                          <span className="text-amber-600/80 dark:text-amber-300/80 text-[10.5px]">
+                            ({c.reviewsCount} reviews)
+                          </span>
+                        </div>
                       </div>
+                    </div>
+
+                    <div
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-semibold flex-shrink-0 ${
+                        isAvailable
+                          ? 'bg-emerald-50/90 dark:bg-emerald-500/10 border-emerald-200/80 dark:border-emerald-500/25 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-amber-50/90 dark:bg-amber-500/10 border-amber-200/80 dark:border-amber-500/25 text-amber-700 dark:text-amber-300'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          isAvailable ? 'bg-emerald-500' : 'bg-amber-500'
+                        }`}
+                      />
+                      <span>{c.status}</span>
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     {c.bio}
                   </p>
 
-                  <div className="p-3 rounded-xl bg-[#FAF7F2] dark:bg-black/40 border border-slate-200/70 dark:border-white/5 text-xs space-y-1.5">
-                    <div className="flex justify-between text-slate-500 dark:text-slate-400">
-                      <span>License:</span>
-                      <span className="font-mono font-semibold text-slate-900 dark:text-white">{c.license}</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3.5 rounded-2xl bg-slate-50/90 dark:bg-black/40 border border-slate-200/75 dark:border-white/5 text-xs">
+                    <div>
+                      <span className="text-[10.5px] text-slate-400 block">License</span>
+                      <span className="font-mono font-semibold text-slate-900 dark:text-white mt-0.5 block">
+                        {c.license}
+                      </span>
                     </div>
-                    <div className="flex justify-between text-slate-500 dark:text-slate-400">
-                      <span>Area:</span>
-                      <span className="text-slate-800 dark:text-slate-200 font-medium">{c.location}</span>
+                    <div>
+                      <span className="text-[10.5px] text-slate-400 block">Service Area</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5 block">
+                        {c.location}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 pt-1.5 border-t border-slate-200/70 dark:border-white/5 font-medium">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Authorized No-Tech Installer</span>
+                    <div>
+                      <span className="text-[10.5px] text-slate-400 block">Completed Installs</span>
+                      <span className="font-semibold text-slate-900 dark:text-white mt-0.5 block">
+                        {c.completedInstalls}+ Modular Units
+                      </span>
                     </div>
                   </div>
                 </CardContent>
 
-                <CardFooter className="px-5 pb-5 pt-0">
-                  <div className="w-full text-center py-1.5 rounded-lg bg-slate-100 dark:bg-white/5 text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Dispatch Status: {c.status}
-                  </div>
+                <CardFooter className="px-6 pb-5 pt-0 flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+                  <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
+                    <ShieldCheck className="w-4 h-4 flex-shrink-0" />
+                    <span>Authorized No-Tech Installer</span>
+                  </span>
+                  <span className="font-mono text-slate-500 dark:text-slate-400">
+                    {c.epaCert}
+                  </span>
                 </CardFooter>
               </Card>
               </motion.div>
-            ))}
+              );
+            })}
           </div>
         </div>
         )}

@@ -65,17 +65,11 @@ export default function ContractorOnboardingPage() {
     if (!isSupabaseConfigured || !supabase || !user?.id || !isContractor) return;
     supabase
       .from('contractors')
-      .select('contact_name, email, phone, business_address, shipping_address, state_license, questionnaire_score, documents')
+      .select('questionnaire_score')
       .eq('user_id', user.id)
       .maybeSingle()
       .then(({ data }) => {
         if (!active || !data) return;
-        if (data.contact_name) setFullName((p) => p || data.contact_name);
-        if (data.email) setEmail((p) => p || data.email);
-        if (data.phone) setPhone((p) => p || data.phone);
-        if (data.business_address) setBusinessAddress((p) => p || data.business_address);
-        if (data.shipping_address) setShippingAddress((p) => p || data.shipping_address);
-        if (data.state_license) setUploadedFileName((p) => p || data.state_license);
         if (!navState.quizSubmitted && Number(data.questionnaire_score) > 0) {
           setQuizScore(Number(data.questionnaire_score));
           setQuizSubmitted(true);
@@ -404,7 +398,7 @@ export default function ContractorOnboardingPage() {
                   </div>
 
                   {/* Simple File Upload Option */}
-                  <div className="space-y-1.5 pt-2 border-t border-slate-200/80 dark:border-white/10">
+                  <div className="space-y-2 pt-3 border-t border-slate-200/80 dark:border-white/10">
                     <Label htmlFor="contractorDocs">Upload Document (PDF / Image)</Label>
                     <Input
                       id="contractorDocs"
@@ -417,7 +411,7 @@ export default function ContractorOnboardingPage() {
                           setLicenseDoc(file.name);
                         }
                       }}
-                      className="cursor-pointer file:mr-3 file:py-1 file:px-2.5 file:rounded-md file:bg-[#7E8056]/15 file:text-[#555845] dark:file:bg-[#A4A77E]/20 dark:file:text-[#C2B59B] file:font-semibold"
+                      className="h-auto py-2 px-3 rounded-xl border-slate-200/90 dark:border-white/15 bg-slate-50/50 dark:bg-black/30 text-xs text-slate-600 dark:text-slate-300 cursor-pointer file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:bg-[#7E8056]/15 file:text-[#555845] dark:file:bg-[#A4A77E]/20 dark:file:text-[#C2B59B] file:text-xs file:font-semibold hover:file:bg-[#7E8056]/25 transition-colors"
                     />
                     {uploadedFileName && (
                       <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
@@ -426,14 +420,15 @@ export default function ContractorOnboardingPage() {
                     )}
                   </div>
 
-                  <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
                     {!isContractor && (
-                      <span className="text-[11px] text-amber-700 dark:text-amber-400 flex items-center gap-1 font-medium">
-                        <Lock className="w-3 h-3" /> {user ? 'Contractor account required to submit' : 'Login or Sign Up required to submit'}
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/25 text-[11px] text-amber-700 dark:text-amber-300 font-medium">
+                        <Lock className="w-3 h-3 flex-shrink-0" />
+                        <span>{user ? 'Contractor account required to submit' : 'Login or Sign Up required to submit'}</span>
                       </span>
                     )}
                     {formSubmitted && (
-                      <div className="w-full p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/30 text-[11px] text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 font-medium">
+                      <div className="w-full p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/30 text-[11px] text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 font-medium">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
                         <span>Submitting documentation to No-Tech HVAC Contractor Authorization Team for approval...</span>
                       </div>
@@ -441,7 +436,7 @@ export default function ContractorOnboardingPage() {
                     <Button
                       type="submit"
                       size="sm"
-                      className="ml-auto h-8 px-4 rounded-lg bg-[#7E8056] hover:bg-[#6c6e49] dark:bg-[#A4A77E] dark:hover:bg-[#8e9167] text-white dark:text-black font-semibold text-xs shadow-sm transition-all"
+                      className="ml-auto h-9 px-5 rounded-xl bg-[#7E8056] hover:bg-[#6c6e49] dark:bg-[#A4A77E] dark:hover:bg-[#8e9167] text-white dark:text-black font-semibold text-xs shadow-sm transition-all"
                     >
                       <span>{formSubmitted ? 'Documentation Submitted ✓' : 'Submit Application →'}</span>
                     </Button>

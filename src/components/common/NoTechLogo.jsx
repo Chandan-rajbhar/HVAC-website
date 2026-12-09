@@ -38,7 +38,7 @@ export default function NoTechLogo({ className = 'h-11', variant = 'full', light
           y="42"
           textAnchor="middle"
           fill={light ? '#1f2937' : '#FFFFFF'}
-          fontFamily="'Playfair Display', Georgia, serif"
+          fontFamily="var(--font-main)"
           fontSize="19"
           fontWeight="700"
           letterSpacing="1.2"
@@ -50,7 +50,7 @@ export default function NoTechLogo({ className = 'h-11', variant = 'full', light
           y="62"
           textAnchor="middle"
           fill={light ? '#4b5563' : '#C2B59B'}
-          fontFamily="'Inter', system-ui, sans-serif"
+          fontFamily="var(--font-main)"
           fontSize="12"
           fontWeight="600"
           letterSpacing="2.5"
@@ -62,7 +62,7 @@ export default function NoTechLogo({ className = 'h-11', variant = 'full', light
           y="77"
           textAnchor="middle"
           fill={light ? '#6D6E71' : '#A4A77E'}
-          fontFamily="'Inter', system-ui, sans-serif"
+          fontFamily="var(--font-main)"
           fontSize="8"
           fontWeight="500"
           letterSpacing="1.5"

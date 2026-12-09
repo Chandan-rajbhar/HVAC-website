@@ -5,6 +5,7 @@
 
 @layer base {
   :root {
+    --font-main: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
 
@@ -103,9 +104,19 @@
   * {
     border-color: hsl(var(--border));
   }
+  html,
+  body {
+    font-family: var(--font-main);
+  }
   body {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
   }
 }
 
