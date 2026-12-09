@@ -27,7 +27,10 @@ export default function Navbar() {
 
   const allNavItems = [
     { name: 'Home', path: '/', icon: Home },
-    { name: 'Buyer', path: '/buyers', icon: ShoppingCart },
+    // Hide Buyer from navbar when logged in as Contractor or Investor; Customer & guests keep Buyer
+    ...(user?.role === 'contractor' || user?.role === 'investor'
+      ? []
+      : [{ name: 'Buyer', path: '/buyers', icon: ShoppingCart }]),
     { name: 'Investor Hub', path: '/investor', icon: TrendingUp },
     { name: 'Contractor Onboarding', path: '/contractor', icon: HardHat },
     {
