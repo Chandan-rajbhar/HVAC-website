@@ -5,6 +5,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { HERO_BACKGROUNDS } from '../config/assets';
 
@@ -13,6 +14,7 @@ export default function LoginPage() {
   const location = useLocation();
   const fromPath = location.state?.from;
   const { login } = useAuth();
+  const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -27,7 +29,9 @@ export default function LoginPage() {
     setResetMessage('');
     const cleanEmail = email.trim();
     if (!cleanEmail) {
-      setErrorMessage('Please enter your email address above to reset your password.');
+      const msg = 'Please enter your email address above to reset your password.';
+      setErrorMessage(msg);
+      showToast(msg, 'error');
       return;
     }
     if (isResetting) return;
@@ -66,7 +70,9 @@ export default function LoginPage() {
     setIsSubmitting(false);
 
     if (!res?.ok) {
-      setErrorMessage(res?.error || 'Unable to sign in. Please check your credentials.');
+      const msg = res?.error || 'Unable to sign in. Please check your credentials.';
+      setErrorMessage(msg);
+      showToast(msg, 'error');
       return;
     }
 

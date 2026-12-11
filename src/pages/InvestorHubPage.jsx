@@ -18,6 +18,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { Card, CardContent } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -66,6 +67,7 @@ const ALLOCATION_TIERS = [
 
 export default function InvestorHubPage() {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const [deckModalOpen, setDeckModalOpen] = useState(false);
   const [invName, setInvName] = useState('');
   const [invEmail, setInvEmail] = useState('');
@@ -111,6 +113,7 @@ export default function InvestorHubPage() {
       });
       setInvNotes('');
       setInvOrg('');
+      showToast('Inquiry submitted', 'success');
     } finally {
       setSubmitting(false);
     }

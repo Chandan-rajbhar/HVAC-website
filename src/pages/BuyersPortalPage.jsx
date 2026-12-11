@@ -62,6 +62,8 @@ import {
   resolveRegionName,
 } from '../lib/regionsService';
 import { playSelectSound } from '../lib/soundEffects';
+import { StripeCheckoutForm } from '../components/common/StripeCheckoutForm';
+import { createStripePaymentIntent, confirmStripePayment } from '../lib/stripeClient';
 import {
   getFuelOptions,
   getSupportedVoltages,
@@ -69,6 +71,7 @@ import {
 } from '../config/compatibilityConfig';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { BRAND_ASSETS, HERO_BACKGROUNDS, PRODUCT_RENDERINGS } from '../config/assets';
 import {
@@ -82,6 +85,7 @@ import {
 export default function BuyersPortalPage() {
   const { isDark } = useTheme();
   const { user, login, signup } = useAuth();
+  const { showToast } = useToast();
   const isCustomer = user?.role === 'customer';
   const [authPromptOpen, setAuthPromptOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState('login'); // 'login' | 'signup'
@@ -291,12 +295,70 @@ export default function BuyersPortalPage() {
     if (!user) return;
     if (user.name) setCustomerName((prev) => prev || user.name);
     if (user.email) setCustomerEmail((prev) => prev || user.email);
+    if (user.phone) setCustomerPhone((prev) => prev || user.phone);
+
+    if (!isSupabaseConfigured || !supabase || !user.id) return;
+
+    let active = true;
+    const hydrateSavedProfile = async () => {
+      try {
+        const [userRes, custRes, authRes] = await Promise.all([
+          supabase.from('users').select('full_name, phone').eq('id', user.id).maybeSingle(),
+          supabase.from('customers').select('*').eq('user_id', user.id).maybeSingle(),
+          supabase.auth.getUser(),
+        ]);
+        if (!active) return;
+
+        const dbUser = userRes?.data || null;
+        const dbCust = custRes?.data || null;
+        const metaProfile = authRes?.data?.user?.user_metadata?.customerProfile || {};
+
+        const resolvedPhone = dbUser?.phone || metaProfile.phone || '';
+        if (resolvedPhone) setCustomerPhone((prev) => prev || resolvedPhone);
+        if (dbUser?.full_name) setCustomerName((prev) => prev || dbUser.full_name);
+
+        let streetVal = dbCust?.street || metaProfile.street || '';
+        const landmarkVal = dbCust?.landmark || metaProfile.landmark || '';
+        let cityVal = dbCust?.city || metaProfile.city || '';
+        let stateVal = dbCust?.state || metaProfile.state || '';
+        let zipVal = dbCust?.zip_code || dbCust?.zip || metaProfile.zipCode || '';
+
+        const rawAddr = dbCust?.address || metaProfile.address || '';
+        if (rawAddr && (!streetVal || !cityVal || !stateVal || !zipVal)) {
+          const parts = String(rawAddr).split(',').map((p) => p.trim()).filter(Boolean);
+          const last = parts[parts.length - 1] || '';
+          const zipMatch = last.match(/(\d{5})/);
+          if (zipMatch && !zipVal) zipVal = zipMatch[1];
+
+          if (parts.length >= 4) {
+            if (!stateVal) stateVal = parts[parts.length - 2] || '';
+            if (!cityVal) cityVal = parts[parts.length - 3] || '';
+            if (!streetVal) streetVal = parts.slice(0, parts.length - 3).join(', ');
+          } else if (parts.length === 3 && !streetVal) {
+            streetVal = parts[0];
+          } else if (!streetVal && parts.length > 0) {
+            streetVal = parts[0];
+          }
+        }
+
+        if (streetVal) setAddrStreet((prev) => prev || streetVal);
+        if (landmarkVal) setAddrLandmark((prev) => prev || landmarkVal);
+        if (stateVal) setAddrState((prev) => prev || stateVal);
+        if (cityVal) setAddrCity((prev) => prev || cityVal);
+        if (zipVal) setAddrZip((prev) => prev || zipVal);
+      } catch {
+        // Non-fatal: manual entry remains available
+      }
+    };
+
+    hydrateSavedProfile();
+    return () => {
+      active = false;
+    };
   }, [user]);
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvc, setCardCvc] = useState('');
-  const [queuePosition, setQueuePosition] = useState(null);
+  const [stripeClientSecret, setStripeClientSecret] = useState('');
   const [createdReservationId, setCreatedReservationId] = useState(null);
+  const [isInitializingStripe, setIsInitializingStripe] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
 
   // Confirmation Demo State
@@ -399,7 +461,7 @@ export default function BuyersPortalPage() {
 
   const handleProcessDeposit = async (e) => {
     e.preventDefault();
-    if (paymentStatus !== 'idle') return;
+    if (paymentStatus !== 'idle' || isInitializingStripe) return;
     if (!addrState.trim() || !addrCity.trim() || !addrZip.trim()) {
       const msg = 'Please select State, City, and ZIP Code before confirming your reservation.';
       setCheckoutError(msg);
@@ -410,135 +472,204 @@ export default function BuyersPortalPage() {
       });
       return;
     }
+    if (!isSupabaseConfigured || !supabase || !user?.id) {
+      setCheckoutError('Please sign in to proceed with Stripe reservation checkout.');
+      return;
+    }
+
     setCheckoutError('');
-    setPaymentStatus('processing');
+    setIsInitializingStripe(true);
 
     try {
-      // Authorize payment before creating the reservation record
-      await new Promise((resolve) => setTimeout(resolve, 900));
-      let nextQueue = 148;
-      let insertedId = null;
+      let { data: custRow } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
 
-      if (isSupabaseConfigured && supabase && user?.id) {
-        let { data: custRow } = await supabase
+      if (!custRow?.id) {
+        const { data: createdCust, error: custErr } = await supabase
           .from('customers')
+          .upsert(
+            {
+              user_id: user.id,
+              customer_code: `CUST-${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`,
+              address: customerAddress.trim() || null,
+              information_source: resolvedInformationSource || 'Homeowner',
+              installation_environment: installationEnvironment || 'Closet',
+            },
+            { onConflict: 'user_id' }
+          )
           .select('id')
-          .eq('user_id', user.id)
-          .maybeSingle();
+          .single();
+        if (custErr) throw custErr;
+        custRow = createdCust;
+      } else if (customerAddress.trim()) {
+        await supabase
+          .from('customers')
+          .update({ address: customerAddress.trim() })
+          .eq('id', custRow.id);
+      }
 
-        if (!custRow?.id) {
-          const { data: createdCust, error: custErr } = await supabase
-            .from('customers')
-            .upsert(
-              {
-                user_id: user.id,
-                customer_code: `CUST-${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`,
-                address: customerAddress.trim() || null,
-                information_source: resolvedInformationSource || 'Homeowner',
-                installation_environment: installationEnvironment || 'Closet',
-              },
-              { onConflict: 'user_id' }
-            )
-            .select('id')
-            .single();
-          if (custErr) throw custErr;
-          custRow = createdCust;
-        }
+      if (customerPhone.trim()) {
+        await supabase
+          .from('users')
+          .update({ phone: customerPhone.trim() })
+          .eq('id', user.id);
+      }
 
-        const colorName =
-          findColorMeta(selectedColor, activeColorSpectrum)?.name ||
-          'Custom Color';
-
-        const preliminaryCompatibility = {
-          verification_status: 'customer-reported, unverified',
-          submitted_at: new Date().toISOString(),
-          step1_summary: {
-            tonnage,
-            configuration,
-            installation_environment: installationEnvironment || 'Closet',
-            color_code: selectedColor,
-            color_name: colorName,
+      try {
+        await supabase.auth.updateUser({
+          data: {
+            customerProfile: {
+              name: customerName.trim(),
+              phone: customerPhone.trim(),
+              address: customerAddress.trim(),
+              street: addrStreet.trim(),
+              landmark: addrLandmark.trim(),
+              city: addrCity.trim(),
+              state: addrState.trim(),
+              zipCode: addrZip.trim(),
+            },
           },
-          answers: {
-            space_clearance: spaceAnswer,
-            fuel_source: fuelSource,
-            electrical_power: voltage,
-            unit_distance: lineLength || 'Not provided (Optional)',
-            support_platform: platformAnswer,
-          },
-          site_visit_items: compatibilityResult.siteVisitItems,
-        };
+        });
+      } catch {
+        // Non-fatal auth metadata sync
+      }
 
-        const baseReservationRow = {
-          customer_id: custRow.id,
-          customer_name: customerName.trim(),
-          customer_email: customerEmail.trim(),
-          customer_phone: customerPhone.trim() || null,
-          address: customerAddress.trim() || null,
-          region: addrRegion || schedRegion || 'Dallas-Fort Worth Metro',
+      const colorName =
+        findColorMeta(selectedColor, activeColorSpectrum)?.name ||
+        'Custom Color';
+
+      const preliminaryCompatibility = {
+        verification_status: 'customer-reported, unverified',
+        submitted_at: new Date().toISOString(),
+        step1_summary: {
           tonnage,
-          configuration: configuration.includes('Configuration')
-            ? configuration
-            : `${configuration} Configuration`,
+          configuration,
+          installation_environment: installationEnvironment || 'Closet',
           color_code: selectedColor,
           color_name: colorName,
-          information_source: resolvedInformationSource || 'Homeowner',
-          installation_environment: installationEnvironment || 'Closet',
-          production_stage: 'Reservation',
-          production_progress: 0,
-          fee_status: 'Paid',
-          deposit_paid: 200,
-          total_amount: totalDemoPrice,
-          status: 'Queued',
-        };
+        },
+        answers: {
+          space_clearance: spaceAnswer,
+          fuel_source: fuelSource,
+          electrical_power: voltage,
+          unit_distance: lineLength || 'Not provided (Optional)',
+          support_platform: platformAnswer,
+        },
+        site_visit_items: compatibilityResult.siteVisitItems,
+      };
 
+      let targetResId = createdReservationId;
+
+      const baseReservationRow = {
+        customer_id: custRow.id,
+        customer_name: customerName.trim(),
+        customer_email: customerEmail.trim(),
+        customer_phone: customerPhone.trim() || null,
+        address: customerAddress.trim() || null,
+        region: addrRegion || schedRegion || 'Dallas-Fort Worth Metro',
+        tonnage,
+        configuration: configuration.includes('Configuration')
+          ? configuration
+          : `${configuration} Configuration`,
+        color_code: selectedColor,
+        color_name: colorName,
+        information_source: resolvedInformationSource || 'Homeowner',
+        installation_environment: installationEnvironment || 'Closet',
+        production_stage: 'Reservation',
+        production_progress: 0,
+        fee_status: 'Pending',
+        deposit_paid: 0,
+        total_amount: totalDemoPrice,
+        status: 'Queued',
+        reservation_code: `NT-RES-${new Date().getFullYear()}-${targetResId ? String(targetResId).replace(/-/g, '').slice(0, 6).toUpperCase() : String(Date.now()).slice(-6)}`,
+      };
+
+      if (targetResId) {
+        const { data: updatedPending, error: updErr } = await supabase
+          .from('reservations')
+          .update(baseReservationRow)
+          .eq('id', targetResId)
+          .select('id')
+          .maybeSingle();
+      } else {
         let { data: insertedRes, error: resErr } = await supabase
           .from('reservations')
           .insert({
             ...baseReservationRow,
             preliminary_compatibility: preliminaryCompatibility,
           })
-          .select('id, queue_position')
+          .select('id')
           .single();
 
-        if (resErr && /preliminary_compatibility/i.test(resErr.message || '')) {
+        if (resErr && /preliminary_compatibility|reservation_code/i.test(resErr.message || '')) {
+          const { reservation_code: _omitCode, ...fallbackRow } = baseReservationRow;
           ({ data: insertedRes, error: resErr } = await supabase
             .from('reservations')
-            .insert(baseReservationRow)
-            .select('id, queue_position')
+            .insert(fallbackRow)
+            .select('id')
             .single());
         }
 
         if (resErr) throw resErr;
-        insertedId = insertedRes?.id || null;
-        nextQueue = insertedRes?.queue_position || nextQueue;
-
-        try {
-          const existingReports = JSON.parse(
-            localStorage.getItem('notech_preliminary_compatibility_reports') || '[]'
-          );
-          existingReports.unshift({
-            reservation_id: insertedId,
-            queue_position: nextQueue,
-            customer_name: customerName.trim(),
-            customer_email: customerEmail.trim(),
-            address: customerAddress.trim() || null,
-            ...preliminaryCompatibility,
-          });
-          localStorage.setItem(
-            'notech_preliminary_compatibility_reports',
-            JSON.stringify(existingReports.slice(0, 50))
-          );
-        } catch {}
+        targetResId = insertedRes?.id || null;
       }
+
+      if (!targetResId) {
+        throw new Error('Unable to create reservation record before payment.');
+      }
+
+      setCreatedReservationId(targetResId);
+
+      try {
+        const existingReports = JSON.parse(
+          localStorage.getItem('notech_preliminary_compatibility_reports') || '[]'
+        );
+        existingReports.unshift({
+          reservation_id: targetResId,
+          customer_name: customerName.trim(),
+          customer_email: customerEmail.trim(),
+          address: customerAddress.trim() || null,
+          ...preliminaryCompatibility,
+        });
+        localStorage.setItem(
+          'notech_preliminary_compatibility_reports',
+          JSON.stringify(existingReports.slice(0, 50))
+        );
+      } catch {}
+
+      const intentRes = await createStripePaymentIntent({
+        reservationId: targetResId,
+        customerId: custRow.id,
+        paymentType: 'Deposit',
+        channel: 'website',
+        payerName: customerName.trim(),
+        payerEmail: customerEmail.trim(),
+      });
+
+      setStripeClientSecret(intentRes.clientSecret);
+    } catch (err) {
+      setCheckoutError(err?.message || 'Unable to initialize Stripe checkout. Please try again.');
+    } finally {
+      setIsInitializingStripe(false);
+    }
+  };
+
+  const handleStripePaymentConfirmed = async (paymentIntent) => {
+    setCheckoutError('');
+    setPaymentStatus('processing');
+    try {
+      const confirmRes = await confirmStripePayment({
+        paymentIntentId: paymentIntent.id,
+      });
 
       const futureDate = new Date();
       futureDate.setDate(futureDate.getDate() + 28);
       const options = { year: 'numeric', month: 'long', day: 'numeric' };
 
-      setQueuePosition(nextQueue);
-      setCreatedReservationId(insertedId);
-      setBatchNumber('');
+      setBatchNumber(confirmRes?.reservation?.batch_code || '');
       setEstimatedDelivery(futureDate.toLocaleDateString('en-US', options));
       try {
         localStorage.setItem('notech_reservation_completed', 'true');
@@ -547,12 +678,13 @@ export default function BuyersPortalPage() {
 
       setTimeout(() => {
         setPaymentStatus('idle');
+        setStripeClientSecret('');
         setReservationConfirmed(true);
         setCurrentStep(3);
-      }, 900);
+      }, 650);
     } catch (err) {
       setPaymentStatus('idle');
-      setCheckoutError(err?.message || 'Unable to save reservation. Please try again.');
+      setCheckoutError(err?.message || 'Payment succeeded, but verification sync failed.');
     }
   };
 
@@ -581,7 +713,7 @@ export default function BuyersPortalPage() {
       if (reservationConfirmed && targetStep < 3) {
         setStepNotice({
           title: 'Reservation Already Confirmed',
-          message: `Your $200 deposit for Queue #${queuePosition || '—'} is locked in. To start a new unit configuration, click "Configure Another Unit" below.`,
+          message: `Your $200 deposit is locked in. To start a new unit configuration, click "Configure Another Unit" below.`,
         });
       } else if (targetStep === 3) {
         setStepNotice({
@@ -1694,7 +1826,7 @@ export default function BuyersPortalPage() {
                           <span className="w-6 h-6 rounded-lg bg-[#7E8056]/15 text-[#7E8056] dark:text-[#C2B59B] flex items-center justify-center">
                             <CreditCard className="w-3.5 h-3.5" />
                           </span>
-                          <span>Payment Method</span>
+                          <span>Stripe Checkout</span>
                         </span>
                         <span className="inline-flex items-center gap-1 text-[10.5px] px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-semibold">
                           <Lock className="w-2.5 h-2.5" />
@@ -1702,72 +1834,44 @@ export default function BuyersPortalPage() {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-12 gap-3 text-xs">
-                        <div className="col-span-12 sm:col-span-6 space-y-1">
-                          <div className="flex items-center justify-between">
-                            <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-                              Card Number
-                            </label>
-                            <span className="text-[9.5px] font-bold tracking-wider text-slate-400">
-                              VISA · MC · AMEX
+                      {!stripeClientSecret ? (
+                        <div className="space-y-3">
+                          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Confirm your contact and property details above, then proceed to Stripe Checkout to pay the{' '}
+                            <strong className="text-slate-900 dark:text-white">$200.00 refundable deposit</strong>.
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                            <span>Only the $200 refundable reservation deposit is authorized today.</span>
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                              Reservation saved (#{String(createdReservationId || '').slice(0, 8).toUpperCase()}) — Complete payment below
                             </span>
+                            <button
+                              type="button"
+                              onClick={() => setStripeClientSecret('')}
+                              className="text-slate-500 hover:text-slate-800 dark:hover:text-white underline cursor-pointer"
+                            >
+                              Edit details
+                            </button>
                           </div>
-                          <div className="relative">
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={19}
-                              placeholder="1234 5678 9012 3456"
-                              value={cardNumber}
-                              onChange={(e) => {
-                                const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
-                                setCardNumber(digits.replace(/(\d{4})(?=\d)/g, '$1 '));
-                              }}
-                              className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl pl-3.5 pr-10 py-2 font-mono text-slate-900 dark:text-white outline-none transition-all"
-                            />
-                            <CreditCard className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          </div>
-                        </div>
 
-                        <div className="col-span-6 sm:col-span-3 space-y-1">
-                          <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-                            Expiration
-                          </label>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={5}
-                            placeholder="MM/YY"
-                            value={cardExpiry}
-                            onChange={(e) => {
-                              const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
-                              setCardExpiry(digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
-                            }}
-                            className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3 py-2 font-mono text-slate-900 dark:text-white text-center outline-none transition-all"
+                          <StripeCheckoutForm
+                            clientSecret={stripeClientSecret}
+                            submitLabel="Pay $200.00 Deposit & Confirm →"
+                            processingLabel="Verifying Stripe Payment..."
+                            billingName={customerName.trim()}
+                            billingEmail={customerEmail.trim()}
+                            onSuccess={handleStripePaymentConfirmed}
+                            onError={(msg) => setCheckoutError(msg)}
+                            disabled={paymentStatus !== 'idle'}
                           />
                         </div>
-
-                        <div className="col-span-6 sm:col-span-3 space-y-1">
-                          <label className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-                            CVC
-                          </label>
-                          <input
-                            type="password"
-                            inputMode="numeric"
-                            maxLength={4}
-                            autoComplete="off"
-                            placeholder="123"
-                            value={cardCvc}
-                            onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                            className="w-full bg-white dark:bg-black/40 border border-slate-200 dark:border-white/15 focus:border-[#7E8056] focus:ring-2 focus:ring-[#7E8056]/20 rounded-xl px-3 py-2 font-mono text-slate-900 dark:text-white text-center outline-none transition-all"
-                          />
-                        </div>
-                      </div>
-
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                        <span>Only the $200 refundable reservation deposit is authorized today.</span>
-                      </p>
+                      )}
                     </div>
                   </div>
 
@@ -1816,22 +1920,24 @@ export default function BuyersPortalPage() {
                 </div>
 
                 {/* Bottom Navigation Actions */}
-                <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-white/10">
-                  <button
-                    type="submit"
-                    disabled={paymentStatus !== 'idle'}
-                    className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] disabled:opacity-70 disabled:cursor-wait active:scale-95 text-white font-semibold text-xs shadow-md transition-all cursor-pointer"
-                  >
-                    {paymentStatus !== 'idle' ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>{paymentStatus === 'success' ? 'Payment Confirmed!' : 'Processing $200.00...'}</span>
-                      </>
-                    ) : (
-                      <span>Pay $200 Reservation Fee & Confirm →</span>
-                    )}
-                  </button>
-                </div>
+                {!stripeClientSecret && (
+                  <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-white/10">
+                    <button
+                      type="submit"
+                      disabled={isInitializingStripe || paymentStatus !== 'idle'}
+                      className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#7E8056] hover:bg-[#6e7049] disabled:opacity-70 disabled:cursor-wait active:scale-95 text-white font-semibold text-xs shadow-md transition-all cursor-pointer"
+                    >
+                      {isInitializingStripe ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Preparing Stripe Checkout...</span>
+                        </>
+                      ) : (
+                        <span>Continue to $200.00 Stripe Checkout →</span>
+                      )}
+                    </button>
+                  </div>
+                )}
               </form>
 
             </div>
@@ -1862,10 +1968,6 @@ export default function BuyersPortalPage() {
                 <div className="flex items-center gap-4 flex-shrink-0">
                   <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-slate-500 dark:text-slate-400">Queue</span>
-                    <span className="px-2 py-0.5 rounded-md bg-[#7E8056] text-white font-mono font-bold">
-                      #{queuePosition || '—'}
-                    </span>
                   </div>
                   {batchNumber && (
                     <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -1963,13 +2065,13 @@ export default function BuyersPortalPage() {
                       className={`h-7 w-auto object-contain ${isDark ? 'invert hue-rotate-180 brightness-110' : ''}`}
                     />
                     <span className="text-xs font-mono px-2.5 py-0.5 rounded-md bg-white dark:bg-black/40 border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300">
-                      Queue Ref: #{queuePosition || '—'}
+                      Reservation: {createdReservationId ? `#${String(createdReservationId).slice(0, 8).toUpperCase()}` : 'Confirmed'}
                     </span>
                   </div>
                   <p className="font-semibold text-slate-900 dark:text-white">Dear {customerName},</p>
                   <p>
                     Thank you for securing your No-Tech Modular HVAC System ({tonnage}, {configuration}).
-                    Your $200 refundable reservation fee has been processed and logged at queue position <strong className="font-mono text-slate-900 dark:text-white">#{queuePosition || '—'}</strong>.
+                    Your $200 refundable reservation fee has been processed and your reservation is confirmed.
                   </p>
                   <div className="p-3.5 bg-white dark:bg-black/35 border border-slate-200/80 dark:border-white/10 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs font-mono">
                     <div>• Unit Configuration: {tonnage} - {configuration}</div>
@@ -1991,7 +2093,6 @@ export default function BuyersPortalPage() {
                 <button
                   onClick={() => {
                     setReservationConfirmed(false);
-                    setQueuePosition(null);
                     setBatchNumber('');
                     setMaxStepReached(1);
                     setStepNotice(null);
@@ -2146,12 +2247,16 @@ export default function BuyersPortalPage() {
                               });
 
                         if (!res?.ok) {
-                          setAuthModalError(res?.error || 'Authentication failed. Please try again.');
+                          const errMsg = res?.error || 'Authentication failed. Please try again.';
+                          setAuthModalError(errMsg);
+                          showToast(errMsg, 'error');
                           return;
                         }
 
                         if (res.user?.role && res.user.role !== 'customer') {
-                          setAuthModalError('Only Customer accounts can complete a unit reservation.');
+                          const errMsg = 'Only Customer accounts can complete a unit reservation.';
+                          setAuthModalError(errMsg);
+                          showToast(errMsg, 'error');
                           return;
                         }
 

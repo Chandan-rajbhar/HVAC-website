@@ -21,6 +21,7 @@ import {
   Briefcase,
 } from 'lucide-react';
 import { useAuth, ROLE_CONFIG } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { saveCompanionState, loadCompanionState } from '../../lib/hvacSync';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -64,6 +65,7 @@ const ROLE_META = {
 
 export default function ProfileDrawer({ open, onClose }) {
   const { user, updateProfile, logout } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
@@ -123,8 +125,10 @@ export default function ProfileDrawer({ open, onClose }) {
     updateProfile({
       name: nextName,
       email: nextEmail,
-      avatar: editAvatar,
+      avatar: editAvatar || null,
     });
+    setIsEditing(false);
+    showToast('Profile updated', 'success');
     if (user.role === 'customer') {
       const current = loadCompanionState();
       saveCompanionState({

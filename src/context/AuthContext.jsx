@@ -84,23 +84,38 @@ function saveLocalUser(record) {
   }
 }
 
-async function upsertUserAndRoleTables(sbUser, { name, role, avatarUrl = null }) {
+async function upsertUserAndRoleTables(
+  sbUser,
+  { name, role, avatarUrl = null, existingUserRow = null }
+) {
   if (!supabase || !sbUser?.id) return;
   const normalized = normalizeRole(role);
   const dbRole = toDbRole(normalized);
   const now = new Date().toISOString();
 
   try {
-    await supabase.from('users').upsert({
-      id: sbUser.id,
-      email: sbUser.email,
-      full_name: name,
-      role: dbRole,
-      avatar_url: avatarUrl,
-      status: 'Active',
-      last_login: now,
-      updated_at: now,
-    });
+    if (existingUserRow) {
+      await supabase
+        .from('users')
+        .update({
+          full_name: name,
+          avatar_url: avatarUrl,
+          last_login: now,
+          updated_at: now,
+        })
+        .eq('id', sbUser.id);
+    } else {
+      await supabase.from('users').upsert({
+        id: sbUser.id,
+        email: sbUser.email,
+        full_name: name,
+        role: dbRole,
+        avatar_url: avatarUrl,
+        status: 'Active',
+        last_login: now,
+        updated_at: now,
+      });
+    }
   } catch {
     // ignore RLS / schema errors gracefully
   }
@@ -199,13 +214,32 @@ export function AuthProvider({ children }) {
         try {
           const { data } = await supabase
             .from('users')
-            .select('full_name, role, avatar_url')
+            .select('full_name, role, status, avatar_url')
             .eq('id', sbUser.id)
             .maybeSingle();
           userRow = data;
         } catch {
           // fallback to auth metadata
         }
+      }
+
+      const rawRole = String(userRow?.role || meta.role || '').trim().toLowerCase();
+      if (rawRole && !ALLOWED_ROLES.includes(rawRole)) {
+        await supabase?.auth?.signOut().catch(() => {});
+        persistUser(null);
+        return {
+          __blocked: true,
+          error: 'Access denied. Only Customer, Contractor, and Investor accounts can sign in here.',
+        };
+      }
+
+      if (userRow?.status && userRow.status !== 'Active') {
+        await supabase?.auth?.signOut().catch(() => {});
+        persistUser(null);
+        return {
+          __blocked: true,
+          error: 'Your account is inactive or suspended. Please contact support.',
+        };
       }
 
       const resolvedRole = normalizeRole(
@@ -228,11 +262,12 @@ export function AuthProvider({ children }) {
 
       const avatarUrl = userRow?.avatar_url || meta.avatar_url || null;
 
-      // Keep public.users and role table synced with the selected/assigned role
+      // Keep public.users and role table synced without overwriting existing role
       await upsertUserAndRoleTables(sbUser, {
         name,
         role: resolvedRole,
         avatarUrl,
+        existingUserRow: userRow,
       });
 
       const mappedUser = {
@@ -264,6 +299,16 @@ export function AuthProvider({ children }) {
         if (!active) return;
         if (data?.session?.user) {
           await syncSupabaseUser(data.session.user);
+        } else {
+          try {
+            const raw = localStorage.getItem(STORAGE_USER_KEY);
+            const cached = raw ? JSON.parse(raw) : null;
+            if (cached?.provider === 'supabase') {
+              persistUser(null);
+            }
+          } catch {
+            // ignore storage errors
+          }
         }
         setAuthLoading(false);
       })
@@ -298,6 +343,9 @@ export function AuthProvider({ children }) {
 
       if (!error && data?.user) {
         const synced = await syncSupabaseUser(data.user, role);
+        if (synced?.__blocked) {
+          return { ok: false, error: synced.error };
+        }
         return { ok: true, user: synced };
       }
 

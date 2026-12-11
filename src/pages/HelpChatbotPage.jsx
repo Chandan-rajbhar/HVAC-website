@@ -19,6 +19,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { HERO_BACKGROUNDS } from '../config/assets';
 import { Badge } from '../components/ui/badge';
@@ -99,6 +100,7 @@ const DEFAULT_POPULAR_TOPICS = [
 
 export default function HelpChatbotPage() {
   const { user } = useAuth();
+  const { showToast } = useToast();
 
   const [fullName, setFullName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -224,6 +226,7 @@ export default function HelpChatbotPage() {
       });
       setMessage('');
       setReferenceCode('');
+      showToast('Support request sent', 'success');
     } catch {
       setErrorMsg('Network error while submitting your request. Please try again.');
     } finally {

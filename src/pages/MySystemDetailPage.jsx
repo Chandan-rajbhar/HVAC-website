@@ -274,12 +274,6 @@ export default function MySystemDetailPage() {
                   <span>Batch: {system.batch_code}</span>
                 </>
               )}
-              {system.queue_position && (
-                <>
-                  <span>·</span>
-                  <span>Queue #{system.queue_position}</span>
-                </>
-              )}
             </div>
 
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">

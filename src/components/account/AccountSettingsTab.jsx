@@ -13,10 +13,12 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 
 export default function AccountSettingsTab({ user }) {
   const { isDark, toggleTheme } = useTheme();
   const { changePassword } = useAuth();
+  const { showToast } = useToast();
   const prefsKey = `notech_account_prefs_${user?.id || user?.email || 'guest'}`;
 
   // Password Change State
@@ -96,7 +98,8 @@ export default function AccountSettingsTab({ user }) {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setPwdSuccess('Password updated in database successfully.');
+      setPwdSuccess('');
+      showToast('Password updated', 'success');
     } catch (err) {
       setPwdError(err?.message || 'Unable to update password right now. Please sign in again and retry.');
     } finally {
@@ -110,8 +113,8 @@ export default function AccountSettingsTab({ user }) {
         prefsKey,
         JSON.stringify({ emailAlerts, smsAlerts, marketingUpdates })
       );
-      setPrefsSavedMsg('Notification preferences saved.');
-      setTimeout(() => setPrefsSavedMsg(''), 3500);
+      setPrefsSavedMsg('');
+      showToast('Preferences saved', 'success');
     } catch {
       // ignore storage errors
     }

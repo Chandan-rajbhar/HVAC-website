@@ -14,9 +14,10 @@ import {
   SelectValue,
 } from '../ui/select';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { useToast } from '../../context/ToastContext';
 
 const QUERY_CATEGORIES = [
-  'Reservation & Queue',
+  'Reservation',
   'Billing & Deposit',
   'Installation & Scheduling',
   'System & Warranty',
@@ -27,6 +28,7 @@ const QUERY_CATEGORIES = [
 const PRIORITIES = ['Normal', 'High', 'Urgent'];
 
 export default function AccountRaiseQueryTab({ user, reservations = [] }) {
+  const { showToast } = useToast();
   const storageKey = `notech_user_queries_${user?.id || user?.email || 'guest'}`;
 
   const [category, setCategory] = useState('');
@@ -102,7 +104,8 @@ export default function AccountRaiseQueryTab({ user, reservations = [] }) {
       setPriority('Normal');
       setSubject('');
       setMessage('');
-      setSuccessMsg(`Query ${ticketId} submitted! Our support team will respond shortly.`);
+      setSuccessMsg('');
+      showToast('Query submitted', 'success');
     } finally {
       setSubmitting(false);
     }
@@ -171,7 +174,7 @@ export default function AccountRaiseQueryTab({ user, reservations = [] }) {
                   General / Not tied to a reservation
                 </SelectItem>
                 {reservations.map((r) => {
-                  const label = `Queue #${r.queue_position || '—'} · ${r.tonnage || ''} (${r.batch_code || 'Pending'})`;
+                  const label = `${r.reservation_code || r.id} · ${r.tonnage || ''} (${r.batch_code || 'Pending'})`;
                   return (
                     <SelectItem key={r.id || label} value={label} className="text-xs">
                       {label}

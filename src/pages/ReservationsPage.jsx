@@ -25,6 +25,7 @@ import { TIME_SLOTS, COMPARTMENTS } from '../data/mockData';
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import { useAuth } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { fetchReservationsForUser } from '../lib/reservationService';
 import { HERO_BACKGROUNDS } from '../config/assets';
 import {
   Select,
@@ -54,6 +55,7 @@ export default function ReservationsPage() {
   // Live customer reservations from Supabase
   const [myReservations, setMyReservations] = useState([]);
   const [loadingMyReservations, setLoadingMyReservations] = useState(false);
+  const [reservationLoadError, setReservationLoadError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -63,6 +65,8 @@ export default function ReservationsPage() {
         return;
       }
       setLoadingMyReservations(true);
+      setMyReservations([]);
+      setReservationLoadError('');
       try {
         const { data: custRow } = await supabase
           .from('customers')
@@ -70,23 +74,16 @@ export default function ReservationsPage() {
           .eq('user_id', user.id)
           .maybeSingle();
 
-        let query = supabase
-          .from('reservations')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (custRow?.id) {
-          query = query.eq('customer_id', custRow.id);
-        } else if (user?.email) {
-          query = query.eq('customer_email', user.email);
-        }
-
-        const { data, error } = await query;
-        if (!error && active) {
+        const { data, error } = await fetchReservationsForUser(supabase, user, custRow?.id);
+        if (error && active) {
+          setReservationLoadError(error.message || 'Unable to load your bookings.');
+        } else if (active) {
           setMyReservations(data || []);
         }
-      } catch {
-        // non-fatal
+      } catch (error) {
+        if (active) {
+          setReservationLoadError(error?.message || 'Unable to load your bookings.');
+        }
       } finally {
         if (active) setLoadingMyReservations(false);
       }
@@ -374,9 +371,9 @@ export default function ReservationsPage() {
                     <div className="space-y-1.5">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#7E8056]/10 border border-[#7E8056]/25 text-[#6C6F4D] dark:text-[#C2B59B] text-xs font-bold uppercase tracking-wider">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#7E8056] dark:bg-[#A4A77E] animate-pulse" />
-                        {myReservations[0]?.queue_position
-                          ? `Queue Position: #${myReservations[0].queue_position} (${myReservations[0].region || 'Active Region'})`
-                          : 'Priority Production Queue'}
+                        {myReservations[0]?.reservation_code
+                          ? `Reservation ${myReservations[0].reservation_code}`
+                          : 'Priority Production Reservation'}
                       </span>
                       <h2 className="text-lg sm:text-xl font-bold font-serif text-slate-900 dark:text-white">
                         {myReservations.length > 0 || reservationMilestoneDone
@@ -423,6 +420,10 @@ export default function ReservationsPage() {
                     <p className="text-xs text-slate-500 dark:text-slate-400 py-4">
                       Loading your reservations...
                     </p>
+                  ) : reservationLoadError ? (
+                    <p className="text-xs text-rose-600 dark:text-rose-400 py-4">
+                      Unable to load your bookings: {reservationLoadError}
+                    </p>
                   ) : myReservations.length === 0 ? (
                     <p className="text-xs text-slate-500 dark:text-slate-400 py-4">
                       You have not placed any reservations yet.
@@ -437,7 +438,7 @@ export default function ReservationsPage() {
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <span className="px-2.5 py-0.5 rounded-full bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] font-mono font-bold text-[11px]">
-                                Queue #{res.queue_position || '—'}
+                                Reservation #{String(res.reservation_code || res.id).slice(0, 12).toUpperCase()}
                               </span>
                               {res.batch_code ? (
                                 <span className="px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-mono font-semibold text-[11px]">

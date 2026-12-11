@@ -441,7 +441,6 @@ export default function ReservationDetailPage() {
       'NO-TECH HVAC SYSTEMS — OFFICIAL RESERVATION RECEIPT',
       '====================================================',
       `Reservation ID : ${reservation.id}`,
-      `Queue Position : #${reservation.queue_position || '—'}`,
       `Batch Code     : ${reservation.batch_code || 'Pending'}`,
       `Status         : ${status} (${stage})`,
       `System         : ${reservation.tonnage || '3.0 Ton'} · ${reservation.configuration || 'Upflow'}`,
@@ -457,7 +456,7 @@ export default function ReservationDetailPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `NoTech-Receipt-Queue-${reservation.queue_position || reservation.id}.txt`;
+    a.download = `NoTech-Receipt-${reservation.reservation_code || reservation.id}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -509,7 +508,7 @@ export default function ReservationDetailPage() {
               <span>My Reservations</span>
             </button>
             <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-200/75 dark:bg-white/10 text-slate-800 dark:text-slate-200 text-xs font-semibold">
-              Queue Position #{reservation.queue_position || '—'}
+              Reservation #{String(reservation.reservation_code || reservation.id).slice(0, 12).toUpperCase()}
             </span>
           </div>
 
@@ -1050,7 +1049,7 @@ export default function ReservationDetailPage() {
                     Pay Remaining Balance
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Queue #{reservation.queue_position || '—'} · Unlocks Installation Scheduling
+                    Reservation · Unlocks Installation Scheduling
                   </p>
                 </div>
               </div>

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import LocalMechanicalLogo from '../components/common/LocalMechanicalLogo';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { CONTRACTOR_QUESTIONNAIRE } from '../data/mockData';
 import { HERO_BACKGROUNDS, VIDEO_ASSETS } from '../config/assets';
@@ -34,6 +35,7 @@ import { Button } from '../components/ui/button';
 
 export default function ContractorOnboardingPage() {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const isContractor = user?.role === 'contractor';
   const location = useLocation();
   const navigate = useNavigate();
@@ -130,6 +132,7 @@ export default function ContractorOnboardingPage() {
     }
 
     setFormSubmitted(true);
+    showToast('Application submitted', 'success');
   };
 
   const handleMarkVideoCompleted = () => {

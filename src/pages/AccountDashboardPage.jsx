@@ -21,9 +21,13 @@ import {
   Radio,
   Settings,
   MessageSquarePlus,
+  Building2,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth, ROLE_CONFIG } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { fetchReservationsForUser } from '../lib/reservationService';
 import ServiceAddressDropdowns from '../components/common/ServiceAddressDropdowns';
 import AccountSettingsTab from '../components/account/AccountSettingsTab';
 import AccountRaiseQueryTab from '../components/account/AccountRaiseQueryTab';
@@ -37,7 +41,7 @@ import {
 
 const TABS = [
   { id: 'profile', label: 'My Profile', icon: User },
-  { id: 'reservations', label: 'My Reservations', icon: Calendar, roles: ['customer'] },
+  { id: 'reservations', label: 'My Bookings', icon: Calendar, roles: ['customer'] },
   { id: 'contractor-jobs', label: 'My Jobs', icon: Briefcase, roles: ['contractor'] },
   { id: 'system', label: 'My System', icon: Cpu, roles: ['customer'] },
   { id: 'support-requests', label: 'Support Requests', icon: Headphones },
@@ -59,6 +63,7 @@ const isInstalledSystem = (r) => {
 
 export default function AccountDashboardPage({ initialTab }) {
   const { user, updateProfile, logout } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const defaultTab = user?.role === 'contractor' ? 'profile' : 'reservations';
@@ -74,6 +79,26 @@ export default function AccountDashboardPage({ initialTab }) {
   const [profileCity, setProfileCity] = useState('');
   const [profileState, setProfileState] = useState('');
   const [profileZip, setProfileZip] = useState('');
+
+  // Contractor profile fields (matching App ContractorProfile)
+  const [contractorCompany, setContractorCompany] = useState('');
+  const [contractorRegion, setContractorRegion] = useState('');
+  const [contractorEpaLicense, setContractorEpaLicense] = useState('');
+  const [contractorStateLicense, setContractorStateLicense] = useState('');
+  const [contractorExperienceYears, setContractorExperienceYears] = useState('');
+  const [contractorInsuranceCarrier, setContractorInsuranceCarrier] = useState('');
+  const [contractorSameAsBusiness, setContractorSameAsBusiness] = useState(true);
+  const [shippingStreet, setShippingStreet] = useState('');
+  const [shippingCity, setShippingCity] = useState('');
+  const [shippingState, setShippingState] = useState('');
+  const [shippingZip, setShippingZip] = useState('');
+  const [isManualShippingAddress, setIsManualShippingAddress] = useState(false);
+
+  // Investor profile fields (matching App InvestorProfile)
+  const [investorFirm, setInvestorFirm] = useState('');
+  const [investorType, setInvestorType] = useState('Angel');
+  const [investorLocation, setInvestorLocation] = useState('');
+  const [investorNotes, setInvestorNotes] = useState('');
   const [activeRegions, setActiveRegions] = useState(DEFAULT_REGIONS);
 
   useEffect(() => {
@@ -114,6 +139,7 @@ export default function AccountDashboardPage({ initialTab }) {
   const [reservations, setReservations] = useState([]);
   const [reservationSearch, setReservationSearch] = useState('');
   const [loadingReservations, setLoadingReservations] = useState(false);
+  const [reservationLoadError, setReservationLoadError] = useState('');
   const [contractorJobs, setContractorJobs] = useState([]);
   const [loadingContractorJobs, setLoadingContractorJobs] = useState(false);
   const [contractorRecordId, setContractorRecordId] = useState(null);
@@ -206,6 +232,8 @@ export default function AccountDashboardPage({ initialTab }) {
     const loadData = async () => {
       if (!isSupabaseConfigured || !supabase || !user?.id) return;
       setLoadingReservations(true);
+      setReservations([]);
+      setReservationLoadError('');
       try {
         const { data: userRow } = await supabase
           .from('users')
@@ -229,13 +257,21 @@ export default function AccountDashboardPage({ initialTab }) {
           if (custRow.phone) setProfilePhone((p) => p || custRow.phone);
           const hasSplitFields = Boolean(custRow.city || custRow.state || custRow.zip);
           if (hasSplitFields) {
-            setProfileStreet(custRow.address || '');
+            const rawStreet = custRow.address || '';
+            const parsedStreet = parseAddressParts(rawStreet).street;
+            const cleanStreetOnly =
+              rawStreet &&
+              (rawStreet.includes(custRow.city || '') || rawStreet.includes(custRow.state || '') || rawStreet.includes(custRow.zip || '')) &&
+              parsedStreet
+                ? parsedStreet
+                : rawStreet;
+            setProfileStreet(cleanStreetOnly);
             setProfileCity(custRow.city || '');
             setProfileState(custRow.state || '');
             setProfileZip(custRow.zip || '');
             setProfileAddress(
               formatCombinedAddress(
-                custRow.address || '',
+                cleanStreetOnly,
                 custRow.city || '',
                 custRow.state || '',
                 custRow.zip || ''
@@ -252,19 +288,62 @@ export default function AccountDashboardPage({ initialTab }) {
           if (custRow.assigned_contractor_name) setAssignedContractor(custRow.assigned_contractor_name);
         }
 
-        let query = supabase
-          .from('reservations')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (custRow?.id) {
-          query = query.eq('customer_id', custRow.id);
-        } else if (user?.email) {
-          query = query.eq('customer_email', user.email);
+        if (active && user?.role === 'contractor') {
+          const { data: contRow } = await supabase
+            .from('contractors')
+            .select('*')
+            .eq('user_id', user.id)
+            .maybeSingle();
+          if (active && contRow) {
+            if (contRow.phone) setProfilePhone((p) => p || contRow.phone);
+            if (contRow.company_name) setContractorCompany(contRow.company_name);
+            if (contRow.region) setContractorRegion(contRow.region);
+            if (contRow.epa_license) setContractorEpaLicense(contRow.epa_license);
+            if (contRow.state_license) setContractorStateLicense(contRow.state_license);
+            if (contRow.experience_years !== null && contRow.experience_years !== undefined) {
+              setContractorExperienceYears(String(contRow.experience_years));
+            }
+            if (contRow.insurance_carrier) setContractorInsuranceCarrier(contRow.insurance_carrier);
+            if (contRow.business_address) {
+              setProfileAddress(contRow.business_address);
+              const parsed = parseAddressParts(contRow.business_address);
+              setProfileStreet(parsed.street);
+              setProfileCity(parsed.city);
+              setProfileState(parsed.state);
+              setProfileZip(parsed.zip);
+            }
+            const rawShipping = contRow.shipping_address || '';
+            if (!rawShipping || rawShipping === contRow.business_address) {
+              setContractorSameAsBusiness(true);
+            } else {
+              setContractorSameAsBusiness(false);
+              const shipParsed = parseAddressParts(rawShipping);
+              setShippingStreet(shipParsed.street);
+              setShippingCity(shipParsed.city);
+              setShippingState(shipParsed.state);
+              setShippingZip(shipParsed.zip);
+            }
+          }
         }
 
-        const { data, error } = await query;
-        if (!error && active) {
+        if (active && user?.role === 'investor') {
+          const { data: invRow } = await supabase
+            .from('investors')
+            .select('*')
+            .eq('user_id', user.id)
+            .maybeSingle();
+          if (active && invRow) {
+            if (invRow.firm) setInvestorFirm(invRow.firm);
+            if (invRow.investor_type) setInvestorType(invRow.investor_type);
+            if (invRow.location) setInvestorLocation(invRow.location);
+            if (invRow.notes) setInvestorNotes(invRow.notes);
+          }
+        }
+
+        const { data, error } = await fetchReservationsForUser(supabase, user, custRow?.id);
+        if (error && active) {
+          setReservationLoadError(error.message || 'Unable to load your bookings.');
+        } else if (active) {
           setReservations(data || []);
         }
 
@@ -292,8 +371,10 @@ export default function AccountDashboardPage({ initialTab }) {
           }
           if (active) setLoadingContractorJobs(false);
         }
-      } catch {
-        // non-fatal
+      } catch (error) {
+        if (active) {
+          setReservationLoadError(error?.message || 'Unable to load your bookings.');
+        }
       } finally {
         if (active) setLoadingReservations(false);
       }
@@ -420,42 +501,121 @@ export default function AccountDashboardPage({ initialTab }) {
           .eq('id', user.id);
         if (userErr) throw userErr;
 
-        // Ensure customer row exists, then update exact columns: address (street), city, state, zip, phone
-        const { data: existingCust, error: custLookupErr } = await supabase
-          .from('customers')
-          .select('id')
-          .eq('user_id', user.id)
-          .maybeSingle();
-        if (custLookupErr) throw custLookupErr;
+        if (user?.role === 'contractor') {
+          const { data: existingCont, error: contLookupErr } = await supabase
+            .from('contractors')
+            .select('id')
+            .eq('user_id', user.id)
+            .maybeSingle();
+          if (contLookupErr) throw contLookupErr;
 
-        if (!existingCust?.id) {
-          const custCode = `CUST-${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
-          const { error: custInsertErr } = await supabase.from('customers').insert({
-            user_id: user.id,
-            customer_code: custCode,
-            address: cleanStreet,
-            city: cleanCity,
-            state: cleanState,
-            zip: cleanZip,
-          });
-          if (custInsertErr) throw custInsertErr;
+          const combinedShippingAddress = contractorSameAsBusiness
+            ? combinedAddress || cleanStreet || null
+            : formatCombinedAddress(
+                shippingStreet.trim(),
+                shippingCity.trim(),
+                shippingState.trim(),
+                shippingZip.trim()
+              ) ||
+              shippingStreet.trim() ||
+              null;
+
+          const contPayload = {
+            company_name: contractorCompany.trim() || cleanName || 'Certified Partner',
+            contact_name: cleanName,
+            email: user.email || '',
+            phone: cleanPhone,
+            region: contractorRegion.trim() || null,
+            business_address: combinedAddress || cleanStreet,
+            shipping_address: combinedShippingAddress,
+            epa_license: contractorEpaLicense.trim() || null,
+            state_license: contractorStateLicense.trim() || null,
+            experience_years: Number(contractorExperienceYears) || 0,
+            insurance_carrier: contractorInsuranceCarrier.trim() || null,
+          };
+
+          if (!existingCont?.id) {
+            const { error: contInsertErr } = await supabase
+              .from('contractors')
+              .insert({ user_id: user.id, ...contPayload });
+            if (contInsertErr) throw contInsertErr;
+          } else {
+            const { error: contUpdateErr } = await supabase
+              .from('contractors')
+              .update(contPayload)
+              .eq('user_id', user.id);
+            if (contUpdateErr) throw contUpdateErr;
+          }
+        } else if (user?.role === 'investor') {
+          const { data: existingInv, error: invLookupErr } = await supabase
+            .from('investors')
+            .select('id')
+            .eq('user_id', user.id)
+            .maybeSingle();
+          if (invLookupErr) throw invLookupErr;
+
+          const invPayload = {
+            name: cleanName,
+            firm: investorFirm.trim() || null,
+            investor_type: investorType || 'Angel',
+            email: user.email || '',
+            location: investorLocation.trim() || null,
+            notes: investorNotes.trim() || null,
+          };
+
+          if (!existingInv?.id) {
+            const { error: invInsertErr } = await supabase
+              .from('investors')
+              .insert({ user_id: user.id, ...invPayload });
+            if (invInsertErr) throw invInsertErr;
+          } else {
+            const { error: invUpdateErr } = await supabase
+              .from('investors')
+              .update(invPayload)
+              .eq('user_id', user.id);
+            if (invUpdateErr) throw invUpdateErr;
+          }
         } else {
-          const { error: custUpdateErr } = await supabase
+          // Ensure customer row exists, then update exact columns: address (street), city, state, zip
+          const { data: existingCust, error: custLookupErr } = await supabase
             .from('customers')
-            .update({
+            .select('id')
+            .eq('user_id', user.id)
+            .maybeSingle();
+          if (custLookupErr) throw custLookupErr;
+
+          if (!existingCust?.id) {
+            const custCode = `CUST-${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+            const { error: custInsertErr } = await supabase.from('customers').insert({
+              user_id: user.id,
+              customer_code: custCode,
               address: cleanStreet,
               city: cleanCity,
               state: cleanState,
               zip: cleanZip,
-            })
-            .eq('user_id', user.id);
-          if (custUpdateErr) throw custUpdateErr;
+            });
+            if (custInsertErr) throw custInsertErr;
+          } else {
+            const { error: custUpdateErr } = await supabase
+              .from('customers')
+              .update({
+                address: cleanStreet,
+                city: cleanCity,
+                state: cleanState,
+                zip: cleanZip,
+              })
+              .eq('user_id', user.id);
+            if (custUpdateErr) throw custUpdateErr;
+          }
         }
       }
       setIsEditingProfile(false);
-      setProfileSavedMsg('Profile updated successfully.');
+      setProfileSavedMsg('');
+      showToast('Profile updated', 'success');
     } catch (err) {
-      setProfileErrorMsg(err?.message || 'Unable to update profile right now.');
+      const msg = err?.message || 'Unable to update profile right now.';
+      setProfileErrorMsg(msg);
+      showToast(msg, 'error');
     } finally {
       setSavingProfile(false);
     }
@@ -680,61 +840,396 @@ export default function AccountDashboardPage({ initialTab }) {
                   </div>
                 </div>
 
-                {/* Address Section */}
-                <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                {/* Role-Specific Profile Fields (Synced 1:1 with App) */}
+                {user.role === 'contractor' ? (
+                  <>
+                    <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] p-5 space-y-4">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-lg bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] flex items-center justify-center flex-shrink-0">
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                          Business &amp; Credentials
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                            Company Name
+                          </label>
+                          <input
+                            type="text"
+                            disabled={!isEditingProfile}
+                            value={contractorCompany}
+                            onChange={(e) => setContractorCompany(e.target.value)}
+                            placeholder="e.g. Apex Precision Mechanical"
+                            className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                              isEditingProfile
+                                ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                                : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                            }`}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                            Service Region
+                          </label>
+                          <select
+                            disabled={!isEditingProfile}
+                            value={contractorRegion}
+                            onChange={(e) => setContractorRegion(e.target.value)}
+                            className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                              isEditingProfile
+                                ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                                : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                            }`}
+                          >
+                            <option value="">Select service region</option>
+                            {activeRegions.map((reg) => (
+                              <option key={reg.id || reg.name} value={reg.name}>
+                                {reg.name}
+                              </option>
+                            ))}
+                            {contractorRegion &&
+                              !activeRegions.some((reg) => reg.name === contractorRegion) && (
+                                <option value={contractorRegion}>{contractorRegion}</option>
+                              )}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                            EPA 608 License
+                          </label>
+                          <input
+                            type="text"
+                            disabled={!isEditingProfile}
+                            value={contractorEpaLicense}
+                            onChange={(e) => setContractorEpaLicense(e.target.value)}
+                            placeholder="e.g. EPA-608-UNIV-88412"
+                            className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                              isEditingProfile
+                                ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                                : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                            }`}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                            State License
+                          </label>
+                          <input
+                            type="text"
+                            disabled={!isEditingProfile}
+                            value={contractorStateLicense}
+                            onChange={(e) => setContractorStateLicense(e.target.value)}
+                            placeholder="e.g. TX-TACLA-99412C"
+                            className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                              isEditingProfile
+                                ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                                : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                            }`}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                            Years Experience
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            disabled={!isEditingProfile}
+                            value={contractorExperienceYears}
+                            onChange={(e) => setContractorExperienceYears(e.target.value)}
+                            placeholder="e.g. 12"
+                            className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                              isEditingProfile
+                                ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                                : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                            }`}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                            Insurance Carrier
+                          </label>
+                          <input
+                            type="text"
+                            disabled={!isEditingProfile}
+                            value={contractorInsuranceCarrier}
+                            onChange={(e) => setContractorInsuranceCarrier(e.target.value)}
+                            placeholder="e.g. Travelers Commercial"
+                            className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                              isEditingProfile
+                                ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                                : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                            }`}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] p-5 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7 h-7 rounded-lg bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] flex items-center justify-center flex-shrink-0">
+                            <MapPin className="w-3.5 h-3.5" />
+                          </div>
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                            Business Address
+                          </span>
+                        </div>
+                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                          {formatCombinedAddress(profileStreet, profileCity, profileState, profileZip) ||
+                            'No business address saved yet'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                          Street Address
+                        </label>
+                        <input
+                          type="text"
+                          disabled={!isEditingProfile}
+                          value={profileStreet}
+                          onChange={(e) => setProfileStreet(e.target.value)}
+                          placeholder="e.g. 1200 Depot Way"
+                          className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                            isEditingProfile
+                              ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                              : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                          }`}
+                        />
+                      </div>
+
+                      <ServiceAddressDropdowns
+                        allowOther
+                        regions={activeRegions}
+                        isManualMode={isManualAddress}
+                        onManualModeChange={setIsManualAddress}
+                        stateValue={profileState}
+                        cityValue={profileCity}
+                        zipValue={profileZip}
+                        onStateChange={setProfileState}
+                        onCityChange={setProfileCity}
+                        onZipChange={setProfileZip}
+                        disabled={!isEditingProfile}
+                      />
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] p-5 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7 h-7 rounded-lg bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] flex items-center justify-center flex-shrink-0">
+                            <MapPin className="w-3.5 h-3.5" />
+                          </div>
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                            Shipping Address
+                          </span>
+                        </div>
+                        <label
+                          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 text-xs font-semibold text-slate-700 dark:text-slate-200 ${
+                            isEditingProfile ? 'cursor-pointer' : 'opacity-70 cursor-not-allowed'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={!isEditingProfile}
+                            checked={contractorSameAsBusiness}
+                            onChange={(e) => setContractorSameAsBusiness(e.target.checked)}
+                            className="rounded border-slate-300 accent-[#7E8056]"
+                          />
+                          <span>Same as Business</span>
+                        </label>
+                      </div>
+
+                      {contractorSameAsBusiness ? (
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Shipments will go to your Business Address.
+                        </p>
+                      ) : (
+                        <>
+                          <div>
+                            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                              Shipping Street Address
+                            </label>
+                            <input
+                              type="text"
+                              disabled={!isEditingProfile}
+                              value={shippingStreet}
+                              onChange={(e) => setShippingStreet(e.target.value)}
+                              placeholder="e.g. 1200 Depot Way"
+                              className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                                isEditingProfile
+                                  ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                                  : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                              }`}
+                            />
+                          </div>
+
+                          <ServiceAddressDropdowns
+                            allowOther
+                            regions={activeRegions}
+                            isManualMode={isManualShippingAddress}
+                            onManualModeChange={setIsManualShippingAddress}
+                            stateValue={shippingState}
+                            cityValue={shippingCity}
+                            zipValue={shippingZip}
+                            onStateChange={setShippingState}
+                            onCityChange={setShippingCity}
+                            onZipChange={setShippingZip}
+                            disabled={!isEditingProfile}
+                          />
+                        </>
+                      )}
+                    </div>
+                  </>
+                ) : user.role === 'investor' ? (
+                  <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] p-5 space-y-4">
                     <div className="flex items-center gap-2.5">
                       <div className="w-7 h-7 rounded-lg bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] flex items-center justify-center flex-shrink-0">
-                        <MapPin className="w-3.5 h-3.5" />
+                        <Building2 className="w-3.5 h-3.5" />
                       </div>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                        Address
+                        Investor Profile Details
                       </span>
                     </div>
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                      {formatCombinedAddress(profileStreet, profileCity, profileState, profileZip) ||
-                        'No address saved yet'}
-                    </span>
-                  </div>
 
-                  <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Street Address
-                    </label>
-                    <input
-                      type="text"
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                          Firm / Organization
+                        </label>
+                        <input
+                          type="text"
+                          disabled={!isEditingProfile}
+                          value={investorFirm}
+                          onChange={(e) => setInvestorFirm(e.target.value)}
+                          placeholder="e.g. Horizon Climate Ventures"
+                          className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                            isEditingProfile
+                              ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                              : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                          }`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                          Investor Type
+                        </label>
+                        <select
+                          disabled={!isEditingProfile}
+                          value={investorType}
+                          onChange={(e) => setInvestorType(e.target.value)}
+                          className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                            isEditingProfile
+                              ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                              : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                          }`}
+                        >
+                          {['Angel', 'VC', 'Family Office', 'Strategic', 'Institutional'].map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                          Location
+                        </label>
+                        <input
+                          type="text"
+                          disabled={!isEditingProfile}
+                          value={investorLocation}
+                          onChange={(e) => setInvestorLocation(e.target.value)}
+                          placeholder="e.g. Austin, TX"
+                          className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                            isEditingProfile
+                              ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                              : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                          }`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                          Investment Focus / Notes
+                        </label>
+                        <input
+                          type="text"
+                          disabled={!isEditingProfile}
+                          value={investorNotes}
+                          onChange={(e) => setInvestorNotes(e.target.value)}
+                          placeholder="e.g. CleanTech hardware, Series A allocation"
+                          className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                            isEditingProfile
+                              ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                              : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-lg bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] flex items-center justify-center flex-shrink-0">
+                          <MapPin className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                          Address
+                        </span>
+                      </div>
+                      <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                        {formatCombinedAddress(profileStreet, profileCity, profileState, profileZip) ||
+                          'No address saved yet'}
+                      </span>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                        Street Address
+                      </label>
+                      <input
+                        type="text"
+                        disabled={!isEditingProfile}
+                        value={profileStreet}
+                        onChange={(e) => setProfileStreet(e.target.value)}
+                        placeholder="e.g. 1200 Depot Way"
+                        className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
+                          isEditingProfile
+                            ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
+                            : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
+                        }`}
+                      />
+                    </div>
+
+                    <ServiceAddressDropdowns
+                      allowOther
+                      regions={activeRegions}
+                      isManualMode={isManualAddress}
+                      onManualModeChange={setIsManualAddress}
+                      stateValue={profileState}
+                      cityValue={profileCity}
+                      zipValue={profileZip}
+                      onStateChange={setProfileState}
+                      onCityChange={setProfileCity}
+                      onZipChange={setProfileZip}
                       disabled={!isEditingProfile}
-                      value={profileStreet}
-                      onChange={(e) => setProfileStreet(e.target.value)}
-                      placeholder="e.g. 1200 Depot Way"
-                      className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#7E8056] ${
-                        isEditingProfile
-                          ? 'bg-white dark:bg-black/40 text-slate-900 dark:text-white'
-                          : 'bg-slate-100/80 dark:bg-white/5 text-slate-900 dark:text-white font-medium cursor-not-allowed'
-                      }`}
                     />
                   </div>
-
-                  <ServiceAddressDropdowns
-                    allowOther
-                    regions={activeRegions}
-                    isManualMode={isManualAddress}
-                    onManualModeChange={setIsManualAddress}
-                    stateValue={profileState}
-                    cityValue={profileCity}
-                    zipValue={profileZip}
-                    onStateChange={setProfileState}
-                    onCityChange={setProfileCity}
-                    onZipChange={setProfileZip}
-                    disabled={!isEditingProfile}
-                  />
-                </div>
-
-                {profileSavedMsg && (
-                  <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                    {profileSavedMsg}
-                  </p>
                 )}
+
                 {profileErrorMsg && (
                   <p className="text-xs font-semibold text-red-600 dark:text-red-400">
                     {profileErrorMsg}
@@ -771,8 +1266,6 @@ export default function AccountDashboardPage({ initialTab }) {
             const filteredReservations = searchTerm
               ? activeReservations.filter((r) =>
                   [
-                    r.queue_position != null ? `#${r.queue_position}` : '',
-                    r.queue_position != null ? String(r.queue_position) : '',
                     r.batch_code,
                     r.tonnage,
                     r.configuration,
@@ -793,7 +1286,7 @@ export default function AccountDashboardPage({ initialTab }) {
                 <div>
                   <h1 className="text-xl font-bold font-serif text-slate-900 dark:text-white flex items-center gap-2">
                     <Layers className="w-5 h-5 text-[#7E8056] dark:text-[#C2B59B]" />
-                    My Reservations ({activeReservations.length})
+                    My Bookings ({activeReservations.length})
                   </h1>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                     Live queue positions, production stages, and installation schedules.
@@ -826,6 +1319,10 @@ export default function AccountDashboardPage({ initialTab }) {
               {loadingReservations ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400 py-8">
                   Loading your reservations...
+                </p>
+              ) : reservationLoadError ? (
+                <p className="text-xs text-rose-600 dark:text-rose-400 py-8">
+                  Unable to load your bookings: {reservationLoadError}
                 </p>
               ) : activeReservations.length === 0 ? (
                 <div className="py-10 text-center space-y-3">
@@ -862,7 +1359,7 @@ export default function AccountDashboardPage({ initialTab }) {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="px-2.5 py-0.5 rounded-full bg-[#7E8056]/15 text-[#6C6F4D] dark:text-[#C2B59B] font-mono font-bold text-[11px]">
-                            Queue #{res.queue_position || '—'}
+                            Reservation #{String(res.reservation_code || res.id).slice(0, 12).toUpperCase()}
                           </span>
                           {res.scheduled_date && (
                             <span className="px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-semibold text-[11px]">

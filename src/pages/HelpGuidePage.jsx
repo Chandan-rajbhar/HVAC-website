@@ -108,7 +108,7 @@ const GUIDES = {
         body: 'Only a $200 deposit is needed to lock in your production slot—applied directly toward your final system balance.',
         bullets: [
           '100% refundable anytime before unit dispatch with zero cancellation penalties.',
-          'Assigns your order a live Queue Position and Production Batch Code immediately.',
+          'Assigns your order a Reservation ID and Production Batch Code immediately.',
           'Reserves your chosen tonnage, airflow configuration, and custom RAL finish.',
         ],
       },
